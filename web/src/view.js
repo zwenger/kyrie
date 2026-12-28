@@ -3,7 +3,7 @@ import { imageOf } from './assets.js'
 import { printed } from './card.js'
 import { el } from './dom.js'
 import { forget, gauge } from './status.js'
-import { CLASSES, LEVELS, actionText, aidText, effectsText, heroName, iconsText, kindOf, nameOf, outcomeText, promptText, tradeText, turnUp, waitingText } from './words.js'
+import { CLASSES, FLOORS, LEVELS, actionText, aidText, effectsText, heroName, iconsText, kindOf, nameOf, outcomeText, promptText, tradeText, turnUp, waitingText } from './words.js'
 
 export { el }
 
@@ -228,4 +228,24 @@ export function board(state, play, floors) {
     return cell
   })
   return cells
+}
+
+/** The chronicle, newest first, under the title of each area. The lines of the last command stand out. */
+export function chronicleList(lines, latest) {
+  const floorOf = (area) => FLOORS.find(({ areas }) => (area -= areas) <= 0).name
+  const nodes = []
+  let list = null
+  let area = 0
+  for (const line of lines.toReversed()) {
+    if (line.area !== area) {
+      area = line.area
+      list = el('ul')
+      nodes.push(el('h3', {}, `Zona ${area}, ${floorOf(area)}`), list)
+    }
+    const { who, text, changes, tone } = line
+    list.append(el('li', { className: `${tone && `is-${tone}`}${latest.includes(line) ? ' latest' : ''}` },
+      who && el('b', {}, `${heroName(who)}. `), text, text && changes.length > 0 && (text.includes(':') ? '. ' : ': '),
+      ...changes.flatMap(({ text: what, good }, i) => [i > 0 && ', ', el('span', { className: good ? 'good' : 'bad' }, what)])))
+  }
+  return nodes
 }

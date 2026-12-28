@@ -37,9 +37,9 @@ export const nameOf = (id) => NAMES[id] ?? id
 
 /** The engine writes a hero as `Mage`. */
 export const heroName = (hero) => nameOf(hero.toLowerCase())
-const theHero = (hero) => `${['Priestess', 'Rogue'].includes(hero) ? 'la' : 'el'} ${heroName(hero)}`
-const ofThe = (hero) => `de ${theHero(hero)}`.replace('de el ', 'del ')
-const toThe = (hero) => `a ${theHero(hero)}`.replace('a el ', 'al ')
+export const theHero = (hero) => `${['Priestess', 'Rogue'].includes(hero) ? 'la' : 'el'} ${heroName(hero)}`
+export const ofThe = (hero) => `de ${theHero(hero)}`.replace('de el ', 'del ')
+export const toThe = (hero) => `a ${theHero(hero)}`.replace('a el ', 'al ')
 
 const KINDS = {
   Monster: 'Combate', Trap: 'Trampa: prueba de habilidad', Tomb: 'Prueba de habilidad, ±1 con éxito', Treasure: 'Tesoro: prueba de habilidad',
@@ -47,7 +47,7 @@ const KINDS = {
 }
 export const kindOf = (kind) => KINDS[kind]
 
-const POTION = { Fire: 'Poción de fuego', Frost: 'Poción de hielo', Poison: 'Poción de veneno', Healing: 'Poción de curación', Holy: 'Poción sagrada', Perception: 'Poción de percepción', Any: 'Cualquier poción' }
+export const POTION = { Fire: 'Poción de fuego', Frost: 'Poción de hielo', Poison: 'Poción de veneno', Healing: 'Poción de curación', Holy: 'Poción sagrada', Perception: 'Poción de percepción', Any: 'Cualquier poción' }
 /** The two sides of the board name their floors differently; this is the Dungeon. */
 export const FLOORS = [{ name: 'Las Cloacas', areas: 2 }, { name: 'El Calabozo', areas: 2 }, { name: 'Las Catacumbas', areas: 3 }, { name: 'La Fortaleza Hundida', areas: 3 }]
 const POTION_SHORT = { Fire: 'Fuego', Frost: 'Hielo', Poison: 'Veneno', Healing: 'Curación', Holy: 'Sagrada', Perception: 'Percepción' }
@@ -153,9 +153,9 @@ export function describe(state) {
   return `${party}. Piso ${state.floor}: ${FLOORS[state.floor - 1].name}, Zona ${state.area}.${end}`
 }
 
-const STANCES = { aggressive: 'agresivo', balanced: 'equilibrado', defensive: 'defensivo' }
-const potionNamed = (word) => word[0].toUpperCase() + word.slice(1)
-const roomAt = (state, slot) => `${nameOf(state.rooms[slot])} (${Number(slot) + 1})`
+export const STANCES = { aggressive: 'agresivo', balanced: 'equilibrado', defensive: 'defensivo' }
+export const potionNamed = (word) => word[0].toUpperCase() + word.slice(1)
+export const roomAt = (state, slot) => `${nameOf(state.rooms[slot])} (${Number(slot) + 1})`
 
 /** The other hero of a pair. */
 const mateOf = (state) => state.heroes[1 - state.active].class

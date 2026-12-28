@@ -1,11 +1,12 @@
 import QRCode from 'qrcode'
 import { loadAssets, startMusic } from './assets.js'
+import { createChronicle } from './chronicle.js'
 import { loadEngine } from './engine.js'
 import { createSession } from './session.js'
 import { loadGame, loadPairing, saveGame, savePairing } from './save.js'
 import { log, onLog, readLog } from './log.js'
 import { startTelemetry } from './telemetry.js'
-import { actionPanel, board, cardsAtHand, el } from './view.js'
+import { actionPanel, board, cardsAtHand, chronicleList, el } from './view.js'
 import { isShared, encodeGame, linkTo, readGame } from './share.js'
 import { describe } from './words.js'
 import { party, track } from './status.js'
@@ -50,11 +51,22 @@ function render(state = session.state) {
   $('save').textContent = state.phase === 'Setup' ? 'Abrir partida' : 'Guardar o compartir'
   $('restart').hidden = state.phase === 'Setup' || over
 }
+const chronicle = createChronicle({
+  replay,
+  onChange: () => {
+    const { lines, latest } = chronicle
+    $('chronicle').hidden = lines.length === 0
+    $('chronicle').replaceChildren(...chronicleList(lines, latest))
+    $('chronicle').scrollTop = 0
+  },
+})
 session.onChange((state) => {
+  chronicle.follow(session.gameLog, state)
   if (fixedSeed === null) saveGame(session.gameLog)
   render(state)
 })
 render()
+chronicle.follow(session.gameLog, session.state)
 
 $('restart').addEventListener('click', () => {
   if (confirming) return restart()
