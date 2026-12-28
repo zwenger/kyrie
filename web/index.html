@@ -15,6 +15,7 @@
 <div id="place"></div>
 <nav>
 <button id="help" class="quiet" type="button" aria-label="Ayuda" title="Ayuda">?</button>
+<button id="music" class="quiet" type="button" aria-label="Música" title="Música"><span aria-hidden="true">♪</span></button>
 <button id="connect" class="quiet" type="button">Usar teléfonos</button>
 <button id="save" class="quiet" type="button">Guardar o compartir</button>
 <button id="restart" class="quiet" type="button">Nueva partida</button>
@@ -35,6 +36,13 @@
 <a id="invite" target="_blank" rel="noopener">Abrir un mando aquí</a>
 <p id="seats" role="status">Esperando teléfonos…</p>
 <form method="dialog"><button>Cerrar</button></form>
+</dialog>
+<dialog id="sound" aria-labelledby="sound-title">
+<h2 id="sound-title">Música</h2>
+<label class="volume">Volumen <input id="volume" type="range" min="0" max="100" step="5"></label>
+<p class="quiet-text">Solo suena en esta pantalla. Los teléfonos quedan en silencio.</p>
+<div class="actions"><button id="mute" type="button">Silenciar</button></div>
+<form method="dialog"><button class="quiet">Cerrar</button></form>
 </dialog>
 <dialog id="sharing" aria-labelledby="sharing-title">
 <h2 id="sharing-title">Guardar o compartir</h2>

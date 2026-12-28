@@ -3,7 +3,7 @@
 `manifest.json` maps ids to files in this folder. An id without a file keeps its text-only look, so art can arrive one piece at a time.
 
 ```json
-{ "images": { "armory": "armory.webp" }, "sounds": { "music": "chant.mp3" } }
+{ "images": { "armory": "armory.webp" } }
 ```
 
 - `npm run art` draws the images; see `art/STYLE.md`.
@@ -12,4 +12,3 @@
 - Bosses: `spider_queen`, `ghoul`, `cursed_dragon`, `kings_guard`, `og_remains`.
 - Enemies: `giant_spider`, `goblin_warrior`, `undead_crossbowman`, `royal_guard`, `mutant_fly`, `burrowing_worm`, `dire_wolf`, `ancestor_spirit`, `giant_rat`, `skeleton_soldier`, `lesser_wyrm`, `cursed_guard`, `spirit`, `ghost`, `shade`, `wraith`.
 - Characters: `priestess`, `rogue`, `mage`, `crusader`.
-- Sounds: `music` loops during a game.

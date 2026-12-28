@@ -1,9 +1,10 @@
 import QRCode from 'qrcode'
-import { loadAssets, startMusic } from './assets.js'
+import { loadAssets } from './assets.js'
 import { createChronicle } from './chronicle.js'
 import { createRoller, mirrorHold, throwByShaking } from './dice.js'
 import { loadEngine } from './engine.js'
 import { setUpGuide } from './guide.js'
+import { createMusic, setUpMusic } from './music.js'
 import { createSession } from './session.js'
 import { loadGame, loadPairing, saveGame, savePairing } from './save.js'
 import { log, onLog, readLog } from './log.js'
@@ -32,10 +33,8 @@ startTelemetry({ device: 'table', onLog, game: () => session?.gameLog })
 const [{ replay, reference }] = await Promise.all([loadEngine(fetch('kyrie.wasm')), loadAssets(log)])
 session = createSession({ replay, seed: fixedSeed ?? newSeed(), saved: fixedSeed === null ? loadGame() : null, log })
 const floors = [1, 2, 3, 4].map(reference)
-const play = (command) => {
-  startMusic()
-  session.play(command, 'table')
-}
+const play = (command) => session.play(command, 'table')
+const music = createMusic({ log })
 const restart = () => session.restart(newSeed())
 // The game of the player waits here during the tutorial.
 let mine = null
@@ -55,6 +54,7 @@ function render() {
   $('board').inert = $('hero').inert = false
   const over = state.phase === 'Won' || state.phase === 'Lost'
   document.body.dataset.phase = state.phase
+  music.follow(state)
   $('place').replaceChildren(...track(state))
   $('board').replaceChildren(...board(state, play, floors))
   $('cards').replaceChildren(...cardsAtHand(state, floors[state.floor - 1]))
@@ -103,6 +103,7 @@ session.onChange(() => {
 follow()
 throwByShaking()
 
+setUpMusic({ opener: $('music'), dialog: $('sound'), slider: $('volume'), mute: $('mute') }, music)
 setUpGuide($('help'), () => session.state.phase, learn)
 
 $('restart').addEventListener('click', () => {
@@ -221,6 +222,6 @@ $('connect').addEventListener('click', () => {
 })
 if (loadPairing()) openPairing()
 
-globalThis.kyrie = { log: readLog, state: () => session.state, gameLog: () => session.gameLog, play: (c) => session.play(c, 'agent') }
+globalThis.kyrie = { log: readLog, state: () => session.state, gameLog: () => session.gameLog, music: () => music.now, play: (c) => session.play(c, 'agent') }
 log('table.ready', { seed: session.gameLog.seed })
 document.body.dataset.ready = 'true'

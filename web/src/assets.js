@@ -1,5 +1,5 @@
-// Art and music by id. Anything missing from the manifest is simply not shown or played.
-let manifest = { images: {}, sounds: {} }
+// Art by id. Anything missing from the manifest is simply not shown.
+let manifest = { images: {} }
 
 export async function loadAssets(log) {
   try {
@@ -12,12 +12,3 @@ export async function loadAssets(log) {
 }
 
 export const imageOf = (id) => manifest.images[id] && `assets/${manifest.images[id]}`
-
-let music = null
-/** Browsers only allow sound after a click, so call this from one. */
-export function startMusic() {
-  if (music || !manifest.sounds.music) return
-  music = new Audio(`assets/${manifest.sounds.music}`)
-  music.loop = true
-  music.play().catch(() => { music = null })
-}

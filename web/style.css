@@ -14,7 +14,9 @@ button:hover { filter: brightness(1.2); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 a { color: var(--gold); }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; padding: .75rem clamp(1rem, 3vw, 2.5rem); }
-nav { display: flex; gap: .75rem; margin-left: auto; }
+nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-left: auto; }
+nav button { padding: .5rem .75rem; }
+nav #help, nav #music { width: 3rem; padding: 0; }
 
 .table main { display: grid; grid-template-columns: auto minmax(19rem, 34rem); justify-content: center; gap: clamp(1.25rem, 3vw, 3rem); padding: 0 clamp(1rem, 3vw, 2.5rem) 1.25rem; }
 .table[data-phase=Setup] main { grid-template-columns: minmax(0, 60rem); }
@@ -256,6 +258,9 @@ dialog .actions { justify-content: center; }
 .as-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .as-button:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
 #sharing-status:empty { display: none; }
+.volume { display: flex; align-items: center; gap: 1rem; }
+.volume input { width: min(16rem, 50vw); min-height: 2.75rem; accent-color: var(--gold); cursor: pointer; }
+#music.silent span { color: var(--dim); text-decoration: line-through; }
 dialog::backdrop { background: #000a; }
 /* The guide: tabs that stay in place over a page of parchment that scrolls. */
 #guide { width: min(60rem, calc(100vw - 1rem)); max-width: none; max-height: calc(100dvh - 1rem); padding: 1rem; overflow: hidden; text-align: left; }

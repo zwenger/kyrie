@@ -25,7 +25,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [x] T10 (S1, S4) The two skills of each hero are buttons on the hero panel, with the reason when they cannot be used. Inline.
 - [x] T11 (S2) Share or save an exact moment: link, QR code and JSON file, on any device. Inline.
 - [x] T12 (S1) A visible log of everything that happens in the game: the chronicle, on the table. Inline.
-- [ ] T13 (S5) Music, with volume controls. Only the table plays sound; the phones stay silent.
+- [x] T13 (S5) Music, with volume controls. Only the table plays sound; the phones stay silent. Inline.
 - [x] T14 (S1, S5, S6) Throw the dice with a gesture: shake the phone, or drag and release with the mouse. The held dice have an effect while they are shaken or moved. The dice stop one by one. Inline.
 - [x] T15 A playable tutorial: a real first area with a fixed seed, explained step by step. Inline.
 - [x] T16 (S1, S5, S6) A quick cheat sheet: what each symbol means and how the game loop goes. Inline.
@@ -115,3 +115,5 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - Evidence T15: 7 new browser tests, seen failing first, and the whole browser suite. Not tested: a real phone during the lesson. Risk: none. Order of what is left: T13 waits for the choice of music, T19 for the new name.
 - 2026-12-28, user: "dale, ajustalo y publicalo asi lo pruebo en el telefono". In the tutorial the hero and enemy cards are smaller, so at 1440 x 900 no step needs scrolling (new test, seen failing first). The new shake and T15 are published together with `npm run deploy`. Next: the opinion of the user on both, from the phone.
 - 2026-12-28, user, after trying the published version: "buenisimo ahi lo probe, cerramos por hoy". No complaint about the shake or the tutorial. Left: T13 waits for the choice of music, T19 for the new name.
+- 2026-12-28, user: "dale, arranca con la musica generada por codigo". T13 is done: nothing is downloaded and no phrase repeats. `web/src/score.js` writes the phrases (D Phrygian; moods `calm`, `fight`, `boss`, `won`, `lost`), `web/src/synth.js` plays them with Web Audio, and `web/src/music.js` follows the game. The mood changes after the dice stop, so the music never tells the result early. The header has a button with volume and silence, kept in `kyrie.music`. It replaces the unused `sounds` part of the asset manifest.
+- Evidence T13: 8 browser tests, written together with the code and not seen failing first, and the whole browser suite. Every mood, rendered for 30 s at full volume, stays between -21 and -17 dB and peaks at 0.57 at most. Only measured, never heard: how it sounds is for the user to judge, also on the TV. Browsers need one click on the table before any sound, so a table moved only from phones is silent until then. Risk: none. Not published. Left: T19 waits for the new name.
