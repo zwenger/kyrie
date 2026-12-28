@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "art": "node scripts/art.mjs",
     "build": "./scripts/build-engine.sh && node scripts/build-web.mjs",
     "build:web": "node scripts/build-web.mjs",
     "dev": "node scripts/serve.mjs",

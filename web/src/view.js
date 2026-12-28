@@ -10,7 +10,7 @@ export function el(tag, props = {}, ...children) {
 
 const art = (id) => {
   const file = imageOf(id)
-  return file ? el('img', { src: file, alt: '', className: 'art' }) : el('span', { className: 'sigil', ariaHidden: 'true' }, '✠')
+  return file ? el('img', { src: file, alt: '', className: 'art' }) : el('span', { className: 'sigil', ariaHidden: 'true' })
 }
 
 const meter = (label, value, max) => el('div', { className: `stat stat-${label.toLowerCase()}` },
