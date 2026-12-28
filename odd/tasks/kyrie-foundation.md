@@ -25,7 +25,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [x] T10 (S1, S4) The two skills of each hero are buttons on the hero panel, with the reason when they cannot be used. Inline.
 - [x] T11 (S2) Share or save an exact moment: link, QR code and JSON file, on any device. Inline.
 - [x] T12 (S1) A visible log of everything that happens in the game: the chronicle, on the table. Inline.
-- [ ] T13 Music.
+- [ ] T13 (S5) Music, with volume controls. Only the table plays sound; the phones stay silent.
 - [ ] T14 A more exciting way to throw the dice. Analyse options with the user first.
 - [ ] T15 A playable tutorial.
 - [x] T16 (S1, S5, S6) A quick cheat sheet: what each symbol means and how the game loop goes. Inline.
@@ -94,3 +94,4 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - 2026-12-28, user: "continuamos con lo que falta del juego". T16 is done: the `?` button or key on the table, and "Ayuda" on the phones, open three tabs: the game, the fight and the symbols. During a fight it opens on the fight. The texts were checked against the engine. A test fails when a card shows a symbol that the guide does not explain.
 - Evidence T16: 25 browser and card tests pass, 3 of them new and seen failing first. The engine did not change. Risk: none, only new display code. Not published.
 - Order of what is left: T14 waits for the user's answer about the gesture, and T15 comes after it because the tutorial teaches how to throw. T13 waits for the choice of music.
+- 2026-12-28, user: "anota que cuando hagamos la musica tenemos que agregar controles de volumen y que los telefonos no deben sonar". Added to T13.
