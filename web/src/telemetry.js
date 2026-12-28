@@ -57,6 +57,13 @@ export function startTelemetry({ device, onLog, game }) {
         startedAt = performance.now()
         send('game_started', {})
       }
+    } else if (entry.event === 'game.finished') {
+      send('game_finished', { won: entry.won, floor: entry.floor, area: entry.area, character: entry.character })
+      startedAt = null
+      commands = 0
+    } else if (entry.event === 'game.restarted') {
+      startedAt = null
+      commands = 0
     } else if (entry.event === 'seat.joined' && !phones.has(entry.seat)) {
       phones.add(entry.seat)
       send('phone_connected', {})

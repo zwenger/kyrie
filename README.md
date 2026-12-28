@@ -1,0 +1,16 @@
+# Kyrie
+
+A browser-only dungeon crawl for one hero, with the mechanics of the board game Mini Rogue and its own dark liturgical theme. The rules are written in [Blood](https://github.com/anomalyco/blood) and run as WebAssembly. There is no backend.
+
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Builds the engine and the page into `dist/` |
+| `npm run dev` | Serves `dist/` at http://localhost:4173/kyrie/ |
+| `npm run test:engine` | Tests the rules |
+| `npm run test:e2e` | Plays in a real Chrome, phones included |
+| `npm run play -- --games 500` | Plays whole games without a browser and reports crashes, dead ends and results |
+| `npm run play -- --seed 7 "start rogue normal"` | Prints the state after some commands |
+
+- A game is its seed plus its commands, so any bug can be replayed. In the browser, `kyrie.gameLog()` returns both, `kyrie.log()` what happened, `kyrie.state()` the state and its legal `actions`, and `kyrie.play(action)` plays one.
+- `?seed=7` starts a repeatable game and leaves the saved one alone.
+- Art and music are optional: see `web/assets/README.md`.

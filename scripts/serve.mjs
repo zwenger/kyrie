@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.map': 'application/json' }
-const files = /^\/kyrie\/([\w.-]*)$/
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.map': 'application/json', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' }
+const files = /^\/kyrie\/((?:assets\/)?[\w-]*(?:\.[\w-]+)*)$/
 
 export function serve(port = 0) {
   const server = createServer(async (request, response) => {

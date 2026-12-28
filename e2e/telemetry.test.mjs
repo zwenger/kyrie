@@ -36,7 +36,7 @@ describe('telemetry', { concurrency: true }, () => {
   test('local games send nothing unless asked', { timeout: 30000 }, async () => {
     const { page, requests } = await open('?seed=7')
     await page.waitForSelector('body[data-ready]')
-    await page.click('#roll')
+    await page.click('button[data-command^="start rogue"]')
     await page.waitForTimeout(4000)
     assert.deepEqual(requests, [])
   })
@@ -44,13 +44,13 @@ describe('telemetry', { concurrency: true }, () => {
   test('a game reports start, errors with a replay, and leaving', { timeout: 30000 }, async () => {
     const { context, page, sent } = await open('?seed=7&telemetry')
     await page.waitForSelector('body[data-ready]')
-    await page.click('#roll')
-    await page.click('#roll')
+    await page.evaluate(() => { kyrie.play('start rogue normal'); kyrie.play(kyrie.state().actions[0]) })
+    const game = await page.evaluate(() => kyrie.gameLog())
     await fail(page, 'planned failure')
     await until(() => sent().includes('game_started'), 'game_started')
     await until(() => sent().includes('planned failure'), 'the error')
     assert.match(sent(), /"environment":"test"/)
-    assert.ok(sent().includes(JSON.stringify(JSON.stringify({ seed: 7, commands: ['roll', 'roll'] }))))
+    assert.ok(sent().includes(JSON.stringify(JSON.stringify(game))))
 
     const stored = await page.evaluate(() => [document.cookie, ...Object.keys(localStorage), ...Object.keys(sessionStorage)].join(''))
     assert.equal(stored, '')

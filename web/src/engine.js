@@ -1,5 +1,5 @@
-// Adapter for the Blood engine: a JSON log goes in, the JSON state comes out.
-const ABI_VERSION = 1
+// Adapter for the Blood engine: JSON goes in, JSON comes out.
+const ABI_VERSION = 2
 
 export async function loadEngine(source) {
   const bytes = await (await source).arrayBuffer()
@@ -9,33 +9,41 @@ export async function loadEngine(source) {
   const version = wasm.kyrie_abi_version()
   if (version !== ABI_VERSION) throw new Error(`Engine ABI ${version}, expected ${ABI_VERSION}`)
 
-  let capacity = 4096
+  let capacity = 16384
   const alloc = (size) => {
     const pointer = wasm.blood_alloc(size, 16) >>> 0
     if (!pointer) throw new Error('Engine is out of memory')
     return pointer
   }
 
-  return function replay(gameLog) {
-    const input = new TextEncoder().encode(JSON.stringify(gameLog))
-    const inputPointer = alloc(input.length)
-    try {
-      for (;;) {
-        const size = capacity
-        const outPointer = alloc(size)
-        try {
-          new Uint8Array(wasm.memory.buffer).set(input, inputPointer)
-          const length = wasm.kyrie_replay(inputPointer, input.length, outPointer, size) >>> 0
-          if (length <= size) {
-            return JSON.parse(new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, outPointer, length)))
-          }
-          capacity = length
-        } finally {
-          wasm.blood_free(outPointer, size)
-        }
+  // `write` fills a buffer and returns the full length, so a short buffer is retried once.
+  const read = (write) => {
+    for (;;) {
+      const size = capacity
+      const pointer = alloc(size)
+      try {
+        const length = write(pointer, size) >>> 0
+        if (length <= size) return JSON.parse(new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, pointer, length)))
+        capacity = length
+      } finally {
+        wasm.blood_free(pointer, size)
       }
-    } finally {
-      wasm.blood_free(inputPointer, input.length)
     }
+  }
+
+  return {
+    /** The state after playing every command of the log. */
+    replay(gameLog) {
+      const input = new TextEncoder().encode(JSON.stringify(gameLog))
+      const pointer = alloc(input.length)
+      try {
+        new Uint8Array(wasm.memory.buffer).set(input, pointer)
+        return read((out, size) => wasm.kyrie_replay(pointer, input.length, out, size))
+      } finally {
+        wasm.blood_free(pointer, input.length)
+      }
+    },
+    /** Every card as it reads on a floor. */
+    reference: (floor) => read((out, size) => wasm.kyrie_reference(floor, out, size)),
   }
 }

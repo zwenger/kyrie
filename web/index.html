@@ -9,16 +9,29 @@
 <link rel="stylesheet" href="style.css">
 <script type="module" src="table.js"></script>
 </head>
-<body>
+<body class="table">
+<header>
 <h1>KYRIE</h1>
-<div id="die" class="die" role="img"></div>
-<p id="history"></p>
-<button id="roll" disabled>Roll the die</button>
-<button id="connect" class="quiet">Use phones as controllers</button>
-<section id="pairing" hidden>
+<p id="place"></p>
+<nav>
+<button id="connect" class="quiet" type="button">Use phones</button>
+<button id="restart" class="quiet" type="button">New game</button>
+</nav>
+</header>
+<main>
+<section id="board" aria-label="Area"></section>
+<div class="side">
+<section id="hero" aria-label="Character"></section>
+<section id="actions" aria-label="Actions" aria-live="polite"></section>
+<section id="cards" aria-label="Rooms at hand"></section>
+</div>
+</main>
+<dialog id="pairing" aria-label="Phones">
 <canvas id="qr" role="img" aria-label="Code to join from a phone"></canvas>
 <a id="invite" target="_blank" rel="noopener">Open a controller here</a>
 <p id="seats" role="status">Waiting for phones…</p>
-</section>
+<form method="dialog"><button>Close</button></form>
+</dialog>
+<noscript>Kyrie needs JavaScript.</noscript>
 </body>
 </html>
