@@ -229,6 +229,8 @@ test('the dice knock in the hand, roll and stop one by one', { timeout: 60000 },
   await page.waitForSelector('.tray')
   const count = async (name) => (await heard(page)).filter((other) => other === name).length
   const [stops, rooms] = [await count('die.stop'), (await heard(page)).filter((name) => name.startsWith('room')).length]
+  // Counted in the hand: on a slow computer one may stop before a count of the rolling ones.
+  const dice = await page.locator('.tray .die').count()
   const { x, y, width, height } = await page.locator('.tray .die').first().boundingBox()
   await page.mouse.move(x + width / 2, y + height / 2)
   await page.mouse.down()
@@ -236,7 +238,6 @@ test('the dice knock in the hand, roll and stop one by one', { timeout: 60000 },
   await page.waitForFunction(() => kyrie.sound().heard.includes('die.knock'))
   await page.mouse.up()
   await page.waitForSelector('.rolling')
-  const dice = await page.locator('.rolling').count()
   await page.waitForSelector('.rolling', { state: 'detached' })
   await page.waitForFunction((wanted) => kyrie.sound().heard.filter((name) => name === 'die.stop').length === wanted, stops + dice)
   assert.ok(await count('die.roll') > 0)

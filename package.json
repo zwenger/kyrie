@@ -10,7 +10,7 @@
     "deploy": "./scripts/deploy.sh",
     "play": "node scripts/play.mjs",
     "test:engine": "cd engine && ${BLOOD:-$HOME/.blood/bin/blood} test",
-    "test:e2e": "node --test e2e/*.test.mjs"
+    "test:e2e": "node --test --test-concurrency=4 e2e/*.test.mjs"
   },
   "dependencies": {
     "posthog-js": "1.467.13",
