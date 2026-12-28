@@ -33,6 +33,8 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [x] T18 (S6) The help was missing on the computer. No change needed: the browser had the old page in its cache.
 - [x] T20 (S5, S6) Sounds for the dice, and one for each kind of room when a hero arrives, only on the table. Inline.
 - [x] T19 (S4) Give Og, the final boss, another name, everywhere the player reads it: Malaquías. Inline.
+- [ ] T21 (S5) Several versions of the background music, to listen to and choose one.
+- [ ] T22 (S1) The tower mode ("modo torre"). Its rules are not in the repository yet: they must come from the user's rulebook and cards.
 
 ## Log
 - L1 2026-12-28, original request: "Mirá, la idea de este repositorio de Kirie es hacer una réplica del juego MiniROG, exactamente con sus mecánicas. Que preferentemente se pueda desplegar en GitHub Pages sin un back-end. Veamos posibilidades de eso. Además, me gustaría hacerlo en el nuevo lenguaje de programación para agentes, Blood."
@@ -122,3 +124,4 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - Evidence T20: 6 new or changed browser tests, seen failing first, and the whole browser suite. Every effect is measured: heard, and with no distortion. As with T13, only the user can judge how they sound. Risk: none. Not published.
 - 2026-12-28, user: "dale, publicalo asi lo pruebo en la tele". T13 and T20 are published from `fc69d85`. Next: the opinion of the user on the sounds, from the TV. Left: T19 waits for the new name.
 - 2026-12-28, user, on the new name for Og: "va malaquias y sangre de malaquias". T19 is done: the card says "Cadáver de Malaquías" and its reward "Sangre de Malaquías", also in the guide and at the end of a won game. The ids `og_remains` and `og_blood` stay, so saved games still open. The reward column of that card is wider, because the longer name was cut. Evidence: a new test, a look at the card in a real fight, and the whole browser suite. Risk: none. Not published. No task is left; the opinion on the sounds from the TV is still to come.
+- 2026-12-28, user: "quiero que anotes que hagamos variaciones del tema de fondo para elegir. tambien nos falta hacer el modo torre". Noted as T21 and T22, not started.
