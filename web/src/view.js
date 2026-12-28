@@ -5,7 +5,7 @@ import { tray } from './dice.js'
 import { el } from './dom.js'
 import { forget, gauge } from './status.js'
 import { throwCommand } from './throw.js'
-import { CLASSES, FLOORS, LEVELS, actionText, aidText, effectsText, heroName, iconsText, kindOf, nameOf, outcomeText, promptText, tradeText, turnUp, waitingText } from './words.js'
+import { CLASSES, LEVELS, SIDES, actionText, aidText, effectsText, floorsOf, heroName, iconsText, kindOf, nameOf, outcomeText, promptText, tradeText, turnUp, waitingText } from './words.js'
 
 export { el }
 
@@ -69,26 +69,31 @@ function turnUpPanel({ phase, rooms, position, die, success, outcome }) {
 const button = (label, onclick, props = {}) => el('button', { type: 'button', onclick, ...props }, label)
 
 // What this screen has picked on the setup form. Two phones start with two heroes.
-const setup = { two: null, level: 'normal', stances: false }
+const setup = { two: null, level: 'normal', stances: false, side: 'dungeon' }
 
 function setupForm(state, play, refresh, phones) {
   const second = state.heroes.length === 2
   const pairing = !second && (setup.two ?? phones === 2)
   const level = el('select', { id: 'level', onchange: () => { setup.level = level.value } },
     ...Object.entries(LEVELS).map(([value, text]) => el('option', { value, selected: value === setup.level }, text)))
+  const side = el('select', { id: 'side', onchange: () => { setup.side = side.value; refresh() } },
+    ...Object.entries(SIDES).map(([value, text]) => el('option', { value, selected: value === setup.side }, text)))
+  // The scene behind the form is the place chosen.
+  document.body.dataset.side = setup.side
   const stances = el('input', { type: 'checkbox', id: 'stances', checked: setup.stances, onchange: () => { setup.stances = stances.checked } })
   const two = el('input', { type: 'checkbox', id: 'two', checked: pairing, onchange: () => { setup.two = two.checked; refresh() } })
   const free = Object.entries(CLASSES).filter(([id]) => state.actions.includes(`start ${id} normal`))
   return [
     el('div', { className: 'actions' }, ...free.map(([id, { stats, skills }]) => {
       const command = pairing ? `pair ${id}` : `start ${id}`
-      const start = button('', () => play(pairing ? command : `${command} ${setup.level}${setup.stances ? ' stances' : ''}`), { className: 'hero-choice' })
+      const start = button('', () => play(pairing ? command : `${command} ${setup.level}${setup.stances ? ' stances' : ''}${setup.side === 'tower' ? ' tower' : ''}`), { className: 'hero-choice' })
       start.dataset.command = command
       start.append(art(id), el('strong', {}, nameOf(id)), el('small', {}, stats), el('small', {}, skills))
       return start
     })),
     el('div', { className: 'options' },
       !second && el('label', {}, two, ' Dos héroes'),
+      !pairing && el('label', {}, 'Tablero ', side),
       !pairing && el('label', {}, 'Dificultad ', level),
       !pairing && el('label', {}, stances, ' Estilos de combate', imageOf('stances') && art('stances'))),
   ]
@@ -199,7 +204,7 @@ export function cardsAtHand(state, reference) {
 export function board(state, play, floors) {
   if (state.phase === 'Setup') return []
   const reference = floors[state.floor - 1]
-  const now = { floor: state.floor, pair: state.heroes.length === 2 }
+  const now = { floor: state.floor, tower: state.tower, pair: state.heroes.length === 2 }
   const shortcut = (slot) => state.actions.find((command) => {
     const [verb, a, b] = command.split(' ')
     if (verb === 'move') return slot === state.position + (a === 'right' ? 1 : 3)
@@ -238,8 +243,8 @@ export function board(state, play, floors) {
 }
 
 /** The chronicle, newest first, under the title of each area. The lines of the last command stand out. */
-export function chronicleList(lines, latest) {
-  const floorOf = (area) => FLOORS.find(({ areas }) => (area -= areas) <= 0).name
+export function chronicleList(lines, latest, state) {
+  const floorOf = (area) => floorsOf(state).find(({ areas }) => areas.includes(area)).name
   const nodes = []
   let list = null
   let area = 0

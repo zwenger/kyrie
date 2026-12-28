@@ -21,8 +21,9 @@ nav #help, nav #music { width: 3rem; padding: 0; }
 .table main { display: grid; grid-template-columns: auto minmax(19rem, 34rem); justify-content: center; gap: clamp(1.25rem, 3vw, 3rem); padding: 0 clamp(1rem, 3vw, 2.5rem) 1.25rem; }
 .table[data-phase=Setup] main { grid-template-columns: minmax(0, 60rem); }
 .table[data-phase=Setup] #board { display: none; }
-/* The dungeon waits on both sides of the choice. */
+/* The place chosen waits on both sides of the choice. */
 .table[data-phase=Setup]::before, .table[data-phase=Setup]::after { content: ''; position: fixed; z-index: -1; inset: 0 auto 0 0; width: calc(100dvh * 5 / 7); background: url(assets/dungeon.jpg) left / cover; opacity: .55; mask-image: linear-gradient(90deg, #000 30%, #0000 75%); }
+.table[data-phase=Setup][data-side=tower]::before, .table[data-phase=Setup][data-side=tower]::after { background-image: url(assets/tower.jpg); }
 .table[data-phase=Setup]::after { inset: 0 0 0 auto; transform: scaleX(-1); }
 .side { display: grid; align-content: start; gap: 1.25rem; }
 /* A card lies on its side: the whole drawing on the left, the printed table on the right, the banner across both. */
@@ -295,6 +296,12 @@ dialog::backdrop { background: #000a; }
 .phone #actions[inert] { opacity: .4; }
 .phone .actions:not(:has(.hero-choice)) { flex-direction: column; }
 .phone .actions button { min-height: 3.5rem; }
+
+/* The floors of the Tower have longer names: only the present one fits next to the buttons. */
+@media (max-width: 124rem) {
+  .tower .floor { align-items: end; }
+  .tower .floor:not(.now) .name { display: none; }
+}
 
 /* No room for the table: the drawing and its title, and the words on demand. */
 @media (max-width: 60rem) {

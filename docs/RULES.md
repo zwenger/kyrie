@@ -2,7 +2,7 @@
 
 The rules that Kyrie must follow, in our own words, so that nobody has to look for the rulebook again. The numbers of each card live in `engine/cards.blood`, checked against the user's cards in `e2e/cards.test.mjs`. Spanish names are the ones printed in the user's edition.
 
-**State:** the base game, two heroes and combat stances are in the engine. The Tower (T22) and the campaign (T23) are not.
+**State:** the base game, two heroes, combat stances and the Tower are in the engine. The campaign (T23) is not.
 
 ## Sources
 

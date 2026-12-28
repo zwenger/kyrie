@@ -13,7 +13,7 @@ import { startTelemetry } from './telemetry.js'
 import { actionPanel, board, cardsAtHand, chronicleList, el, rollingPanel } from './view.js'
 import { isShared, encodeGame, linkTo, readGame } from './share.js'
 import { LESSON, coach } from './tutorial.js'
-import { describe } from './words.js'
+import { describe, withoutFalls } from './words.js'
 import { party, track } from './status.js'
 
 const $ = (id) => document.getElementById(id)
@@ -34,6 +34,7 @@ startTelemetry({ device: 'table', onLog, game: () => session?.gameLog })
 const [{ replay, reference }] = await Promise.all([loadEngine(fetch('kyrie.wasm')), loadAssets(log)])
 session = createSession({ replay, seed: fixedSeed ?? newSeed(), saved: fixedSeed === null ? loadGame() : null, log })
 const floors = [1, 2, 3, 4].map(reference)
+const towerFloors = withoutFalls(floors)
 const play = (command) => session.play(command, 'table')
 const sound = createSound({ log })
 onDice((what, force) => sound.effect(`die.${what}`, { force }))
@@ -68,8 +69,9 @@ function render() {
   document.body.dataset.phase = state.phase
   sound.follow(state)
   $('place').replaceChildren(...track(state))
-  $('board').replaceChildren(...board(state, play, floors))
-  $('cards').replaceChildren(...cardsAtHand(state, floors[state.floor - 1]))
+  const cards = state.tower ? towerFloors : floors
+  $('board').replaceChildren(...board(state, play, cards))
+  $('cards').replaceChildren(...cardsAtHand(state, cards[state.floor - 1]))
   const remote = phones === 2
   $('hero').replaceChildren(...party(state, remote ? {} : { play, refresh: render }))
   const button = (text, onclick, className = '') => el('button', { type: 'button', onclick, className }, text)
@@ -93,7 +95,7 @@ const chronicle = createChronicle({
   onChange: () => {
     const { lines, latest } = chronicle
     $('chronicle').hidden = lines.length === 0
-    $('chronicle').replaceChildren(...chronicleList(lines, latest))
+    $('chronicle').replaceChildren(...chronicleList(lines, latest, session.state))
     $('chronicle').scrollTop = 0
   },
 })

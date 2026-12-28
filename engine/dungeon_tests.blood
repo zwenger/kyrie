@@ -121,3 +121,31 @@ test "falls follow the columns of the dungeon mat" {
     assert !d.fall(mut r, [])
     assert d.area == 8 && d.bosses.len() == 4
 }
+
+// The other side of the board. The boss of floor 2 is in area 5, as printed, and area 6 has none.
+test "the Tower groups the areas in another way and nobody falls in it" {
+    let r = kyrie.rng.seeded(5)
+    let d = open(mut r)
+    d.tower = true
+    let h = hero()
+    let floors: Vec<u64> = []
+    let boss_areas: Vec<u64> = []
+    let bosses_left: Vec<u64> = []
+    for area in 1..=10 {
+        assert d.area == area && all_cards_once(d)
+        floors.push(d.floor())
+        if d.has_boss() { boss_areas.push(area) }
+        bosses_left.push(d.bosses.len())
+        assert d.below() == .None && !d.fall(mut r, []) && d.area == area
+        leave(mut d)
+        if area < 10 {
+            assert d.delve(mut h, mut r)
+            d.deal()
+        }
+        h.hp = 10
+    }
+    assert floors == [1, 1, 1, 2, 2, 2, 3, 3, 4, 4]
+    assert boss_areas == [3, 5, 8, 10]
+    assert bosses_left == [4, 4, 4, 3, 3, 2, 2, 2, 1, 1]
+    assert d.bosses == [99]
+}

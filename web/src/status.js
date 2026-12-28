@@ -2,7 +2,7 @@
 import { imageOf } from './assets.js'
 import { el } from './dom.js'
 import { icon, seal } from './icons.js'
-import { FLOORS, HERO_SKILLS, heroName, itemText, potionName, potionText, skillChoice, skillReason } from './words.js'
+import { HERO_SKILLS, floorsOf, heroName, itemText, potionName, potionText, skillChoice, skillReason } from './words.js'
 
 // The last value each gauge showed on this screen, so that a change can be seen and not only its result.
 const last = new Map()
@@ -126,15 +126,13 @@ export function heroPanel(state, seat = state.active, controls = {}) {
 /** Every hero, for the big screen. The one who acts stands out. */
 export const party = (state, controls) => (state.phase === 'Setup' ? heroPanel(state) : state.heroes.flatMap((_, seat) => heroPanel(state, seat, controls)))
 
-/** The ten areas of the dungeon, by floor, with the boss at the end of each one. */
+/** The ten areas of the board, by floor, with a seal on the ones that have a boss. */
 export function track(state) {
   if (state.phase === 'Setup') return []
-  let area = 0
-  return [el('ol', { className: 'track', role: 'img', ariaLabel: `Piso ${state.floor}: ${FLOORS[state.floor - 1].name}. Zona ${state.area} de 10` },
-    ...FLOORS.map(({ name, areas }, i) => el('li', { className: i + 1 === state.floor ? 'floor now' : 'floor' },
+  const floors = floorsOf(state)
+  return [el('ol', { className: `track${state.tower ? ' tower' : ''}`, role: 'img', ariaLabel: `Piso ${state.floor}: ${floors[state.floor - 1].name}. Zona ${state.area} de 10` },
+    ...floors.map(({ name, areas, boss }, i) => el('li', { className: i + 1 === state.floor ? 'floor now' : 'floor' },
       el('span', { className: 'name' }, name),
-      el('span', { className: 'slabs' }, ...Array.from({ length: areas }, (_, k) => {
-        area += 1
-        return el('span', { className: `slab${area < state.area ? ' done' : area === state.area ? ' now' : ''}` }, String(area), k === areas - 1 && seal('monster', true))
-      })))))]
+      el('span', { className: 'slabs' }, ...areas.map((area) =>
+        el('span', { className: `slab${area < state.area ? ' done' : area === state.area ? ' now' : ''}` }, String(area), area === boss && seal('monster', true)))))))]
 }

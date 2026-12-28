@@ -14,6 +14,8 @@ pub struct State {
     level: u64
     area: u64
     floor: u64
+    /// Played on the Tower, the other side of the board.
+    tower: bool
     rooms: Vec<str>
     visited: Vec<bool>
     position: u64
@@ -46,6 +48,19 @@ pub struct State {
     scry: Vec<str>
 }
 
+/// What the card gives here. A fall is left out where there is no floor below.
+priv fn outcome(d: kyrie.dungeon.Dungeon, room: u64, success: bool, die: u64) -> Vec<Vec<kyrie.cards.Op>> {
+    let printed = kyrie.cards.outcome(room, success, die, d.floor())
+    if d.below() is .Some(_) { return printed }
+    let out: Vec<Vec<kyrie.cards.Op>> = []
+    for option in printed {
+        let kept: Vec<kyrie.cards.Op> = []
+        for op in option { if op != .Fall { kept.push(op) } }
+        out.push(kept)
+    }
+    out
+}
+
 pub fn view(q: kyrie.quest.Quest, error: str) -> State {
     let d = q.dungeon.clone()
     let playing = q.phase != .Setup
@@ -68,6 +83,7 @@ pub fn view(q: kyrie.quest.Quest, error: str) -> State {
         level: q.hero.level()
         area: d.area
         floor: d.floor()
+        tower: d.tower
         rooms
         visited: d.visited.clone()
         position: d.position
@@ -87,9 +103,9 @@ pub fn view(q: kyrie.quest.Quest, error: str) -> State {
         throw: q.throw.clone()
         success: q.success
         die: q.die
-        outcome: if q.phase == .Result { kyrie.cards.outcome(here, q.success, q.die, d.floor()) } else { [] }
-        outcome_minus: if q.phase == .Result && q.shiftable && q.die > 1 { kyrie.cards.outcome(here, true, q.die - 1, d.floor()) } else { [] }
-        outcome_plus: if q.phase == .Result && q.shiftable && q.die < 6 { kyrie.cards.outcome(here, true, q.die + 1, d.floor()) } else { [] }
+        outcome: if q.phase == .Result { outcome(d, here, q.success, q.die) } else { [] }
+        outcome_minus: if q.phase == .Result && q.shiftable && q.die > 1 { outcome(d, here, true, q.die - 1) } else { [] }
+        outcome_plus: if q.phase == .Result && q.shiftable && q.die < 6 { outcome(d, here, true, q.die + 1) } else { [] }
         options: if q.phase == .Choose { q.options.clone() } else { [] }
         offered_potion: if q.phase == .Swap { .Some(q.offered_potion) } else { .None }
         scry

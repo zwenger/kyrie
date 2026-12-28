@@ -21,7 +21,7 @@ function play(seed, starts, visit) {
     state = next
   }
 }
-const PARTIES = [['start priestess normal stances'], ['start rogue normal'], ['start mage hard'], ['start crusader normal'], ['pair mage', 'start rogue normal'], ['pair priestess', 'start crusader normal']]
+const PARTIES = [['start priestess normal stances'], ['start rogue normal'], ['start mage hard'], ['start crusader normal'], ['pair mage', 'start rogue normal'], ['pair priestess', 'start crusader normal'], ['start mage normal tower'], ['pair rogue', 'start priestess normal tower']]
 const everyStep = (visit) => { for (let seed = 1; seed <= 150; seed++) play(seed, PARTIES[seed % PARTIES.length], visit) }
 
 const UNITS = { PV: 'hp', PX: 'xp', 'de armadura': 'armor', 'de comida': 'food', 'de oro': 'gold' }

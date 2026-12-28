@@ -175,6 +175,8 @@ pub fn Quest.actions(q: Quest) -> Vec<str> {
                 for level in LEVELS {
                     out.push("start $class $level")
                     out.push("start $class $level stances")
+                    out.push("start $class $level tower")
+                    out.push("start $class $level stances tower")
                 }
                 // The first of two heroes. The second one comes with "start".
                 if q.players == 1 { out.push("pair $class") }
@@ -396,7 +398,7 @@ pub fn Quest.play(mut q: Quest, command: str) -> bool {
             q.players = 2
             q.switch()
         }
-        "start" => q.start(a, b, words.len() > 3)
+        "start" => q.start(a, b, words.contains("stances"), words.contains("tower"))
         "give" => q.give(a)
         "aid" => {
             let p = potion_named(a)
@@ -487,10 +489,11 @@ priv fn handicap(mut h: kyrie.hero.Hero, level: str) {
     h.lose_hp(hp)
 }
 
-priv fn Quest.start(mut q: Quest, class: str, level: str, stances: bool) {
+priv fn Quest.start(mut q: Quest, class: str, level: str, stances: bool, tower: bool) {
     q.hero = kyrie.hero.create(class_named(class))
     handicap(mut q.hero, level)
     q.stances = stances
+    q.dungeon.tower = tower
     if q.players == 2 {
         handicap(mut q.other.hero, level)
         q.leader = kyrie.rng.below(mut q.rng, 2)
@@ -794,8 +797,9 @@ priv fn Quest.place(mut q: Quest, place: u64) {
     if q.scry.is_empty() { q.open_area() }
 }
 
-/// Remembers where the hero falls. With two, the leader's room wins.
+/// Remembers where the hero falls, if there is anywhere to fall to. With two, the leader's room wins.
 priv fn Quest.slip(mut q: Quest) {
+    if q.dungeon.below() == .None { return }
     if !q.falling || q.active == q.leader { q.fell_from = q.dungeon.position }
     q.falling = true
 }
@@ -803,17 +807,12 @@ priv fn Quest.slip(mut q: Quest) {
 /// Everyone falls together. The room fallen from is the start of the new area, already resolved.
 priv fn Quest.fall(mut q: Quest) {
     q.falling = false
-    let before = q.dungeon.position
     q.dungeon.position = q.fell_from
-    if q.dungeon.fall(mut q.rng, q.carried()) {
-        q.met_danger = q.dungeon.room() is .Some(room)
-            && (kyrie.cards.kind(room) == .Trap || kyrie.cards.kind(room) == .Monster)
-        q.other.met_danger = q.met_danger
-        q.other.position = 0
-    } else {
-        // The last floor has nothing below.
-        q.dungeon.position = before
-    }
+    let _ = q.dungeon.fall(mut q.rng, q.carried())
+    q.met_danger = q.dungeon.room() is .Some(room)
+        && (kyrie.cards.kind(room) == .Trap || kyrie.cards.kind(room) == .Monster)
+    q.other.met_danger = q.met_danger
+    q.other.position = 0
     q.explore()
 }
 
@@ -908,6 +907,12 @@ priv fn Quest.use_skill(mut q: Quest, name: str, detail: str) {
 
 // Fighting.
 
+priv fn without_fall(effects: Vec<kyrie.combat.Effect>) -> Vec<kyrie.combat.Effect> {
+    let out: Vec<kyrie.combat.Effect> = []
+    for e in effects { if e != .Fall { out.push(e) } }
+    out
+}
+
 priv fn Quest.engage(mut q: Quest, move foe: kyrie.cards.Foe, fight: Fight) {
     // Heroes in the same room fight as one, unless one of them slips past the monster.
     q.joint = q.together() && (fight != .Room || (!q.done[1 - q.active] && !q.other.evading))
@@ -916,6 +921,7 @@ priv fn Quest.engage(mut q: Quest, move foe: kyrie.cards.Foe, fight: Fight) {
         if q.joint { q.other.met_danger = true }
     }
     let enemy = foe.enemy()
+    if q.dungeon.tower { enemy.effects = without_fall(enemy.effects) }
     if q.joint {
         enemy.hp *= 2
         enemy.max_hp *= 2
@@ -958,7 +964,7 @@ priv fn Quest.after_blow(mut q: Quest) {
         q.phase = .Lost
     } else if ended == .Won {
         q.win()
-    } else if fell && q.fight != .Boss && kyrie.dungeon.area_below(q.dungeon.area) is .Some(_) {
+    } else if fell && q.fight != .Boss && q.dungeon.below() is .Some(_) {
         // Falling leaves the fight behind, without its reward.
         q.queue = []
         q.slip()

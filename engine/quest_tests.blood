@@ -562,3 +562,75 @@ test "the crusader's shield and the priestess's prayer reach the other hero" {
         assert q.play("move right")
     }
 }
+
+test "the Tower is one more option at the start, with any other" {
+    let q = kyrie.quest.create(1)
+    for start in ["start mage hard tower", "start mage hard stances tower"] { assert q.actions().contains(start) }
+    assert !q.play("start mage hard tower stances")
+    assert q.play("start mage hard stances tower") && q.dungeon.tower && q.stances
+    let plain = kyrie.quest.create(1)
+    assert plain.play("start mage hard tower") && plain.dungeon.tower && !plain.stances
+    let dungeon = kyrie.quest.create(1)
+    assert dungeon.play("start mage hard stances") && !dungeon.dungeon.tower && dungeon.stances
+}
+
+test "in the Tower a room with a fall only hurts" {
+    let q = at(16, "rogue")
+    q.dungeon.tower = true
+    q.options = [[.Fall, .LoseHp(2)], []]
+    assert q.play("choose 0") && q.phase == .Explore
+    assert q.dungeon.area == 1 && q.dungeon.position == 0 && q.hero.hp == 8 && !q.falling
+}
+
+test "in the Tower a room with a fall stops neither of two heroes" {
+    let q = both_at(16, "rogue", "crusader")
+    q.dungeon.tower = true
+    q.options = [[.Fall], []]
+    assert q.play("choose 0") && q.play("choose 1")
+    assert q.phase == .Explore && q.dungeon.area == 1
+}
+
+test "in the Tower an enemy that throws heroes down only hurts" {
+    for seed in 0..200 {
+        let q = before(5)
+        q.dungeon.tower = true
+        q.dungeon.area = 4
+        q.rng = kyrie.rng.seeded(seed)
+        assert q.play("start rogue normal tower") && q.foe.id == "burrowing_worm"
+        assert q.combat.enemy.effects.is_empty()
+        assert q.play("attack")
+        let hits = if q.throw is .Some(t) { t.dungeon != 1 && q.combat.damage() < 6 } else { false }
+        if !hits { continue }
+        assert q.play("strike")
+        assert q.phase == .Fight && q.dungeon.area == 4 && q.hero.hp == 8
+        return
+    }
+    assert false
+}
+
+test "the state promises a fall only where there is a floor below" {
+    // The corridor, with a 5.
+    let q = at(16, "rogue")
+    for id in 0..20 { if kyrie.cards.ROOM_IDS[id] == "corridor" { q.dungeon.rooms[0] = id } }
+    q.phase = .Result
+    q.die = 5
+    q.success = true
+    assert kyrie.game.view(q, "").outcome == [[.Fall, .LoseHp(2)]] && !kyrie.game.view(q, "").tower
+    q.dungeon.tower = true
+    assert kyrie.game.view(q, "").outcome == [[.LoseHp(2)]] && kyrie.game.view(q, "").tower
+    q.dungeon.tower = false
+    q.dungeon.area = 8
+    assert kyrie.game.view(q, "").outcome == [[.LoseHp(2)]]
+}
+
+test "random games in the Tower always end" (seed: u64) {
+    let dice = kyrie.rng.seeded(seed)
+    for _ in 0..20 {
+        let q = kyrie.quest.create(kyrie.rng.next(mut dice))
+        assert q.play("start rogue normal tower")
+        let _ = wander(mut q, mut dice)
+        let two = kyrie.quest.create(kyrie.rng.next(mut dice))
+        assert two.play("pair mage") && two.play("start crusader normal tower")
+        let _ = wander(mut two, mut dice)
+    }
+}

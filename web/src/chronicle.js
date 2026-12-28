@@ -51,7 +51,7 @@ function deed(state, command, next) {
   const mate = () => state.heroes[1 - state.active].class
   const die = () => next.combat.dice[a]
   switch (verb) {
-    case 'start': return `Comienza el descenso ${list(next.heroes.map((hero) => ofThe(hero.class)))}`
+    case 'start': return `Comienza el ${next.tower ? 'ascenso' : 'descenso'} ${list(next.heroes.map((hero) => ofThe(hero.class)))}${next.tower ? ' por la Torre' : ''}`
     case 'roll': {
       const verdict = state.phase === 'Check' && next.phase === 'Result' ? `. ${next.success ? 'Éxito' : 'Fallo'}` : ''
       return `${here}${state.phase === 'Offer' ? ', sin ofrenda' : ''}: ${throwText(next)}${verdict}`
@@ -135,7 +135,7 @@ export function tell(state, command, next) {
       const rest = hero[stat] - state.heroes[i][stat] - paid
       take(i, (change) => change.stat === stat)
       if (rest) changes[i].push({ stat, ...signed(rest, UNITS[stat]) })
-      meals.push([i, fed ? 'Come al descender' : 'Desciende sin comida', [signed(paid, UNITS[stat])]])
+      meals.push([i, fed ? `Come al ${next.tower ? 'subir' : 'descender'}` : `${next.tower ? 'Sube' : 'Desciende'} sin comida`, [signed(paid, UNITS[stat])]])
     })
   }
 

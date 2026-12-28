@@ -34,7 +34,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [x] T20 (S5, S6) Sounds for the dice, and one for each kind of room when a hero arrives, only on the table. Inline.
 - [x] T19 (S4) Give Og, the final boss, another name, everywhere the player reads it: Malaquías. Inline.
 - [ ] T21 (S5) Several versions of the background music, to listen to and choose one.
-- [ ] T22 (S1) The tower mode ("modo torre"). Rules in `docs/RULES.md`. The boss of floor 2 is in area 5, as printed.
+- [x] T22 (S1) The tower mode ("modo torre"). Rules in `docs/RULES.md`. The boss of floor 2 is in area 5, as printed. Inline.
 - [ ] T23 (S1) The campaign mode ("modo campaña"): chapters, talents and relics. Needs T22. Rules and open questions in `docs/RULES.md`.
 
 ## Log
@@ -128,3 +128,8 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - 2026-12-28, user: "quiero que anotes que hagamos variaciones del tema de fondo para elegir. tambien nos falta hacer el modo torre". Noted as T21 and T22, not started.
 - 2026-12-28, user: "agrega que falta el modo campaña tambien. para el reglamento ya lo viste antes de que limpie el contexto volve a traerlo y leerlo entero y lo guardemos de alguna manera para que no te lo olvides mas o quede escrito en el repositorio". T23 is noted. The user's Spanish rulebook, the two English ones and the FAQ were read whole, and `docs/RULES.md` keeps the rules in our own words, with the links. The original files are not in the repository, because it is public and they are protected.
 - 2026-12-28, user, on the boss of floor 2 of the Tower: "dejalo en el 5 donde estabdibujado". Written in `docs/RULES.md`.
+- 2026-12-28, user: "continuemos con el juego". T22 is done. The start form has a board ("Tablero"), and the command is `start rogue normal tower`, or `... stances tower`; older saved and shared games stay in the Dungeon. In the Tower the header has its own floors and seals, the falls on the cards are crossed out, and the chronicle climbs.
+- Decision T22: the state no longer promises a fall where there is no floor below, which also corrects the last floor of the Dungeon. The printed cards of the Dungeon do not change.
+- Evidence T22: 7 new engine tests, seen failing first (85 pass), and 5 new browser tests, of which only the one for the header was seen failing first. The whole browser suite passed before the last change, a header rule for the Tower; after it, the Tower, table, chronicle, guide and tutorial suites passed. 400 games in the Dungeon gave the same 25296 states as the published engine. 1000 automatic games in the Tower ended without a crash or a dead end; alone, the automatic player won 38 of 600 there and 14 of 600 in the Dungeon. Not tested: the Tower from real phones.
+- Known gap: at 1280 px the buttons of the header go to a second line, in the Dungeon too, from before this change.
+- Risk: none. Adds an option; the engine keeps every existing command and state. Not published. Left: T21, then T23.

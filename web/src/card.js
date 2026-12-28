@@ -6,7 +6,7 @@ import { CHOICES, effectsText, kindOf, nameOf, opText, pricesOf, tagOf, turnUp }
 const SEAL = { Monster: 'monster', Trap: 'trap', Tomb: 'tomb', Treasure: 'treasure', Armory: 'loot', Shrine: 'altar', Merchant: 'merchant', Choice: 'rest' }
 const ICON = {
   Xp: 'xp', Hp: 'hp', Armor: 'armor', Food: 'food', Gold: 'gold', Curse: 'curse', Poison: 'poisoned', Blind: 'blind', Bless: 'bless',
-  Refresh: 'refresh', Fall: 'fall', Ghost: 'ghost', Reward: 'reward', TakeCrow: 'item', Weaken: 'weaken', IgnoreArmor: 'pierce', Regenerate: 'hp',
+  Refresh: 'refresh', Fall: 'fall', NoFall: 'no-fall', Ghost: 'ghost', Reward: 'reward', TakeCrow: 'item', Weaken: 'weaken', IgnoreArmor: 'pierce', Regenerate: 'hp',
 }
 
 /** Symbols that stand for some words. The words stay for screen readers and as a tooltip. */
@@ -121,10 +121,10 @@ const banner = (name, wax, gilded, needs = []) => el('span', { className: 'banne
   wax && el('span', { className: 'seal' }, seal(wax, gilded)), el('span', { className: 'title' }, name), el('span', { className: 'needs' }, ...needs))
 const parchment = (...content) => el('div', { className: 'sheet' }, ...content)
 
-/** The frame around the drawing. `now` has the floor, the die being resolved here and whether two heroes play. */
+/** The frame around the drawing. `now` has the floor, the side of the board, the die being resolved here and whether two heroes play. */
 export function printed(id, floors, now) {
   if (!id) return []
-  if (id === 'exit') return [banner(nameOf(id))]
+  if (id === 'exit') return [banner(now.tower ? 'Ascenso' : nameOf(id))]
   if (id === 'rewards') {
     return [banner(nameOf(id), 'treasure', false, requirements({ id })), parchment(
       band('', 'Elige una opción'), note(op({ Gold: { n: 2 } })), ...single(id, floors[0].rewards, now.die))]

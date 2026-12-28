@@ -25,7 +25,8 @@ const loop = () => [
     ['Si te falta algo que debes pagar,', 'pierdes 1 PV por cada unidad.'],
     ['Habilidades:', 'tienes dos, una de combate y una de exploración, pero usar una gasta las dos.'],
     ['Límites:', '20 PV, 4 de armadura, 4 de comida, 10 de oro y 2 pociones distintas.'],
-    ['Caer', 'te lleva al piso de abajo sin comer ni pasar por el jefe.']),
+    ['Caer', 'te lleva al piso de abajo sin comer ni pasar por el jefe.'],
+    ['La Torre', 'es el otro lado del tablero, algo más fácil: nadie cae, solo sufre el daño, y las Zonas se reparten de otra forma entre los pisos.']),
 ]
 
 const fight = () => [
@@ -71,6 +72,7 @@ const symbols = () => [
   legend('Lo que ocurre',
     one('refresh', 'Habilidad', 'Recuperas tu habilidad.'),
     one('fall', 'Caída', 'Caes al piso de abajo.'),
+    one('no-fall', 'Sin caída', 'En la Torre no caes, solo sufres el daño.'),
     one('ghost', 'Fantasma', 'Luchas contra un fantasma.'),
     one('reward', 'Recompensas', 'Abres el cofre del jefe.'),
     one('item', 'Objeto', 'Te lo quedas: un arma o el cuervo, uno a la vez.'),

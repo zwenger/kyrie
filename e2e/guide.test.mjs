@@ -61,7 +61,7 @@ test('every symbol on the cards is in the guide', { timeout: 90000 }, async () =
     const look = () => {
       for (const svg of document.querySelectorAll('#board svg')) if (!known.has(svg.innerHTML)) missing.add(svg.parentElement.ariaLabel ?? svg.parentElement.className)
     }
-    for (const party of [['start priestess normal'], ['start mage normal'], ['pair rogue', 'start crusader normal']]) {
+    for (const party of [['start priestess normal'], ['start crusader normal tower'], ['start mage normal'], ['pair rogue', 'start crusader normal']]) {
       for (const command of party) kyrie.play(command)
       for (let i = 0; i < 300 && kyrie.state().actions.length; i++) {
         const { actions } = kyrie.state()

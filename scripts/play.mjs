@@ -1,13 +1,13 @@
 // Plays Kyrie from the command line with the same engine the browser uses.
 //   node scripts/play.mjs --seed 7 "start rogue normal" "choose 0"   prints the resulting state
-//   node scripts/play.mjs --games 500 [--seed 1] [--pair]             plays whole games and reports them
+//   node scripts/play.mjs --games 500 [--seed 1] [--pair] [--tower]             plays whole games and reports them
 import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { loadEngine } from '../web/src/engine.js'
 
 const { values, positionals: commands } = parseArgs({
   allowPositionals: true,
-  options: { seed: { type: 'string', default: '1' }, games: { type: 'string' }, pair: { type: 'boolean' } },
+  options: { seed: { type: 'string', default: '1' }, games: { type: 'string' }, pair: { type: 'boolean' }, tower: { type: 'boolean' } },
 })
 const wasm = await readFile(new URL('../web/public/kyrie.wasm', import.meta.url))
 const { replay } = await loadEngine(new Response(wasm))
@@ -53,7 +53,8 @@ let slowest = 0
 for (let game = 0; game < Number(values.games); game++) {
   const name = PARTIES[game % PARTIES.length]
   const [first, second] = name.split(' and ')
-  const played = second ? [`pair ${first}`, `start ${second} normal`] : [`start ${first} normal`]
+  const start = `start ${second ?? first} normal${values.tower ? ' tower' : ''}`
+  const played = second ? [`pair ${first}`, start] : [start]
   let state
   for (;;) {
     const started = performance.now()

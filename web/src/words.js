@@ -48,8 +48,13 @@ const KINDS = {
 export const kindOf = (kind) => KINDS[kind]
 
 export const POTION = { Fire: 'Poción de fuego', Frost: 'Poción de hielo', Poison: 'Poción de veneno', Healing: 'Poción de curación', Holy: 'Poción sagrada', Perception: 'Poción de percepción', Any: 'Cualquier poción' }
-/** The two sides of the board name their floors differently; this is the Dungeon. */
-export const FLOORS = [{ name: 'Las Cloacas', areas: 2 }, { name: 'El Calabozo', areas: 2 }, { name: 'Las Catacumbas', areas: 3 }, { name: 'La Fortaleza Hundida', areas: 3 }]
+export const SIDES = { dungeon: 'La Mazmorra', tower: 'La Torre: sin caídas' }
+/** The floors of the side being played: their name, the areas they have and the area of the boss. */
+const DUNGEON = [{ name: 'Las Cloacas', areas: [1, 2], boss: 2 }, { name: 'El Calabozo', areas: [3, 4], boss: 4 }, { name: 'Las Catacumbas', areas: [5, 6, 7], boss: 7 }, { name: 'La Fortaleza Hundida', areas: [8, 9, 10], boss: 10 }]
+const TOWER = [{ name: 'El Pórtico', areas: [1, 2, 3], boss: 3 }, { name: 'Peldaños Resbaladizos', areas: [4, 5, 6], boss: 5 }, { name: 'Ascenso Escarpado', areas: [7, 8], boss: 8 }, { name: 'Alturas Vertiginosas', areas: [9, 10], boss: 10 }]
+export const floorsOf = ({ tower }) => (tower ? TOWER : DUNGEON)
+/** The cards as they work in the Tower: every fall is crossed out. */
+export const withoutFalls = (cards) => JSON.parse(JSON.stringify(cards).replaceAll('"Fall"', '"NoFall"'))
 const POTION_SHORT = { Fire: 'Fuego', Frost: 'Hielo', Poison: 'Veneno', Healing: 'Curación', Holy: 'Sagrada', Perception: 'Percepción' }
 export const potionName = (kind) => POTION_SHORT[kind]
 const POTION_USE = {
@@ -64,7 +69,7 @@ const OPS = {
   Xp: ({ n }) => `+${n} PX`, Hp: ({ n }) => `+${n} PV`, Armor: ({ n }) => `+${n} de armadura`, Food: ({ n }) => `+${n} de comida`, Gold: ({ n }) => `+${n} de oro`,
   LoseXp: ({ n }) => `−${n} PX`, LoseHp: ({ n }) => `−${n} PV`, LoseArmor: ({ n }) => `−${n} de armadura`, LoseFood: ({ n }) => `−${n} de comida`, LoseGold: ({ n }) => `−${n} de oro`,
   Potion: ({ kind }) => POTION[kind].toLowerCase(), Curse: () => 'maldición', Poison: () => 'veneno', Blind: () => 'ceguera', Bless: () => 'cura todos los estados',
-  Refresh: () => 'recuperas tu habilidad', Fall: () => 'caes al piso de abajo', Ghost: () => 'luchas contra un fantasma', Reward: () => 'cofre de recompensas',
+  Refresh: () => 'recuperas tu habilidad', Fall: () => 'caes al piso de abajo', NoFall: () => 'sin caída en la Torre', Ghost: () => 'luchas contra un fantasma', Reward: () => 'cofre de recompensas',
   Tunnel: () => 'intercambia 2 salas de la Zona', TakeCrow: () => 'el cuervo te acompaña', TakeWeapon: ({ feats }) => `arma con ${featsText(feats)}`,
 }
 const featsText = (n) => (n > 1 ? `${n} proezas gratuitas` : '1 proeza gratuita')
@@ -97,7 +102,7 @@ export const CHOICES = {
   bonfire: ['Afilar tu arma', 'Buscar comida', 'Descansar'],
 }
 
-const EFFECTS = { Curse: 'maldice', Poison: 'envenena', Blind: 'ciega', Weaken: '−1 PX', IgnoreArmor: 'ignora la armadura', Fall: 'te hace caer un piso', Regenerate: 'se regenera' }
+const EFFECTS = { Curse: 'maldice', Poison: 'envenena', Blind: 'ciega', Weaken: '−1 PX', IgnoreArmor: 'ignora la armadura', Fall: 'te hace caer un piso', NoFall: 'sin caída en la Torre', Regenerate: 'se regenera' }
 export const effectsText = (effects) => effects.map((effect) => EFFECTS[tagOf(effect)[0]]).join(', ')
 
 export const itemText = (item) => {
@@ -153,7 +158,7 @@ export function describe(state) {
   if (state.phase === 'Setup') return 'Una partida sin empezar'
   const party = state.heroes.map((hero, i) => `${heroName(hero.class)} (nivel ${state.levels[i]}, ${hero.hp} PV)`).join(' y ')
   const end = state.phase === 'Won' ? ' Terminó en victoria.' : state.phase === 'Lost' ? ' Terminó en derrota.' : ''
-  return `${party}. Piso ${state.floor}: ${FLOORS[state.floor - 1].name}, Zona ${state.area}.${end}`
+  return `${party}. Piso ${state.floor}: ${floorsOf(state)[state.floor - 1].name}, Zona ${state.area}.${end}`
 }
 
 export const STANCES = { aggressive: 'agresivo', balanced: 'equilibrado', defensive: 'defensivo' }
@@ -203,7 +208,7 @@ export function actionText(command, state) {
       return `${a === 'right' ? 'Ir a la derecha' : 'Ir abajo'}: ${to}`
     }
     case 'reveal': return `Revelar la sala ${Number(a) + 1}`
-    case 'done': return state.phase === 'Regroup' ? 'Listos para descender' : 'Es suficiente'
+    case 'done': return state.phase === 'Regroup' ? `Listos para ${state.tower ? 'subir' : 'descender'}` : 'Es suficiente'
     case 'give': return `Dar ${toThe(mateOf(state))} ${a === 'item' ? giftText(state) : GIFTS[a] ?? `una ${potion()}`}`
     case 'aid': return `Usar ${aPotion(potionNamed(a))} ${ofThe(mateOf(state))} en ${theHero(state.hero.class)}`
     case 'attack': return 'Atacar'
