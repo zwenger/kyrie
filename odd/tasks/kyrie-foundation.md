@@ -26,7 +26,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [x] T11 (S2) Share or save an exact moment: link, QR code and JSON file, on any device. Inline.
 - [x] T12 (S1) A visible log of everything that happens in the game: the chronicle, on the table. Inline.
 - [ ] T13 (S5) Music, with volume controls. Only the table plays sound; the phones stay silent.
-- [ ] T14 A more exciting way to throw the dice. Analyse options with the user first.
+- [ ] T14 (S1, S5, S6) Throw the dice with a gesture: shake the phone, or drag and release with the mouse. The dice stop one by one.
 - [ ] T15 A playable tutorial.
 - [x] T16 (S1, S5, S6) A quick cheat sheet: what each symbol means and how the game loop goes. Inline.
 - [ ] T17 (S4) A nice icon for the browser tab, on the table and the phones. Today both pages have an empty one.
@@ -97,3 +97,4 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - Order of what is left: T14 waits for the user's answer about the gesture, and T15 comes after it because the tutorial teaches how to throw. T13 waits for the choice of music.
 - 2026-12-28, user: "anota que cuando hagamos la musica tenemos que agregar controles de volumen y que los telefonos no deben sonar". Added to T13.
 - 2026-12-28, user, with a screenshot of the browser tab: "anota que le falta un icono lindo a la pestania". Noted as T17.
+- 2026-12-28, user, choosing how to throw: "anota que para los dados vamos a hacer esto que sugeris " vamos con el gesto (sacudir el teléfono, o arrastrar y soltar con el mouse) y los dados frenando de a uno"". T14 no longer waits for an answer. Also part of the proposal, not quoted by the user: the decisive die stops last, a button stays for whoever cannot or does not want to use the gesture, a tap skips the animation, and the engine still decides the result, so saved and shared games do not change.
