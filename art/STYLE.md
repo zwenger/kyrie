@@ -1,6 +1,6 @@
 # Art direction
 
-Kyrie looks like the still scenes of a lost 16-bit devotional game: hand-placed pixels, lit like a Spanish Baroque painting. Blasphemous is the reference for mood and technique, never for content.
+Kyrie looks like a place in a lost 16-bit devotional game: ornate, beautiful and wrong when you look closer. Blasphemous is the reference for mood and technique, never for content.
 
 ## What to take from the references
 
@@ -21,10 +21,10 @@ Kyrie has its own religion. Its people pray to a flame that must never go out an
 
 ## Rules
 
-1. **One subject, one light.** The light is a candle, a window or a halo inside the scene. Everything else sinks into black.
+1. **Beauty first, horror second.** At first sight it is a splendid object, place or figure. The horror is in the detail: what holds it up, what it is made of, what it is doing. Rooms show architecture or an object, not a lone body.
 2. **Readable at 150 px wide.** The silhouette alone tells the room apart.
-3. **Palette.** Soot `#120d10`, stone `#3a3338`, verdigris steel `#4d6b66`, bone `#d8c9a8`, dried blood `#8e1b1b`, tarnished gold `#c9a14a`. Bright red only as a small accent. Only the paintings of enemies may add one colour: sick green for poison, violet for curses, cold blue for spirits.
-4. **Faith deforms the body.** Never a normal holy picture. Every subject has one impossible, literal punishment: flesh fused with altars, ribs opened as reliquaries, too many hands, a face that is missing or wrong. Blood, bone and wounds are shown, solemn and ornate, as if they were a miracle. If it could hang in a real church, it is wrong.
+3. **Palette.** The subject: soot `#120d10`, dark carved wood, tarnished gold `#c9a14a`, bone `#d8c9a8`, dried blood `#8e1b1b`. Behind it, a real place with depth in few pale, hazy colours: dusty rose and apricot dusk, or verdigris teal, or cold violet. Never an empty black background. Enemies may add one colour: sick green for poison, violet for curses, cold blue for spirits.
+4. **Faith deforms the body.** Every picture has one impossible, literal punishment, treated as ornament: bodies as columns, faces in the carving, hands as candlesticks. In rooms it is small and discovered late. In enemies and bosses it is the figure itself, dressed in rich cloth and gold. Little blood.
 5. **Kyrie's own sign is melted wax.** Something in every picture is sealed, drowned or joined by candle wax. It behaves like flesh: skin melts into it and it bleeds.
 6. **The bottom fifth is dark and empty.** The game prints the name there.
 7. No text, letters, frames, borders, interface or signatures.
@@ -35,7 +35,7 @@ Format: portrait 5:7, painted at 200x280 real pixels, scaled 4x without smoothin
 
 Put the subject after it.
 
-> 16-bit pixel art illustration in the manner of a 1990s adventure game still scene, crisp square pixels, visible pixel clusters, no anti-aliasing, no gradients, about 32 colours. Portrait 5:7. Spanish Baroque tenebrism: one hard warm light, near-black background, heavy folds, solemn and deeply disturbing. Grotesque devotional body horror: penance has deformed the flesh into something sacred and monstrous, blood and bone treated as ornate relics. The religion is invented and worships an unseen flame: no Virgin Mary, no veiled woman, no Christ, no crosses, no halo, no angels, no recognisable real saint or symbol. Palette of soot black, cold grey stone, verdigris steel, bone, dried-blood crimson and tarnished gold. Melted candle wax that behaves like flesh is a recurring motif. One clear subject with a strong silhouette, seen close. The bottom fifth is dark and empty. No text, no letters, no border, no frame, no interface. Original design, not a character from any existing game. Subject:
+> 16-bit pixel art in the manner of a lavish 1990s side-scrolling game, crisp square pixels, visible pixel clusters, no anti-aliasing, no smooth gradients, about 48 colours. Portrait 5:7, seen straight from the side at eye level like a game scene. Andalusian Baroque and Mudejar architecture, extremely ornate carving, wrought iron, glazed tiles, faded splendour. Melancholic and beautiful at first sight, disturbing when looked at closely: human bodies are part of the ornament. The subject is dark carved wood and tarnished gold with a strong silhouette, lit by warm candlelight, against a hazy pale background with depth in dusty rose, apricot and verdigris teal. Melted candle wax is a recurring motif. The religion is invented and worships an unseen flame: no Virgin Mary, no Christ, no crosses, no halo, no angels, no recognisable real saint or symbol. The bottom fifth is dark, empty ground. No text, no letters, no border, no frame, no interface. Original design, not a character or object from any existing game. Subject:
 
 ## Subjects
 
@@ -45,7 +45,7 @@ Put the subject after it.
 
 | Id | Name | Subject |
 | --- | --- | --- |
-| `shrine` | Altar of Tallow | a colossal emaciated bald penitent, genderless, kneeling and bent double so that its bare back is the altar. Its vertebrae have split the skin and grown into a row of tall burning candles, wax and blood running down the ribs. The head hangs low with no face, only smooth skin sealed by a red wax seal. Both long hands reach forward, cupped as an offering bowl, with gold coins sunk into the flesh of the palms. |
+| `shrine` | Altar of Tallow | a tall free-standing altar like a miniature tower of stacked gilded balconies and tiny arched windows with light inside. On top burns a colossal half-melted candle, and centuries of its wax have flowed down over the balconies. Looked at closely, the columns of every balcony are thin carved penitents with bowed heads, some of them half swallowed by the wax and still reaching out. At the front, two large worn bronze hands are cupped to receive coins, with a row of small flames around them. It stands alone on a cracked tiled terrace at dusk, above the hazy towers of a sunken city. |
 | `armory` | Armoury of the Fallen | a wall of dead warriors fused together into a weapon rack, their ribs and open hands gripping rusted swords and a halberd, molten wax sealing blade to bone. One arm holds a sword out to the viewer. |
 | `bat_cave` | Vaulted Belfry | a cracked bronze bell whose clapper is a hanged bald penitent bound in rope, pale bats with almost human faces clinging to the rim and drinking the wax that drips from the feet. |
 | `corridor` | Processional Way | a narrow vaulted corridor held up by living penitents built into the pillars, skin turned to stone and tallow, each with one burning candle growing from the crown of the head. One pillar is empty and its chains hang open. |
