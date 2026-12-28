@@ -7,7 +7,7 @@ const NAMES = {
   shelter: 'Refugio', shrine: 'Altar', pendulums: 'Trampa', bonfire: 'Hoguera',
   trapped_treasure: 'Tesoro', maze: 'Trampa', tomb: 'Tumba', rewards: 'Recompensas', exit: 'Descenso',
   spider_queen: 'La Reina Araña', ghoul: 'El Necrófago', cursed_dragon: 'El Dragón Maldito',
-  kings_guard: 'El Protector del Rey', og_remains: 'Cadáver de Og',
+  kings_guard: 'El Protector del Rey', og_remains: 'Cadáver de Malaquías',
   giant_spider: 'Araña gigante', goblin_warrior: 'Guerrero trasgo', undead_crossbowman: 'Ballestero muerto', royal_guard: 'Guarda real',
   mutant_fly: 'Mosca mutante', burrowing_worm: 'Gusano de tierra', dire_wolf: 'Lobo huargo', ancestor_spirit: 'Espíritu ancestral',
   giant_rat: 'Rata gigante', skeleton_soldier: 'Soldado esqueleto', lesser_wyrm: 'Sierpe menor', cursed_guard: 'Guardia maldito',
@@ -257,7 +257,7 @@ function phaseText(state) {
     case 'Reveal': return 'Revela una sala'
     case 'Regroup': return 'Intercambien lo que necesiten antes de la siguiente Zona'
     case 'Fight': return `${nameOf(state.foe)}: ¡a luchar${state.joint ? ' juntos' : ''}!`
-    case 'Won': return 'La Sangre de Og es tuya. Has ganado.'
+    case 'Won': return 'La Sangre de Malaquías es tuya. Has ganado.'
     case 'Lost': return `Tu penitencia termina en el piso ${state.floor}, Zona ${state.area}.`
     default: return ''
   }

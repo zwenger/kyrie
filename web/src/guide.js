@@ -10,7 +10,7 @@ const legend = (title, ...items) => el('section', {}, el('h3', {}, title), el('d
 const one = (name, ...words) => [[icon(name)], ...words]
 
 const loop = () => [
-  el('p', { className: 'goal' }, 'Baja 10 Zonas en 4 pisos, vence a Og y llévate su sangre. Si te quedas sin PV, pierdes.'),
+  el('p', { className: 'goal' }, 'Baja 10 Zonas en 4 pisos, vence a Malaquías y llévate su sangre. Si te quedas sin PV, pierdes.'),
   steps(
     ['Resuelve la sala.', 'Haz lo que pide su carta: luchar, tirar los dados, comerciar o elegir.'],
     ['Avanza.', 'Ve a la derecha o abajo. Nunca hacia atrás, así que no verás todas las salas.'],
@@ -46,7 +46,7 @@ const fight = () => [
   el('p', {}, 'Maldición, veneno y los demás solo se aplican si su golpe te quita PV.'),
   el('h3', {}, 'Con dos héroes'),
   el('p', {}, 'Si están en la misma sala luchan juntos: el enemigo tiene el doble de PV y atacan por turnos.'),
-  el('h3', {}, 'Og, el jefe final'),
+  el('h3', {}, 'Malaquías, el jefe final'),
   el('p', {}, 'Tiene dos partes. Al vencer la primera empieza la segunda, sin descanso.'),
   el('h3', {}, 'Estilos de combate (opcional)'),
   facts(

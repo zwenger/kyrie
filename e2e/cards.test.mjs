@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { loadEngine } from '../web/src/engine.js'
-import { turnUp } from '../web/src/words.js'
+import { promptText, nameOf, turnUp } from '../web/src/words.js'
 
 const { reference } = await loadEngine(new Response(await readFile(new URL('../web/public/kyrie.wasm', import.meta.url))))
 const floors = [1, 2, 3, 4].map(reference)
@@ -91,4 +91,9 @@ test('every die result with a name on the card has its own drawing', async () =>
   // Treasures and monsters have no named results.
   assert.equal(turnUp('treasure', 3), null)
   assert.equal(turnUp('tomb', 0), null)
+})
+
+test('the final boss goes by the new name', () => {
+  assert.equal(nameOf('og_remains'), 'Cadáver de Malaquías')
+  assert.equal(promptText({ phase: 'Won', rooms: [], position: 0, heroes: [{ class: 'Rogue' }], hero: { class: 'Rogue' } }), 'La Sangre de Malaquías es tuya. Has ganado.')
 })

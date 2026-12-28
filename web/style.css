@@ -60,11 +60,11 @@ nav #help, nav #music { width: 3rem; padding: 0; }
 .trap-row .what { grid-column: 2 / 4; align-self: end; }
 .trap-row .gain { align-self: start; }
 .foe-row { grid-template-columns: 1.1em 1fr auto 3.6em; column-gap: .25em; padding: 0 .35em; }
-.foe-row.parts { grid-template-columns: 2.6em 1fr auto 3.6em; }
+.foe-row.parts { grid-template-columns: 2.6em 1fr auto 4.9em; }
 .foe-row svg { width: 1.05em; height: 1.05em; }
 /* The same columns, in the smaller type of the band. */
 .foe-row.band { grid-template-columns: 1.4em 1fr auto 4.6em; letter-spacing: 0; font-size: .78em; }
-.foe-row.parts.band { grid-template-columns: 3.3em 1fr auto 4.6em; }
+.foe-row.parts.band { grid-template-columns: 3.3em 1fr auto 6.3em; }
 .foe-row .gain { flex-wrap: nowrap; gap: .1em; }
 .foe-row .op { font-size: 1em; }
 .foe-row .what { grid-column: 1 / 5; align-self: end; }

@@ -75,7 +75,7 @@ function foes(lines, current, pair, final = false) {
       name && cell('what', name),
       cell('', String(label)), cell('', pair ? `${foe.hp}/${foe.hp * 2}` : String(foe.hp)),
       cell('gain', sign(`${foe.damage} de daño`, `−${foe.damage}`, icon('hp')), ...foe.effects.map(effectSign)),
-      foe.reward.length ? cell('gain', ...foe.reward.map(op)) : cell('', label === 2 ? 'Sangre de Og' : '–'))),
+      foe.reward.length ? cell('gain', ...foe.reward.map(op)) : cell('', label === 2 ? 'Sangre de Malaquías' : '–'))),
   ]
 }
 
