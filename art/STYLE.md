@@ -43,7 +43,7 @@ Every card is drawn in code, in `art/draw`. `npm run art` draws them all and add
 | `kings_guard` | swords left in its back |
 | `og_remains` | a gem beats inside open ribs |
 | `armory` | the shield is split by a blow |
-| `crow` | works as a messenger, with a satchel and a key |
+| `crow` | none: the user wants a plain crow |
 | `bat_cave` | the big bat sleeps with one eye open |
 | `spikes` | one boot, still standing |
 | `pendulums` | a torn red scarf on the blade |
@@ -58,7 +58,7 @@ Every card is drawn in code, in `art/draw`. `npm run art` draws them all and add
 | `corridor` | somebody waits at the far end |
 | `mushroom_cave` | somebody lives in the tall one |
 | `shelter` | the shadow inside has antlers |
-| `shrine` | a wax hand whose fingers are the candles |
+| `shrine` | the ram's skull on the wall still looks at you |
 | `tomb` | fingers under the lid, a rat in the skull |
 | `exit` | every footprint goes down |
 
