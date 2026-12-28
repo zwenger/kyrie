@@ -19,15 +19,29 @@ Kyrie has its own religion. Its people pray to a flame that must never go out an
 - Its holy figures are anonymous penitents, bald, wrapped or faceless. They are never a mother, a saviour, a saint or an angel.
 - Never use: a veiled weeping woman, a mother and child, a crucified man, crosses, crescents, halos, a sacred heart, swords through the chest, rosaries, wings, a pope's or a nun's clothes. If a player can name the real figure, it is wrong.
 
+## Miracles
+
+Every figure is one sentence: somebody prayed for something, and the flame granted it too literally. That sentence is the whole picture. If the card needs a list of props to be interesting, it has no idea yet.
+
+- Almoner: he prayed that nobody would go hungry, and his belly became a bread oven.
+- Seller of Wicks: he prayed never to lose what he earned, and his gold grew into him. He can no longer walk, so his debtors carry him.
+- Anchorite: he prayed for silence, and his cell grew out of his back. He carries it like a tower.
+- Priestess: she swore to keep the flame, and it lives in her mouth. She never speaks. The light shows through her cheeks.
+- Rogue: she stole the faces of the dead and can no longer find her own.
+- Mage: he asked to read everything, and his eyes moved to the pages of his book.
+- Crusader: he failed to guard a door, and it grew from his arm as a shield.
+
 ## Rules
+
 
 1. **Beauty first, horror second.** At first sight it is a splendid object, place or figure. The horror is in the detail: what holds it up, what it is made of, what it is doing. Rooms show architecture or an object, not a lone body.
 2. **Readable at 150 px wide.** The silhouette alone tells the room apart.
 3. **Palette.** The subject: soot `#120d10`, dark carved wood, tarnished gold `#c9a14a`, bone `#d8c9a8`, dried blood `#8e1b1b`. Behind it, a real place with depth in few pale, hazy colours: dusty rose and apricot dusk, or verdigris teal, or cold violet. Never an empty black background. Enemies may add one colour: sick green for poison, violet for curses, cold blue for spirits.
 4. **Faith deforms the body.** Every picture has one impossible, literal punishment, treated as ornament: bodies as columns, faces in the carving, hands as candlesticks. In rooms it is small and discovered late. In enemies and bosses it is the figure itself, dressed in rich cloth and gold. Little blood.
-5. **Kyrie's own sign is melted wax.** Something in every picture is sealed, drowned or joined by candle wax. It behaves like flesh: skin melts into it and it bleeds.
-6. **The bottom fifth is dark and empty.** The game prints the name there.
-7. No text, letters, frames, borders, interface or signatures.
+5. **Restraint.** One figure or object, at most three props, large quiet areas. Figures are still, solemn and dignified, facing the viewer or in strict profile. They never smirk, threaten or pose. Wax appears only when it is part of the idea, never as scattered candles. No hooded face in shadow, no glowing eyes, no hanging clutter, no gore as a joke.
+6. **Three planes.** A flat sky or wall in one hue, the subject, and an almost black foreground. Shadows are hard shapes in three tones, not texture.
+7. **The bottom fifth is dark and empty.** The game prints the name there.
+8. No text, letters, frames, borders, interface or signatures.
 
 Format: portrait 5:7, painted at 200x280 real pixels, scaled 4x without smoothing to 800x1120.
 
@@ -35,7 +49,7 @@ Format: portrait 5:7, painted at 200x280 real pixels, scaled 4x without smoothin
 
 Put the subject after it.
 
-> 16-bit pixel art in the manner of a lavish 1990s side-scrolling game, crisp square pixels, visible pixel clusters, no anti-aliasing, no smooth gradients, about 48 colours. Portrait 5:7, seen straight from the side at eye level like a game scene. The subject is large: it fills most of the height and at least two thirds of the width. Andalusian Baroque and Mudejar architecture, extremely ornate carving, wrought iron, glazed tiles, faded splendour. Melancholic and beautiful at first sight, disturbing when looked at closely: human bodies are part of the ornament. The subject is dark, rich and touched with tarnished gold, with a strong silhouette, lit by warm candlelight, against a paler hazy background with real depth. Melted candle wax is a recurring motif. The religion is invented and worships an unseen flame: no Virgin Mary, no Christ, no crosses, no crescents, no halo, no angels, no recognisable real saint or symbol. The bottom fifth is dark, empty ground. No text, no letters, no border, no frame, no interface. Original design, not a character or object from any existing game. Subject:
+> Low-resolution pixel art in the manner of a solemn 2D side-scrolling game, painted at about 200x280 real pixels and enlarged: big visible square pixels, large flat areas of single colour, hard-edged shadows in three tones, about 24 colours, no texture noise, no glow effects, no smooth gradients. Portrait 5:7, strictly flat side-on or frontal view, no perspective. Three planes only: a flat hazy background in one hue, one large subject, and an almost black foreground. Austere, still, solemn and tragic, like a carved wooden Baroque figure carried in a procession. A lot of empty space. The religion is invented and worships an unseen flame: no Virgin Mary, no Christ, no crosses, no crescents, no halo, no angels, no recognisable real saint or symbol. No scattered candles, no hood hiding the face, no glowing eyes, no grin, no clutter. The bottom fifth is dark, empty ground. No text, no letters, no border, no frame, no interface. Original design, not a character or object from any existing game. Subject:
 
 ## Subjects
 
@@ -54,7 +68,7 @@ Put the subject after it.
 | `burrowers` | Vermin of the Crypt | a magnificent tiled floor of a burial hall burst open by an enormous pale worm with a ring of human teeth, broken glazed tiles flying. Looked at closely, old gold rings and hands show between the folds of its skin. Dusty ochre light through high windows. |
 | `cursed_guards` | Unhallowed Watch | a tall skeleton guard in ornate tarnished parade armour and a torn velvet cape, standing in a gilded sentry niche with a halberd. Looked at closely, a violet flame burns inside the ribs and the armour is riveted to the bones. Pale violet courtyard behind. |
 | `spikes` | Bed of Thorns | a splendid canopied bed of carved wood and gold thread curtains in an empty chamber. Looked at closely, the mattress is a field of long iron thorns with a peaceful wax-pale sleeper resting on their points. Soft rose morning light from a lattice window. |
-| `hunter` | The Almoner | a huge hooded trader behind an ornate wheeled stall hung with loaves, cured meat, furs and one violet flask, under striped awnings. Looked at closely, the hanging hams have fingers, and only his wide smile shows under the hood. A foggy apricot plaza. |
+| `hunter` | The Almoner | a gigantic gaunt bald man sitting perfectly still on a low stone bench, facing the viewer, eyes closed, serene, wearing only a heavy pleated crimson skirt and a flour-white cloth tied round his brow. His whole belly is an old brick bread oven built into his flesh, its small arched mouth open, embers and round loaves inside. In both open hands he offers one round loaf. Beside his feet, a tiny kneeling pilgrim the height of his shin receives it with raised arms. Background: a flat dusty ochre sky with one low broken arcade as a silhouette. |
 | `hermit` | The Anchorite | an ornate little stone tower with one barred window from which an ancient hermit looks out, a small pot steaming on the sill. Looked at closely, his beard, skin and the stones have grown together, and roots of flesh hold the tower up. Misty teal hills at dawn. |
 | `merchant` | Seller of Wicks | a fat smiling merchant in rich brocade, seated in a gilded carriage that opens into shelves of red flasks, rings and rolled wicks. Looked at closely, the wicks are being pulled from his own fingertips. An arcade with hanging lamps, warm rose haze. |
 | `treasure` | Gilded Ossuary | a splendid golden chest on a tiled dais, open and overflowing with coins and jewels under a carved baldachin. Looked at closely, the chest is built from ribs and its handles are small gilded hands. A pale teal treasury with columns. |
