@@ -23,7 +23,9 @@ CARDS = {
     emblems: ['agile_1', 'agile_2', 'intuition', 'perfect_sight', 'charisma',
               'endurance', 'hunting', 'good_health', 'insight', 'morale',
               'resolve_1', 'resolve_2', 'sword_mastery', 'sturdy_1', 'sturdy_2',
-              'ernazar_bone', 'pilgrim_flesh', 'constantine_eye', 'og_blood', 'progress'],
+              'ernazar_bone', 'pilgrim_flesh', 'constantine_eye', 'og_blood', 'progress',
+              'skill_tribute', 'skill_prayer', 'skill_backstab', 'skill_evasion',
+              'skill_spell', 'skill_clairvoyance', 'skill_stun', 'skill_shield'],
 }
 # The printed deck has four monster cards: these three rooms and the ghost.
 ROOMS = {'goblins': 'goblin_warrior', 'burrowers': 'burrowing_worm', 'cursed_guards': 'skeleton_soldier'}

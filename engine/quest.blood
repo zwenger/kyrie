@@ -149,6 +149,11 @@ pub fn Quest.heroes(q: Quest) -> Vec<kyrie.hero.Hero> {
     if q.active == 0 { [q.hero.clone(), q.other.hero.clone()] } else { [q.other.hero.clone(), q.hero.clone()] }
 }
 
+pub fn Quest.evasions(q: Quest) -> Vec<bool> {
+    if q.players == 1 { return [q.evading] }
+    if q.active == 0 { [q.evading, q.other.evading] } else { [q.other.evading, q.evading] }
+}
+
 pub fn Quest.positions(q: Quest) -> Vec<u64> {
     if q.players == 1 { return [q.dungeon.position] }
     if q.active == 0 { [q.dungeon.position, q.other.position] } else { [q.other.position, q.dungeon.position] }

@@ -112,7 +112,15 @@
     "pilgrim_flesh": "pilgrim_flesh.svg",
     "constantine_eye": "constantine_eye.svg",
     "og_blood": "og_blood.svg",
-    "progress": "progress.svg"
+    "progress": "progress.svg",
+    "skill_tribute": "skill_tribute.svg",
+    "skill_prayer": "skill_prayer.svg",
+    "skill_backstab": "skill_backstab.svg",
+    "skill_evasion": "skill_evasion.svg",
+    "skill_spell": "skill_spell.svg",
+    "skill_clairvoyance": "skill_clairvoyance.svg",
+    "skill_stun": "skill_stun.svg",
+    "skill_shield": "skill_shield.svg"
   },
   "sounds": {}
 }

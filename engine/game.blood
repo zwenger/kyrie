@@ -21,6 +21,8 @@ pub struct State {
     heroes: Vec<kyrie.hero.Hero>
     levels: Vec<u64>
     positions: Vec<u64>
+    /// Per seat: whether that hero skips the next room.
+    evading: Vec<bool>
     active: u64
     leader: u64
     joint: bool
@@ -72,6 +74,7 @@ pub fn view(q: kyrie.quest.Quest, error: str) -> State {
         heroes
         levels
         positions: q.positions()
+        evading: q.evasions()
         active: q.active
         leader: q.leader
         joint: fighting && q.joint

@@ -22,7 +22,7 @@ if (!invite) {
     const send = (command) => link.send(command)
     // A phone on its own controls both heroes.
     const mine = state.heroes.length === 2 && phones === 2 ? seat : state.active
-    $('hero').replaceChildren(...heroPanel(state, mine))
+    $('hero').replaceChildren(...heroPanel(state, mine, turn ? { play: send, refresh: render } : {}))
     $('actions').replaceChildren(...(turn || !state.actions.length ? actionPanel(state, send, render, { phones }) : waitingPanel(state, send)))
   }
   const link = openPhone({
@@ -36,7 +36,7 @@ if (!invite) {
     onStatus: (value) => {
       const connected = value === 'connected'
       document.body.dataset.connected = connected
-      $('actions').inert = !connected
+      $('actions').inert = $('hero').inert = !connected
       status(connected ? 'Conectado' : 'Se perdió la mesa. Esperando que vuelva…')
     },
   })

@@ -191,7 +191,9 @@ test "evasion skips the next room, which still counts as danger" {
     let q = at(16, "rogue")
     assert q.play("choose 0")
     q.dungeon.rooms[1] = 3
-    assert q.play("skill evasion") && q.play("move right")
+    assert q.evasions() == [false]
+    assert q.play("skill evasion") && q.evasions() == [true] && q.play("move right")
+    assert q.evasions() == [false]
     assert q.phase == .Explore && q.dungeon.position == 1 && q.met_danger
     assert !q.hero.skill_ready
 }

@@ -89,7 +89,7 @@ Each monster card and the ghost list four enemies, one per floor. The other 12 e
 
 `art/draw/boards.py` draws the other printed parts, with the words of the Spanish edition: `dungeon_board` and `tower_board` (the two sides of the dungeon board), `hero_board` and `campaign_sheet`. The scenes `dungeon` and `tower` also exist on their own. The boards use the symbols in `web/src/icons.js`, so a symbol changes everywhere at once.
 
-`art/draw/emblems.py` draws the 15 talents, the 3 relics, Og's blood and the progress point as SVG files: a pale emblem on a notched tile, teal for exploration, orange for survival, red for combat and purple for relics. Each keeps the printed subject. `insight` has a full moon behind a cat, because of rule 8.
+`art/draw/emblems.py` draws the 15 talents, the 3 relics, Og's blood and the progress point as SVG files: a pale emblem on a notched tile, teal for exploration, orange for survival, red for combat and purple for relics. Each keeps the printed subject. `insight` has a full moon behind a cat, because of rule 8. It also draws the eight hero skills (`skill_*`), shown on the buttons of the hero panel.
 
 On the Tower the boss seal of floor 2 is on area 5, as printed, although area 6 is the last one of the floor.
 

@@ -79,3 +79,29 @@ def og_blood():
 # The point of progress, and the space for the die that counts them
 def progress():
     return tile(SAND,P("M0 -33L21 0L0 33L-21 0Z",'#3b3140')+P("M0 -24L15 0L0 24L-15 0Z",SAND[0])+P("M0 -17L10 0L0 17L-10 0Z",'#3b3140')+E(0,0,4,4,SAND[0]))
+# The skills printed on the hero cards, in the colour of each hero
+WINE,VIOLET,AMBER,BLUE=('#a02a31','#741a24'),('#5a4a9c','#3f3275'),('#c27a23','#935715'),('#2f6c94','#1f4d6e')
+def hand(c,palm=''):
+    o=''.join(R(x,y,8,30,A if x<0 else S,4) for x,y in ((-17,-22),(-8,-30),(1,-28),(10,-20)))
+    return o+at(-17,14,-42,R(-4.5,-20,9,28,A,4.5))+P("M-17 0H18V12C18 26 10 30 1 30S-17 24 -17 10Z",A)+P("M1 0H18V12C18 26 10 30 1 30Z",S)+palm
+def heart(x,y,s,l,r): return at(x,y,0,P("M0 14C-14 4 -18 -2 -18 -8A9 9 0 0 1 0 -10Z",l)+P("M0 14C14 4 18 -2 18 -8A9 9 0 0 0 0 -10Z",r),s)
+def skill_tribute():
+    return tile(WINE,at(0,-6,0,hand(WINE,L("M-9 12L11 6",WINE[1],4)),.95)+P("M12 24C17 31 18 34 18 37A6 6 0 0 1 6 37C6 34 7 31 12 24Z",'#e8574e'))
+def skill_prayer():
+    return tile(WINE,heart(0,-12,1.15,A,S)+sym([("M-2 34C-10 34 -14 30 -18 24L-36 4C-38 -1 -31 -4 -28 0L-18 11C-14 6 -8 10 -4 16C-2 20 -2 26 -2 34Z",A,S)],0))
+def skill_backstab():
+    # seen from behind; the dagger is already in
+    return tile(VIOLET,P("M0 -14C10 -14 13 -6 12 2C28 6 36 18 37 37H-37C-36 18 -28 6 -12 2C-13 -6 -10 -14 0 -14Z",VIOLET[1])+P("M0 -14C-10 -14 -13 -6 -12 2C-28 6 -36 18 -37 37H0Z",'#8a7cc4')
+        +at(9,-2,18,P("M-4 -14H4V12L0 22L-4 12Z",A)+R(-11,-18,22,5,S,2)+R(-3,-32,6,14,A,2)+E(0,-33,5,5,S))+P("M3 20C7 26 8 29 8 31A5 5 0 0 1 -2 31C-2 29 -1 26 3 20Z",'#e8574e'))
+def skill_evasion():
+    cloak="M0 -34C15 -34 20 -20 19 -6C27 8 29 22 29 36H-29C-29 22 -27 8 -19 -6C-20 -20 -15 -34 0 -34Z"
+    return tile(VIOLET,at(15,0,0,P(cloak,VIOLET[1]))+at(4,0,0,P(cloak,'#8a7cc4'))+at(-8,0,0,P(cloak,A)+P("M0 -34C15 -34 20 -20 19 -6C27 8 29 22 29 36H0Z",S)+P(el(0,-12,11,14),VIOLET[1])))
+def skill_spell():
+    return tile(AMBER,at(0,8,0,hand(AMBER,P(star(4,10,3.5),AMBER[1])),.88)+''.join(P(star(4,r,r*.32),A).replace('<path',f'<path transform="translate({x} {y})"') for x,y,r in ((-30,-24,8),(29,-30,9),(32,2,6))))
+def skill_clairvoyance():
+    return tile(AMBER,P("M0 -36C20 -36 27 -20 25 -2C23 18 10 36 0 37C-10 36 -23 18 -25 -2C-27 -20 -20 -36 0 -36Z",A)+P("M0 -36C20 -36 27 -20 25 -2C23 18 10 36 0 37Z",S)
+        +at(0,-15,0,P(almond(17,8),AMBER[1])+E(0,0,6,6,A)+E(0,0,2.6,2.6,AMBER[1]))+L("M-18 5Q-12 10 -6 5M6 5Q12 10 18 5",AMBER[1],3)+L("M-5 24H5",AMBER[1],3))
+def skill_stun():
+    return tile(BLUE,skull(0,6,.46,A,S,BLUE[1])+L("M-20 -14C-40 -22 -20 -36 4 -34S38 -20 18 -14",A,3.5)+''.join(at(x,y,0,P(star(5,7,3),A)) for x,y in ((-31,-27),(6,-36),(33,-24))))
+def skill_shield():
+    return tile(BLUE,P(shield(1.12),A)+P("M0 -36L29 -27V-2C29 18 13 30 0 37Z",S)+P(shield(.9),BLUE[1])+skull(0,-3,.32,A,S,BLUE[1]))

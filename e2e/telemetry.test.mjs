@@ -75,4 +75,11 @@ describe('telemetry', { concurrency: true }, () => {
     await until(() => sent().includes('planned failure'), 'the error')
     assert.ok(!sent().includes('0123456789abcdef'), 'the invite leaked')
   })
+  test('a shared game never leaves in an address', { timeout: 30000 }, async () => {
+    const { page, sent } = await open('?seed=7&telemetry')
+    await page.waitForSelector('body[data-ready]')
+    await fail(page, `planned failure at ${page.url()}#partida=zSharedGame_-1`)
+    await until(() => sent().includes('planned failure'), 'the error')
+    assert.ok(!sent().includes('SharedGame'), 'the shared game leaked')
+  })
 })

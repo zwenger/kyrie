@@ -117,6 +117,42 @@ const SKILLS = {
   shield: 'Escudo: +1 de armadura en la siguiente sala', backstab: 'Puñalada: duplica tu mejor dado', stun: 'Aturdir: inflige el doble de tu armadura',
   foresight: 'Vista de pájaro: mira las 2 cartas siguientes', fire: 'Conjuro de fuego: 7 de daño', frost: 'Conjuro de hielo: el enemigo pierde su turno', poison: 'Conjuro de veneno: 4 de daño en cada ataque',
 }
+// The two skills printed on each hero card. `starts` finds their commands; `when` says why there are none now.
+export const HERO_SKILLS = {
+  Priestess: [['tribute', 'Tributo divino', 'fight', 'Pierde PV e inflige el doble.', ['skill tribute']], ['prayer', 'Plegaria', 'explore', '+2 PV y cura la maldición.', ['skill prayer']]],
+  Rogue: [['backstab', 'Puñalada', 'fight', 'Duplica el daño de un dado.', ['skill backstab']], ['evasion', 'Evasión', 'explore', 'Sáltate la siguiente sala.', ['skill evasion']]],
+  Mage: [['spell', 'Conjuro', 'fight', 'Fuego, hielo o veneno.', ['skill fire', 'skill frost', 'skill poison']], ['clairvoyance', 'Clarividencia', 'explore', 'Revela hasta 3 salas.', ['skill clairvoyance']]],
+  Crusader: [['stun', 'Aturdir', 'fight', 'Inflige el doble de tu armadura.', ['skill stun']], ['shield', 'Escudo', 'explore', '+1 de armadura en la siguiente sala.', ['skill shield']]],
+}
+export function skillReason({ phase, combat, heroes, evading, active }, id, kind, seat) {
+  const { skill_ready: ready, shielded } = heroes[seat]
+  if (id === 'evasion' ? evading[seat] : id === 'shield' && shielded) return 'Activa'
+  if (!ready) return 'Usada'
+  if (kind === 'fight') {
+    if (phase !== 'Fight') return 'En combate'
+    if (combat.phase === 'Rolled') return 'Antes de atacar'
+    if (seat !== active) return 'En tu turno'
+    return id === 'stun' ? 'Necesitas armadura' : 'Ahora no'
+  }
+  if (phase !== 'Explore') return 'Al elegir sala'
+  if (seat !== active) return 'En tu turno'
+  return id === 'clairvoyance' ? 'Todo está revelado' : 'No hay más salas'
+}
+/** The variants of a skill, such as how many PV to give. */
+export function skillChoice(command, state) {
+  const [, name, detail] = command.split(' ')
+  if (name === 'tribute') return `−${detail} PV: ${detail * 2} de daño`
+  if (name === 'prayer') return detail === 'mate' ? `Para ${theHero(mateOf(state))}` : 'Para mí'
+  return SKILLS[name].replace('Conjuro de ', '').replace(/^./, (letter) => letter.toUpperCase())
+}
+/** One line about a game, for whoever receives it. */
+export function describe(state) {
+  if (state.phase === 'Setup') return 'Una partida sin empezar'
+  const party = state.heroes.map((hero, i) => `${heroName(hero.class)} (nivel ${state.levels[i]}, ${hero.hp} PV)`).join(' y ')
+  const end = state.phase === 'Won' ? ' Terminó en victoria.' : state.phase === 'Lost' ? ' Terminó en derrota.' : ''
+  return `${party}. Piso ${state.floor}: ${FLOORS[state.floor - 1].name}, Zona ${state.area}.${end}`
+}
+
 const STANCES = { aggressive: 'agresivo', balanced: 'equilibrado', defensive: 'defensivo' }
 const potionNamed = (word) => word[0].toUpperCase() + word.slice(1)
 const roomAt = (state, slot) => `${nameOf(state.rooms[slot])} (${Number(slot) + 1})`

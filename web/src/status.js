@@ -2,7 +2,7 @@
 import { imageOf } from './assets.js'
 import { el } from './dom.js'
 import { icon, seal } from './icons.js'
-import { FLOORS, heroName, itemText, potionName, potionText } from './words.js'
+import { FLOORS, HERO_SKILLS, heroName, itemText, potionName, potionText, skillChoice, skillReason } from './words.js'
 
 // The last value each gauge showed on this screen, so that a change can be seen and not only its result.
 const last = new Map()
@@ -49,16 +49,57 @@ function pips(key, kind, label, value, max, extra = 0) {
 
 const AFFLICTIONS = [['cursed', 'curse', 'Maldición'], ['poisoned', 'poisoned', 'Veneno'], ['blind', 'blind', 'Ceguera']]
 
-/** One hero. `seat` picks which one when there are two. */
-export function heroPanel(state, seat = state.active) {
-  if (state.phase === 'Setup') { forget('hero'); return [] }
+// The skill whose variants this screen is showing.
+let choosing = null
+
+/** The two skills of the hero card. They light up when the rules allow them, and `play` makes them work. */
+function skills(state, seat, { play, refresh } = {}) {
+  const hero = state.heroes[seat]
+  const mine = seat === state.active
+  let variants = null
+  const cards = HERO_SKILLS[hero.class].map(([id, name, kind, text, starts]) => {
+    const commands = mine ? state.actions.filter((command) => starts.some((start) => command.startsWith(start))) : []
+    const ready = commands.length > 0
+    if (choosing === id && mine && !ready) choosing = null
+    const open = ready && choosing === id
+    if (open) variants = commands
+    const file = imageOf(`skill_${id}`)
+    const reason = skillReason(state, id, kind, seat)
+    const node = el('button', { type: 'button', className: `power${ready ? ' ready' : ''}${reason === 'Activa' ? ' active' : ''}`, disabled: !ready || !play, title: text },
+      file && el('img', { src: file, alt: '' }),
+      el('strong', {}, name), el('span', { className: 'does' }, text),
+      el('small', {}, ready ? (play ? '¡Úsala!' : 'Lista') : reason))
+    if (ready && play) {
+      if (commands.length > 1) {
+        node.ariaExpanded = String(open)
+        node.onclick = () => { choosing = open ? null : id; refresh() }
+      } else {
+        node.dataset.command = commands[0]
+        node.onclick = () => play(commands[0])
+      }
+    }
+    return node
+  })
+  // The tribute has a choice for every PV, so its buttons are only numbers under a caption.
+  const many = choosing === 'tribute'
+  return el('div', { className: 'powers' }, ...cards, variants && play && el('div', { className: `variants${many ? ' many' : ''}` }, many && el('p', {}, 'PV que pierdes → daño que infliges'), ...variants.map((command) => {
+    const label = skillChoice(command, state)
+    const amount = command.split(' ')[2]
+    const node = el('button', { type: 'button', ariaLabel: label, onclick: () => { choosing = null; play(command) } }, many ? `${amount} → ${amount * 2}` : label)
+    node.dataset.command = command
+    return node
+  })))
+}
+
+/** One hero. `seat` picks which one when there are two. With `play`, its skills can be used from here. */
+export function heroPanel(state, seat = state.active, controls = {}) {
+  if (state.phase === 'Setup') { forget('hero'); choosing = null; return [] }
   const hero = state.heroes[seat]
   const level = state.levels[seat]
   const file = imageOf(hero.class.toLowerCase())
   const pair = state.heroes.length === 2
   const key = (name) => `hero ${seat} ${name}`
   const gold = change(key('gold'), hero.gold)
-  const skill = [hero.skill_ready ? 'skill' : 'skill used', hero.skill_ready ? 'Habilidad lista' : 'Habilidad usada']
   const potions = Array.from({ length: Math.max(2, hero.potions.length) }, (_, i) => {
     const kind = hero.potions[i]
     return el('li', { className: kind ? 'potion' : 'potion none', title: kind ? potionText(kind) : '' }, icon(kind ?? 'Any'), kind ? potionName(kind) : !pair && 'Vacío')
@@ -67,8 +108,7 @@ export function heroPanel(state, seat = state.active) {
     file && el('img', { src: file, alt: '', className: 'portrait' }),
     el('div', { className: 'who' },
       el('h2', {}, heroName(hero.class)),
-      el('p', {}, `Nivel ${level}${pair && seat === state.leader ? ', líder' : ''}`),
-      !pair && el('p', { className: skill[0] }, skill[1])),
+      el('p', {}, `Nivel ${level}${pair && seat === state.leader ? ', líder' : ''}`)),
     el('div', { className: 'gauges' },
       gauge(key('hp'), 'hp', 'PV', hero.hp, 20),
       gauge(key('xp'), 'xp', 'PX', hero.xp, 23, [6, 18])),
@@ -77,14 +117,14 @@ export function heroPanel(state, seat = state.active) {
       pips(key('food'), 'food', 'Comida', hero.food, 4),
       el('div', { className: 'coins', ...spoken('Oro', hero.gold, 10) }, icon('gold'), el('b', {}, String(hero.gold)), floating(gold.delta))),
     el('ul', { className: 'bag' },
-      pair && el('li', { className: skill[0] }, skill[1]),
       ...potions,
       hero.item && el('li', {}, icon('item'), itemText(hero.item)),
-      ...AFFLICTIONS.filter(([flag]) => hero[flag]).map(([, symbol, name]) => el('li', { className: 'bad' }, icon(symbol), name))))]
+      ...AFFLICTIONS.filter(([flag]) => hero[flag]).map(([, symbol, name]) => el('li', { className: 'bad' }, icon(symbol), name))),
+    skills(state, seat, controls))]
 }
 
 /** Every hero, for the big screen. The one who acts stands out. */
-export const party = (state) => (state.phase === 'Setup' ? heroPanel(state) : state.heroes.flatMap((_, seat) => heroPanel(state, seat)))
+export const party = (state, controls) => (state.phase === 'Setup' ? heroPanel(state) : state.heroes.flatMap((_, seat) => heroPanel(state, seat, controls)))
 
 /** The ten areas of the dungeon, by floor, with the boss at the end of each one. */
 export function track(state) {

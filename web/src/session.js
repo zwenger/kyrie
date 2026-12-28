@@ -18,6 +18,23 @@ export function createSession({ replay, seed, saved, log }) {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
+    /** The state another game would have, or null if these rules do not allow it. */
+    preview(game) {
+      const other = replay(game)
+      return other.error ? null : other
+    },
+    /** Goes on from another game, for example a shared one. */
+    load(game) {
+      const other = replay(game)
+      if (other.error) {
+        log('save.rejected', { reason: other.error })
+        return false
+      }
+      ;({ seed, commands, state } = { seed: game.seed, commands: game.commands.slice(), state: other })
+      log('game.loaded', { seed, commands: commands.length })
+      announce()
+      return true
+    },
     restart(newSeed) {
       seed = newSeed
       commands = []

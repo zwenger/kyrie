@@ -6,6 +6,8 @@ import { loadGame, loadPairing, saveGame, savePairing } from './save.js'
 import { log, onLog, readLog } from './log.js'
 import { startTelemetry } from './telemetry.js'
 import { actionPanel, board, cardsAtHand, el } from './view.js'
+import { isShared, encodeGame, linkTo, readGame } from './share.js'
+import { describe } from './words.js'
 import { party, track } from './status.js'
 
 const $ = (id) => document.getElementById(id)
@@ -14,6 +16,11 @@ const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 const requestedSeed = new URLSearchParams(location.search).get('seed')
 // A seed in the address starts a fresh game and leaves the saved one alone.
 const fixedSeed = /^\d{1,15}$/.test(requestedSeed ?? '') ? Number(requestedSeed) : null
+
+// A shared game arrives in the address. It leaves at once, so a reload does not open it again.
+const arrived = isShared(location.hash) ? location.hash : null
+const cleanAddress = () => history.replaceState(null, '', location.pathname + location.search)
+if (arrived) cleanAddress()
 
 let session = null
 startTelemetry({ device: 'table', onLog, game: () => session?.gameLog })
@@ -35,10 +42,12 @@ function render(state = session.state) {
   $('place').replaceChildren(...track(state))
   $('board').replaceChildren(...board(state, play, floors))
   $('cards').replaceChildren(...cardsAtHand(state, floors[state.floor - 1]))
-  $('hero').replaceChildren(...party(state))
-  $('actions').replaceChildren(...actionPanel(state, play, () => render(), { phones, remote: phones === 2, after: over ? [el('button', { type: 'button', onclick: restart }, 'Descender de nuevo')] : [] }))
+  const remote = phones === 2
+  $('hero').replaceChildren(...party(state, remote ? {} : { play, refresh: () => render() }))
+  $('actions').replaceChildren(...actionPanel(state, play, () => render(), { phones, remote, after: over ? [el('button', { type: 'button', onclick: restart }, 'Descender de nuevo')] : [] }))
   confirming = false
   $('restart').textContent = 'Nueva partida'
+  $('save').textContent = state.phase === 'Setup' ? 'Abrir partida' : 'Guardar o compartir'
   $('restart').hidden = state.phase === 'Setup' || over
 }
 session.onChange((state) => {
@@ -52,6 +61,68 @@ $('restart').addEventListener('click', () => {
   confirming = true
   $('restart').textContent = '¿Abandonar esta partida?'
 })
+
+// Saving and sharing. The link is ready before the click, because some browsers only copy during one.
+let link = ''
+const notice = (text) => { $('sharing-status').textContent = text }
+async function openSharing() {
+  const { gameLog, state } = session
+  const started = state.phase !== 'Setup'
+  $('sharing-title').textContent = started ? 'Guardar o compartir' : 'Abrir partida'
+  $('moment').hidden = !started
+  notice('')
+  $('sharing').showModal()
+  if (!started) return
+  $('copy').disabled = $('send').disabled = true
+  $('moment-text').textContent = describe(state)
+  $('send').hidden = !navigator.share
+  URL.revokeObjectURL($('download').href)
+  $('download').href = URL.createObjectURL(new Blob([JSON.stringify({ game: 'kyrie', ...gameLog })], { type: 'application/json' }))
+  $('download').download = `kyrie-piso-${state.floor}-zona-${state.area}.json`
+  link = linkTo(await encodeGame(gameLog))
+  $('copy').disabled = $('send').disabled = false
+  await QRCode.toCanvas($('moment-qr'), link, { width: 260, margin: 2, errorCorrectionLevel: 'L' })
+    .then(() => { $('moment-qr').hidden = false }, () => { $('moment-qr').hidden = true })
+}
+$('save').addEventListener('click', openSharing)
+$('copy').addEventListener('click', () => navigator.clipboard.writeText(link).then(() => notice('Enlace copiado.'), () => {
+  notice('Tu navegador no deja copiar. Este es el enlace: ')
+  $('sharing-status').append(el('a', { href: link }, 'partida'))
+}))
+$('send').addEventListener('click', () => navigator.share({ title: 'Kyrie', text: describe(session.state), url: link }).catch(() => {}))
+
+/** Opens a game from a link or a file. If one is being played here, the player decides. */
+async function receive(text) {
+  const game = await readGame(text)
+  const theirs = game && session.preview(game)
+  if (!theirs) {
+    log('save.rejected', { reason: 'unreadable' })
+    if (!$('sharing').open) openSharing()
+    notice('No se pudo abrir esa partida. Puede estar incompleta o ser de otra versión.')
+    return
+  }
+  $('sharing').close()
+  const mine = session.state
+  const same = JSON.stringify(game) === JSON.stringify(session.gameLog)
+  if (same || mine.phase === 'Setup' || !mine.actions.length) return session.load(game)
+  $('received-text').textContent = describe(theirs)
+  $('received-mine').textContent = `La tuya: ${describe(mine)}`
+  $('take').onclick = () => { $('received').close(); session.load(game) }
+  $('keep').onclick = () => $('received').close()
+  $('received').showModal()
+}
+$('open-file').addEventListener('change', async ({ target }) => {
+  const [file] = target.files
+  target.value = ''
+  if (file) receive(file.size < 1e6 ? await file.text() : '')
+})
+addEventListener('hashchange', () => {
+  const { hash } = location
+  if (!isShared(hash)) return
+  cleanAddress()
+  receive(hash)
+})
+if (arrived) receive(arrived)
 
 // With two phones each one plays its own hero. A single phone, like the mouse, plays them all.
 // Potions are the exception: the hero who waits can offer one at any time.

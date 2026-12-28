@@ -15,6 +15,7 @@
 <div id="place"></div>
 <nav>
 <button id="connect" class="quiet" type="button">Usar teléfonos</button>
+<button id="save" class="quiet" type="button">Guardar o compartir</button>
 <button id="restart" class="quiet" type="button">Nueva partida</button>
 </nav>
 </header>
@@ -31,6 +32,32 @@
 <a id="invite" target="_blank" rel="noopener">Abrir un mando aquí</a>
 <p id="seats" role="status">Esperando teléfonos…</p>
 <form method="dialog"><button>Cerrar</button></form>
+</dialog>
+<dialog id="sharing" aria-labelledby="sharing-title">
+<h2 id="sharing-title">Guardar o compartir</h2>
+<div id="moment">
+<p id="moment-text"></p>
+<canvas id="moment-qr" role="img" aria-label="Código para seguir esta partida en otro dispositivo"></canvas>
+<p class="quiet-text">El enlace lleva la partida tal como está ahora. Quien lo abra sigue desde aquí, sin cambiar la tuya.</p>
+<div class="actions">
+<button id="copy" type="button">Copiar enlace</button>
+<button id="send" class="quiet" type="button" hidden>Enviar…</button>
+<a id="download" class="as-button">Descargar archivo</a>
+</div>
+</div>
+<label class="as-button">Abrir un archivo<input id="open-file" type="file" accept=".json,application/json"></label>
+<p id="sharing-status" role="status"></p>
+<p class="quiet-text">Además, tu partida se guarda sola en este navegador.</p>
+<form method="dialog"><button class="quiet">Cerrar</button></form>
+</dialog>
+<dialog id="received" aria-labelledby="received-title">
+<h2 id="received-title">Te compartieron una partida</h2>
+<p id="received-text"></p>
+<p id="received-mine" class="quiet-text"></p>
+<div class="actions">
+<button id="take" type="button">Abrirla y perder la mía</button>
+<button id="keep" class="quiet" type="button">Seguir con la mía</button>
+</div>
 </dialog>
 <noscript>Kyrie necesita JavaScript.</noscript>
 </body>

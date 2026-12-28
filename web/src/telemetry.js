@@ -7,8 +7,8 @@ const HOST = 'https://eu.i.posthog.com'
 const MAX_ERRORS = 10
 const MAX_REPLAY_LENGTH = 20000
 
-// An invite lets anyone join the game, so it must never leave the page.
-const INVITE = /#[0-9a-f]{16}\.[0-9a-f]{32}/g
+// An invite lets anyone join the game and a shared game belongs to whoever sent it, so neither leaves the page.
+const INVITE = /#(?:[0-9a-f]{16}\.[0-9a-f]{32}|partida=[\w-]*)/g
 function withoutInvites(value) {
   if (typeof value === 'string') return value.replace(INVITE, '')
   if (Array.isArray(value)) return value.map(withoutInvites)

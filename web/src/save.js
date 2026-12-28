@@ -11,11 +11,16 @@ export function savePairing(pairing) {
   try { sessionStorage.setItem(PAIRING, JSON.stringify(pairing)) } catch { /* phones will have to scan again */ }
 }
 
+/** A seed and a list of commands, or null. Whether they are legal is for the engine to say. */
+export function checked(game) {
+  const { seed, commands } = game ?? {}
+  const valid = Number.isSafeInteger(seed) && seed >= 0 && Array.isArray(commands) && commands.length <= 5000 && commands.every((c) => typeof c === 'string' && c.length <= 64)
+  return valid ? { seed, commands } : null
+}
+
 export function loadGame() {
   try {
-    const { seed, commands } = JSON.parse(localStorage.getItem(KEY))
-    const valid = Number.isSafeInteger(seed) && Array.isArray(commands) && commands.every((c) => typeof c === 'string')
-    return valid ? { seed, commands } : null
+    return checked(JSON.parse(localStorage.getItem(KEY)))
   } catch {
     return null
   }

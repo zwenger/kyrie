@@ -93,9 +93,7 @@ button.room { border-color: var(--bone); cursor: pointer; }
 .who { display: grid; gap: .1rem; }
 .who h2 { color: #2a2023; font-weight: 700; font-variant: small-caps; letter-spacing: .04em; line-height: 1.1; }
 .who p { font-size: .9375rem; }
-.skill { justify-self: start; padding: .05rem .6rem; border-radius: 1rem; background: #7d161d; color: #f6eed9; }
-.skill.used { background: #cdbd96; color: #5b4a42; }
-.gauges, .goods, .bag { grid-column: 1 / 3; }
+.gauges, .goods, .bag, .powers { grid-column: 1 / 3; }
 .gauges { display: grid; gap: .4rem; }
 .gauge { position: relative; display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) 3.6rem; align-items: center; gap: .5rem; }
 .gauge svg, .goods svg, .bag svg { display: block; width: 100%; }
@@ -125,14 +123,33 @@ button.room { border-color: var(--bone); cursor: pointer; }
 .bag .none { border-style: dashed; background: none; color: #7d6b50; }
 .bag .none svg { opacity: .3; }
 .bag .bad { border-color: #7d161d; color: #7d161d; font-weight: 700; }
+/* The skills printed on the hero card. A bright one is a button. */
+.powers { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.power { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); align-content: start; align-items: center; gap: 0 .55rem; min-height: 0; padding: .4rem; border: 1px solid #a48a5a; border-radius: .35rem; background: #e2d5b5; color: #5b4a42; text-align: left; line-height: 1.2; cursor: default; }
+.power img { grid-row: 1 / 3; width: 100%; filter: grayscale(.8); opacity: .55; }
+.power strong { align-self: end; font-size: .875rem; font-variant: small-caps; }
+.power small { align-self: start; color: inherit; font-size: .8125rem; }
+.power .does { grid-column: 1 / 3; grid-row: 3; margin-top: .25rem; font-size: .8125rem; }
+.power.ready { border-color: #7d161d; background: #fffaf0; color: #2a2023; box-shadow: 0 0 0 1px #7d161d, 0 0 .8rem #e5b64c; }
+.power.ready img { filter: none; opacity: 1; }
+.power.ready small { color: #7d161d; font-weight: 700; }
+.power.ready:enabled { cursor: pointer; }
+.power:disabled:hover { filter: none; }
+.power.active { border-color: #2d6b73; }
+.power.active img { filter: none; opacity: 1; }
+.power.active small { color: #235660; font-weight: 700; }
+.variants { grid-column: 1 / 3; display: flex; flex-wrap: wrap; gap: .35rem; max-height: 8.5rem; overflow-y: auto; }
+.variants button { min-height: 2.25rem; padding: .2rem .65rem; border-color: #7d161d; font-size: .9375rem; }
+.variants.many { display: grid; grid-template-columns: repeat(5, 1fr); max-height: none; }
+.variants.many p { grid-column: 1 / -1; margin: 0; font-size: .8125rem; }
+.variants.many button { min-width: 0; min-height: 2rem; padding: 0; font-size: .875rem; white-space: nowrap; }
+@media (pointer: coarse) { .variants button, .variants.many button { min-height: 2.75rem; } }
 /* Two heroes share the column: the bars go beside the portrait and the bag beside the goods. */
 .table .hero.of-two { gap: .3rem .75rem; padding: .55rem .7rem; }
 .of-two .portrait { grid-row: 1 / 3; width: 4.75rem; height: 4.75rem; }
 .of-two .who { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: .6rem; }
 .of-two .who h2 { font-size: 1.125rem; }
 .of-two .who p { font-size: .8125rem; white-space: nowrap; }
-.of-two .bag .skill { padding-left: .5rem; border: 0; background: #7d161d; }
-.of-two .bag .used { background: #cdbd96; }
 .of-two .bag .none { padding-right: .3rem; }
 .table .side:has(.of-two) .foe { grid-template-columns: 5rem minmax(0, 1fr); padding: .5rem; }
 .table .side:has(.of-two) .die { width: 2.75rem; height: 2.75rem; font-size: 1.375rem; }
@@ -140,6 +157,10 @@ button.room { border-color: var(--bone); cursor: pointer; }
 .table .side:has(.of-two) { gap: .9rem; }
 .of-two .gauges { grid-column: 2; gap: .2rem; }
 .of-two .pips span, .of-two .coins svg { width: 1.3rem; }
+.of-two .power { grid-template-columns: 1.9rem minmax(0, 1fr); padding: .2rem .3rem; }
+.of-two .power strong { font-size: .875rem; }
+.of-two .power small { font-size: .75rem; }
+.of-two .does { display: none; }
 .of-two .bag { font-size: .8125rem; gap: .3rem; }
 .of-two .bag svg { width: 1.15rem; }
 .of-two .bag li { padding: .05rem .5rem .05rem .3rem; }
@@ -189,6 +210,14 @@ button.room { border-color: var(--bone); cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .die, .fill, .trail { animation: none; } .delta { animation-timing-function: steps(1); } }
 dialog { border: 1px solid var(--gold); border-radius: .5rem; background: var(--night); color: var(--ink); text-align: center; }
 dialog[open] { display: grid; justify-items: center; gap: 1rem; }
+dialog { max-width: min(34rem, calc(100vw - 2rem)); }
+dialog p { text-wrap: balance; }
+dialog .actions { justify-content: center; }
+#moment { display: grid; justify-items: center; gap: 1rem; }
+.as-button { display: inline-grid; place-items: center; min-height: 3rem; padding: .5rem 1rem; border: 1px solid #6d5a35; border-radius: .25rem; background: var(--stone); color: var(--ink); text-decoration: none; cursor: pointer; }
+.as-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.as-button:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+#sharing-status:empty { display: none; }
 dialog::backdrop { background: #000a; }
 
 .phone { padding: 0 1rem 1.5rem; }

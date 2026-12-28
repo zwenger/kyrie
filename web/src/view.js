@@ -102,7 +102,8 @@ function actionButtons(state, play, refresh) {
   }
   if (state.phase !== 'Tunnel') {
     tunnelFrom = null
-    return state.actions.map(make)
+    // The skills of the hero are in the hero panel. The crow's are here.
+    return state.actions.filter((command) => !/^skill (?!foresight|breeze)/.test(command)).map(make)
   }
   const swaps = state.actions.filter((command) => command.startsWith('tunnel')).map((command) => command.split(' ').slice(1))
   const others = state.actions.filter((command) => !command.startsWith('tunnel')).map(make)

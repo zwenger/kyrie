@@ -154,6 +154,80 @@ test('a reload keeps the game, and a new game asks first', { timeout: 30000 }, a
   assert.equal((await state(page)).phase, 'Setup')
 })
 
+test('each hero uses both skills from its card', { timeout: 90000 }, async () => {
+  const skills = { priestess: ['skill prayer', 'skill tribute'], rogue: ['skill evasion', 'skill backstab'], mage: ['skill clairvoyance', 'skill fire'], crusader: ['skill shield', 'skill stun'] }
+  const names = { 'skill tribute': 'Tributo divino', 'skill fire': 'Conjuro' }
+  await Promise.all(Object.entries(skills).flatMap(([hero, both]) => both.map(async (skill) => {
+    const page = await open(`${site.url}?seed=5`)
+    await ready(page)
+    const found = await page.evaluate(({ hero, skill }) => {
+      kyrie.play(`start ${hero} normal`)
+      for (let i = 0; i < 300 && kyrie.state().actions.length; i++) {
+        const { actions } = kyrie.state()
+        if (actions.some((c) => c.startsWith(skill))) return true
+        kyrie.play(actions[0])
+      }
+      return false
+    }, { hero, skill })
+    assert.ok(found, `${skill} was never legal`)
+    assert.equal(await page.locator('#actions').locator(command(skill)).count(), 0, 'the skill is not also a loose button')
+    if (names[skill]) await page.locator('.power', { hasText: names[skill] }).click()
+    await page.locator('.powers').locator(command(skill)).first().click()
+    const { commands } = await page.evaluate(() => kyrie.gameLog())
+    assert.ok(commands.at(-1).startsWith(skill))
+    assert.equal(await page.locator('.power:enabled').count(), 0)
+    if (skill === 'skill evasion' || skill === 'skill shield') assert.equal(await page.locator('.power.active').count(), 1)
+    assert.deepEqual(page.problems, [])
+  })))
+})
+
+test('a game travels in a link or a file', { timeout: 60000 }, async () => {
+  const one = await open(site.url)
+  await ready(one)
+  await one.evaluate(() => { kyrie.play('start mage normal'); for (let i = 0; i < 15; i++) kyrie.play(kyrie.state().actions[0]) })
+  const moment = await state(one)
+  await one.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await one.click('#save')
+  await one.locator('#moment-qr').waitFor()
+  await one.click('#copy:enabled')
+  await one.getByText('Enlace copiado.').waitFor()
+  const link = await one.evaluate(() => navigator.clipboard.readText())
+  const [download] = await Promise.all([one.waitForEvent('download'), one.click('#download')])
+  const file = await download.path()
+
+  // Another browser goes on from the same moment, also after a reload.
+  const two = await open(link)
+  await ready(two)
+  await two.waitForFunction(() => kyrie.state().phase !== 'Setup')
+  assert.deepEqual(await state(two), moment)
+  assert.ok(!two.url().includes('#'))
+  await two.reload()
+  await ready(two)
+  assert.deepEqual(await state(two), moment)
+
+  // A game in progress is only replaced if the player says so.
+  const three = await open(site.url)
+  await ready(three)
+  await three.evaluate(() => kyrie.play('start rogue normal'))
+  const own = await state(three)
+  await three.evaluate((url) => { location.href = url }, link)
+  await three.click('#keep')
+  assert.deepEqual(await state(three), own)
+  await three.click('#save')
+  await three.setInputFiles('#open-file', file)
+  await three.click('#take')
+  assert.deepEqual(await state(three), moment)
+
+  // Broken links and files say so and change nothing.
+  for (const bad of ['z', 'zAAAA', `j${btoa('[5,"start mage normal","attack"]')}`, 'j%%%']) {
+    await three.evaluate((code) => { location.hash = `partida=${code}` }, bad)
+    await three.getByText('No se pudo abrir esa partida.').waitFor()
+    assert.deepEqual(await state(three), moment)
+    await three.locator('#sharing').getByText('Cerrar').click()
+  }
+  for (const page of [one, two, three]) assert.deepEqual(page.problems, [])
+})
+
 test('an illegal command changes nothing', { timeout: 30000 }, async () => {
   const page = await open(`${site.url}?seed=7`)
   await ready(page)
