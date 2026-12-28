@@ -15,11 +15,23 @@ pub fn next(mut r: Rng) -> u64 {
     z ^ (z >> 31)
 }
 
-/// Uniform in 1..=6. Draws that would bias the result are rejected.
-pub fn d6(mut r: Rng) -> u64 {
-    // Largest multiple of 6 that fits in a u64.
-    let limit: u64 = 18446744073709551612
+/// Uniform in 0..n. Draws that would bias the result are rejected.
+pub fn below(mut r: Rng, n: u64) -> u64 {
+    let max: u64 = 18446744073709551615
+    let excess: u64 = (max % n + 1) % n
     let v: u64 = next(mut r)
-    while v >= limit { v = next(mut r) }
-    v % 6 + 1
+    while v > max - excess { v = next(mut r) }
+    v % n
+}
+
+pub fn d6(mut r: Rng) -> u64 { below(mut r, 6) + 1 }
+
+/// Fisher-Yates.
+pub fn shuffle(mut r: Rng, mut cards: Vec<u64>) {
+    let left = cards.len()
+    while left > 1 {
+        let picked = below(mut r, left)
+        left -= 1
+        cards.swap(left, picked)
+    }
 }

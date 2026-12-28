@@ -1,0 +1,120 @@
+namespace kyrie.dungeon_tests
+
+priv fn rooms() -> Vec<u64> {
+    let ids: Vec<u64> = []
+    for id in 0..20 { ids.push(id) }
+    ids
+}
+
+priv fn open(mut r: kyrie.rng.Rng) -> kyrie.dungeon.Dungeon {
+    kyrie.dungeon.start(mut r, rooms(), [1, 2, 3, 4], 99)
+}
+
+priv fn hero() -> kyrie.hero.Hero { kyrie.hero.Hero { hp: 10, food: 3 } }
+
+priv fn leave(mut d: kyrie.dungeon.Dungeon) {
+    for step in [kyrie.dungeon.Step.Right, .Right, .Down, .Down] { assert d.walk(step) }
+}
+
+/// Every room card is in exactly one place.
+priv fn all_cards_once(d: kyrie.dungeon.Dungeon) -> bool {
+    let all: Vec<u64> = []
+    for id in d.rooms { all.push(id) }
+    for id in d.unused { all.push(id) }
+    all.sort()
+    d.rooms.len() == 8 && all == rooms()
+}
+
+test "setup deals eight of twenty rooms and four bosses, the final one last" (seed: u64) {
+    let r = kyrie.rng.seeded(seed)
+    let d = open(mut r)
+    assert all_cards_once(d)
+    assert d.area == 1 && d.position == 0
+    assert d.bosses.len() == 4 && d.bosses[3] == 99
+    assert d.seen == [true, false, false, false, false, false, false, false]
+}
+
+test "the hero only moves right or down and reveals both neighbours" {
+    let r = kyrie.rng.seeded(1)
+    let d = open(mut r)
+    d.reveal(false)
+    assert d.seen == [true, true, false, true, false, false, false, false]
+    assert d.walk(.Right) && d.walk(.Right)
+    assert !d.walk(.Right)
+    assert d.position == 2
+    assert d.walk(.Down) && d.walk(.Down)
+    assert d.position == kyrie.dungeon.EXIT && d.room() == .None
+    assert !d.walk(.Down) && !d.walk(.Right)
+}
+
+test "the bottom row only leads right" {
+    let r = kyrie.rng.seeded(1)
+    let d = open(mut r)
+    assert d.walk(.Down) && d.walk(.Down)
+    assert !d.walk(.Down)
+    assert d.walk(.Right) && d.position == 7
+}
+
+test "a blind hero sees a room only on entering" {
+    let r = kyrie.rng.seeded(1)
+    let d = open(mut r)
+    d.reveal(true)
+    assert !d.seen[1] && !d.seen[3]
+    assert d.walk(.Down)
+    assert d.seen[3] && !d.seen[1]
+}
+
+test "the hero delves through ten areas, and four of them have a boss" {
+    let r = kyrie.rng.seeded(5)
+    let d = open(mut r)
+    let h = hero()
+    assert !d.delve(mut h, mut r)
+    let floors: Vec<u64> = []
+    let boss_areas: Vec<u64> = []
+    for area in 1..=10 {
+        assert d.area == area && all_cards_once(d)
+        floors.push(d.floor())
+        if d.has_boss() { boss_areas.push(area) }
+        leave(mut d)
+        if area < 10 { assert d.delve(mut h, mut r) }
+        h.hp = 10
+    }
+    assert floors == [1, 1, 2, 2, 3, 3, 3, 4, 4, 4]
+    assert boss_areas == [2, 4, 7, 10]
+    assert d.bosses == [99]
+    assert !d.delve(mut h, mut r)
+}
+
+test "delving eats one food" {
+    let r = kyrie.rng.seeded(5)
+    let d = open(mut r)
+    let h = hero()
+    leave(mut d)
+    assert d.delve(mut h, mut r)
+    assert h.food == 2 && h.hp == 10
+}
+
+// Rulebook p.13.
+test "a fall keeps the room as the start, skips the meal and removes the floor's boss" (seed: u64) {
+    let r = kyrie.rng.seeded(seed)
+    let d = open(mut r)
+    let second = d.bosses[1]
+    assert d.walk(.Down)
+    let current = d.rooms[3]
+    assert d.fall(mut r)
+    assert d.area == 3 && d.position == 0 && d.rooms[0] == current
+    assert all_cards_once(d)
+    assert d.bosses.len() == 3 && d.bosses[0] == second
+}
+
+test "falls follow the columns of the dungeon mat" {
+    for area in 1..=7 {
+        let expected: Vec<u64> = [3, 4, 5, 6, 8, 9, 10]
+        assert kyrie.dungeon.area_below(area) == .Some(expected[area - 1])
+    }
+    let r = kyrie.rng.seeded(1)
+    let d = open(mut r)
+    d.area = 8
+    assert !d.fall(mut r)
+    assert d.area == 8 && d.bosses.len() == 4
+}

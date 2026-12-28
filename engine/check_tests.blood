@@ -1,0 +1,35 @@
+namespace kyrie.check_tests
+
+priv fn hero() -> kyrie.hero.Hero { kyrie.hero.Hero { hp: 10 } }
+
+test "a skill check needs one 5 or 6" {
+    let h = hero()
+    for face in 1..=6 {
+        let c = kyrie.check.resolve(mut h, kyrie.combat.Throw { dice: [1, face], dungeon: 3 })
+        assert c.success == (face >= 5) && c.dungeon == 3
+    }
+}
+
+// Rulebook p.12: a 5 with a curse symbol counts as a 4.
+test "an active curse makes a 5 fail and a 6 pass" {
+    let h = hero()
+    h.cursed = true
+    assert !kyrie.check.resolve(mut h, kyrie.combat.Throw { dice: [5], dungeon: 1, curse: 4 }).success
+    assert kyrie.check.resolve(mut h, kyrie.combat.Throw { dice: [6], dungeon: 1, curse: 4 }).success
+    assert kyrie.check.resolve(mut h, kyrie.combat.Throw { dice: [5], dungeon: 1, curse: 3 }).success
+}
+
+test "poison costs HP during a skill check too" {
+    let h = hero()
+    h.poisoned = true
+    let _ = kyrie.check.resolve(mut h, kyrie.combat.Throw { dice: [2], dungeon: 1, poison: 5 })
+    assert h.hp == 9
+}
+
+test "perception succeeds once and spends the potion" {
+    let h = hero()
+    assert kyrie.check.foresee(mut h, 4) == .None
+    let _ = h.take_potion(.Perception)
+    assert kyrie.check.foresee(mut h, 4) == .Some(kyrie.check.Check { success: true, dungeon: 4 })
+    assert h.potions.is_empty()
+}

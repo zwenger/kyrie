@@ -1,0 +1,21 @@
+namespace kyrie.check
+
+@derive(Copy, Eq, Show, std.Json)
+pub struct Check { success: bool, dungeon: u64 }
+
+/// Rolls the whole pool. Any 5 or 6 succeeds, after the curse takes 1 from each die.
+pub fn resolve(mut h: kyrie.hero.Hero, t: kyrie.combat.Throw) -> Check {
+    let cursed = h.cursed && kyrie.combat.has_symbol(t.curse)
+    // A curse turns a 5 into a 4.
+    let needed: u64 = if cursed { 6 } else { 5 }
+    let success = false
+    for face in t.dice { if face >= needed { success = true } }
+    if h.poisoned && kyrie.combat.has_symbol(t.poison) { h.lose_hp(1) }
+    Check { success, dungeon: t.dungeon }
+}
+
+/// A Perception potion replaces the roll: only the dungeon die is thrown.
+pub fn foresee(mut h: kyrie.hero.Hero, dungeon: u64) -> Option<Check> {
+    if !h.drop_potion(.Perception) { return .None }
+    .Some(Check { success: true, dungeon })
+}

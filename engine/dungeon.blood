@@ -1,0 +1,125 @@
+namespace kyrie.dungeon
+
+pub const LAST_AREA: u64 = 10
+/// Bottom-right slot, where the boss deck lies.
+pub const EXIT: u64 = 8
+
+/// Slots of the 3x3 area count left to right, top to bottom. Cards are ids.
+@derive(Eq, Show, std.Json)
+pub struct Dungeon {
+    area: u64
+    rooms: Vec<u64>
+    seen: Vec<bool>
+    unused: Vec<u64>
+    /// The boss of the current floor is first.
+    bosses: Vec<u64>
+    position: u64 = 0
+}
+
+@derive(Copy, Eq, Show, std.Json)
+pub enum Step { Right, Down }
+
+/// `bosses` holds the ones to shuffle: three are used, then `last_boss`.
+pub fn start(mut r: kyrie.rng.Rng, move rooms: Vec<u64>, move bosses: Vec<u64>, last_boss: u64) -> Dungeon {
+    kyrie.rng.shuffle(mut r, mut bosses)
+    let deck: Vec<u64> = []
+    for i in 0..3 { deck.push(bosses[i]) }
+    deck.push(last_boss)
+    let d = Dungeon { area: 1, rooms: [], seen: [], unused: rooms, bosses: deck }
+    d.lay(mut r, .None)
+    d
+}
+
+pub fn floor_of(area: u64) -> u64 {
+    if area <= 2 { 1 } else if area <= 4 { 2 } else if area <= 7 { 3 } else { 4 }
+}
+
+/// The area under this one on the dungeon mat. The last floor has none.
+pub fn area_below(area: u64) -> Option<u64> {
+    if area <= 4 { return .Some(area + 2) }
+    if area <= 7 { return .Some(area + 3) }
+    .None
+}
+
+pub fn Dungeon.floor(d: Dungeon) -> u64 { floor_of(d.area) }
+
+pub fn Dungeon.has_boss(d: Dungeon) -> bool {
+    d.area == 2 || d.area == 4 || d.area == 7 || d.area == LAST_AREA
+}
+
+/// Shuffles every room card and deals eight. `kept` stays out and becomes the start.
+priv fn Dungeon.lay(mut d: Dungeon, mut r: kyrie.rng.Rng, kept: Option<u64>) {
+    let deck: Vec<u64> = []
+    for id in d.unused { deck.push(id) }
+    for id in d.rooms { if kept != .Some(id) { deck.push(id) } }
+    // A fixed order first, so the deal depends only on the dice stream.
+    deck.sort()
+    kyrie.rng.shuffle(mut r, mut deck)
+    let rooms: Vec<u64> = []
+    if kept is .Some(id) { rooms.push(id) }
+    let unused: Vec<u64> = []
+    for id in deck { if rooms.len() < EXIT { rooms.push(id) } else { unused.push(id) } }
+    d.rooms = move rooms
+    d.unused = move unused
+    d.seen = Vec.filled<bool>(EXIT, false)
+    d.seen[0] = true
+    d.position = 0
+}
+
+priv fn Dungeon.target(d: Dungeon, step: Step) -> Option<u64> {
+    match step {
+        .Right => if d.position % 3 < 2 { .Some(d.position + 1) } else { .None }
+        .Down => if d.position < 6 { .Some(d.position + 3) } else { .None }
+    }
+}
+
+/// Turns over the next rooms. A blind hero sees nothing.
+pub fn Dungeon.reveal(mut d: Dungeon, blind: bool) {
+    if blind { return }
+    for step in [Step.Right, Step.Down] {
+        if d.target(step) is .Some(slot) { if slot != EXIT { d.seen[slot] = true } }
+    }
+}
+
+pub fn Dungeon.walk(mut d: Dungeon, step: Step) -> bool {
+    if d.target(step) is .Some(slot) {
+        d.position = slot
+        if slot != EXIT { d.seen[slot] = true }
+        return true
+    }
+    false
+}
+
+/// The room card under the hero. The exit has none.
+pub fn Dungeon.room(d: Dungeon) -> Option<u64> {
+    if d.position == EXIT { .None } else { .Some(d.rooms[d.position]) }
+}
+
+/// Moves on to the next area after eating. False when the dungeon ends here.
+pub fn Dungeon.delve(mut d: Dungeon, mut h: kyrie.hero.Hero, mut r: kyrie.rng.Rng) -> bool {
+    if d.position != EXIT || d.area == LAST_AREA { return false }
+    h.eat()
+    if d.has_boss() { d.discard_boss() }
+    d.area += 1
+    d.lay(mut r, .None)
+    true
+}
+
+/// Drops to the area below without eating. The current room becomes the start and stays resolved.
+/// False on the last floor, where a fall is ignored.
+pub fn Dungeon.fall(mut d: Dungeon, mut r: kyrie.rng.Rng) -> bool {
+    if area_below(d.area) is .Some(area) {
+        let kept = d.room()
+        d.discard_boss()
+        d.area = area
+        d.lay(mut r, kept)
+        return true
+    }
+    false
+}
+
+priv fn Dungeon.discard_boss(mut d: Dungeon) {
+    let left: Vec<u64> = []
+    for i in 1..d.bosses.len() { left.push(d.bosses[i]) }
+    d.bosses = move left
+}
