@@ -34,7 +34,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [x] T20 (S5, S6) Sounds for the dice, and one for each kind of room when a hero arrives, only on the table. Inline.
 - [x] T19 (S4) Give Og, the final boss, another name, everywhere the player reads it: Malaquías. Inline.
 - [ ] T21 (S5) Several versions of the background music, to listen to and choose one.
-- [ ] T22 (S1) The tower mode ("modo torre"). Rules in `docs/RULES.md`; one open question about the boss of floor 2.
+- [ ] T22 (S1) The tower mode ("modo torre"). Rules in `docs/RULES.md`. The boss of floor 2 is in area 5, as printed.
 - [ ] T23 (S1) The campaign mode ("modo campaña"): chapters, talents and relics. Needs T22. Rules and open questions in `docs/RULES.md`.
 
 ## Log
@@ -127,3 +127,4 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - 2026-12-28, user, on the new name for Og: "va malaquias y sangre de malaquias". T19 is done: the card says "Cadáver de Malaquías" and its reward "Sangre de Malaquías", also in the guide and at the end of a won game. The ids `og_remains` and `og_blood` stay, so saved games still open. The reward column of that card is wider, because the longer name was cut. Evidence: a new test, a look at the card in a real fight, and the whole browser suite. Risk: none. Not published. No task is left; the opinion on the sounds from the TV is still to come.
 - 2026-12-28, user: "quiero que anotes que hagamos variaciones del tema de fondo para elegir. tambien nos falta hacer el modo torre". Noted as T21 and T22, not started.
 - 2026-12-28, user: "agrega que falta el modo campaña tambien. para el reglamento ya lo viste antes de que limpie el contexto volve a traerlo y leerlo entero y lo guardemos de alguna manera para que no te lo olvides mas o quede escrito en el repositorio". T23 is noted. The user's Spanish rulebook, the two English ones and the FAQ were read whole, and `docs/RULES.md` keeps the rules in our own words, with the links. The original files are not in the repository, because it is public and they are protected.
+- 2026-12-28, user, on the boss of floor 2 of the Tower: "dejalo en el 5 donde estabdibujado". Written in `docs/RULES.md`.

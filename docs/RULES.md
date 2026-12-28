@@ -112,7 +112,7 @@ The other side of the dungeon board. The rulebook calls it a different and sligh
 | 3 | Las Catacumbas: 5, 6, 7 | 7 | Ascenso Escarpado: 7, 8 | 8 |
 | 4 | La Fortaleza Hundida: 8, 9, 10 | 10 | Alturas Vertiginosas: 9, 10 | 10 |
 
-**Open question:** the seal of floor 2 is printed on area 5, although area 6 is the last of the floor. No rulebook explains it, and it may be a misprint.
+**Decision (user, 2026-12-28):** the boss of floor 2 is met in area 5, as printed on the board, although area 6 is the last of the floor. No rulebook explains it. Area 6 has no boss.
 
 ## The campaign (Modo Campaña), T23
 
