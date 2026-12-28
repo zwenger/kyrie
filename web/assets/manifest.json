@@ -1,6 +1,34 @@
 {
   "images": {
-    "shrine": "shrine.jpg"
+    "shrine": "shrine.jpg",
+    "crusader": "crusader.jpg",
+    "priestess": "priestess.jpg",
+    "rogue": "rogue.jpg",
+    "mage": "mage.jpg",
+    "giant_spider": "giant_spider.jpg",
+    "goblin_warrior": "goblin_warrior.jpg",
+    "undead_crossbowman": "undead_crossbowman.jpg",
+    "royal_guard": "royal_guard.jpg",
+    "mutant_fly": "mutant_fly.jpg",
+    "burrowing_worm": "burrowing_worm.jpg",
+    "dire_wolf": "dire_wolf.jpg",
+    "ancestor_spirit": "ancestor_spirit.jpg",
+    "giant_rat": "giant_rat.jpg",
+    "skeleton_soldier": "skeleton_soldier.jpg",
+    "lesser_wyrm": "lesser_wyrm.jpg",
+    "cursed_guard": "cursed_guard.jpg",
+    "spirit": "spirit.jpg",
+    "ghost": "ghost.jpg",
+    "shade": "shade.jpg",
+    "wraith": "wraith.jpg",
+    "spider_queen": "spider_queen.jpg",
+    "ghoul": "ghoul.jpg",
+    "cursed_dragon": "cursed_dragon.jpg",
+    "kings_guard": "kings_guard.jpg",
+    "og_remains": "og_remains.jpg",
+    "goblins": "goblin_warrior.jpg",
+    "burrowers": "burrowing_worm.jpg",
+    "cursed_guards": "cursed_guard.jpg"
   },
   "sounds": {}
 }
