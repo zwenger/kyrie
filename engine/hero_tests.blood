@@ -1,0 +1,84 @@
+namespace kyrie.hero_tests
+
+priv fn hero() -> kyrie.hero.Hero { kyrie.hero.Hero { hp: 10, gold: 5, food: 3 } }
+
+test "levels start at 6 and 18 XP, and can be lost" {
+    let h = hero()
+    h.gain_xp(5)
+    assert h.level() == 1
+    h.gain_xp(1)
+    assert h.level() == 2
+    h.gain_xp(12)
+    assert h.level() == 3
+    h.lose_xp(1)
+    assert h.level() == 2
+}
+
+test "XP above 23 becomes HP" {
+    let h = hero()
+    h.gain_xp(22)
+    h.gain_xp(3)
+    assert h.xp == 23 && h.hp == 12
+}
+
+test "stats stop at the limits of the mat" {
+    let h = hero()
+    h.gain_hp(99)
+    h.gain_armor(99)
+    h.gain_food(99)
+    h.gain_gold(99)
+    assert h.hp == 20 && h.armor == 4 && h.food == 4 && h.gold == 10
+}
+
+test "each missing resource costs 1 HP" {
+    let h = hero()
+    h.lose_food(5)
+    assert h.food == 0 && h.hp == 8
+    h.lose_armor(1)
+    assert h.hp == 7
+    h.lose_gold(5)
+    assert h.gold == 0 && h.hp == 7
+}
+
+test "delving without food costs 3 HP" {
+    let h = hero()
+    for _ in 0..3 { h.eat() }
+    assert h.food == 0 && h.hp == 10
+    h.eat()
+    assert h.hp == 7
+}
+
+test "two different potions at most" {
+    let h = hero()
+    assert h.take_potion(.Fire)
+    assert !h.take_potion(.Fire)
+    assert h.take_potion(.Holy)
+    assert !h.take_potion(.Frost)
+    assert h.drop_potion(.Fire)
+    assert h.take_potion(.Frost)
+}
+
+test "healing gives 6 HP and is spent" {
+    let h = hero()
+    assert !h.drink(.Healing)
+    let _ = h.take_potion(.Healing)
+    assert h.drink(.Healing)
+    assert h.hp == 16 && h.potions.is_empty()
+}
+
+test "a holy potion cures everything at once" {
+    let h = hero()
+    h.cursed = true
+    h.poisoned = true
+    h.blind = true
+    let _ = h.take_potion(.Holy)
+    assert h.drink(.Holy)
+    assert !h.cursed && !h.poisoned && !h.blind
+}
+
+test "attack potions cannot be drunk" {
+    let h = hero()
+    let _ = h.take_potion(.Fire)
+    assert !h.drink(.Fire)
+    assert h.has_potion(.Fire)
+}

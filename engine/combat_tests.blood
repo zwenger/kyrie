@@ -1,0 +1,166 @@
+namespace kyrie.combat_tests
+
+priv fn hero(xp: u64) -> kyrie.hero.Hero { kyrie.hero.Hero { xp, hp: 10 } }
+priv fn enemy(hp: u64, damage: u64) -> kyrie.combat.Enemy { kyrie.combat.Enemy { hp, max_hp: hp, damage } }
+priv fn throw(move dice: Vec<u64>, dungeon: u64) -> kyrie.combat.Throw { kyrie.combat.Throw { dice, dungeon } }
+
+// Rulebook p.11: 6 damage against 10 HP and 3 armor.
+test "armor reduces damage on 2 to 5, a 6 pierces it and a 1 misses" {
+    for dungeon in 1..=6 {
+        let h = hero(0)
+        h.armor = 3
+        let c = kyrie.combat.start(enemy(20, 6))
+        assert c.attack(mut h, throw([2], dungeon))
+        assert c.strike(mut h)
+        let left: u64 = if dungeon == 1 { 10 } else if dungeon == 6 { 4 } else { 7 }
+        assert h.hp == left
+        assert c.enemy.hp == 18 && c.phase == .Ready
+    }
+}
+
+// Rulebook p.12: a miss and a critical, the critical rerolls into a miss, then a feat gives 3.
+test "the rulebook feat example deals 3 damage for 1 XP" {
+    let h = hero(6)
+    let c = kyrie.combat.start(enemy(20, 1))
+    assert c.attack(mut h, throw([1, 6], 1))
+    assert c.reroll_critical(1, 1)
+    assert c.damage() == 0
+    assert c.feat(mut h, 0, .Xp, 3)
+    assert c.damage() == 3 && h.xp == 5
+}
+
+// Rulebook p.10.
+test "criticals chain, and a miss wipes the chain" {
+    let h = hero(0)
+    let c = kyrie.combat.start(enemy(50, 1))
+    assert c.attack(mut h, throw([6], 1))
+    assert c.reroll_critical(0, 6) && c.reroll_critical(0, 6) && c.reroll_critical(0, 3)
+    assert c.damage() == 21
+    assert !c.reroll_critical(0, 6)
+
+    let d = kyrie.combat.start(enemy(50, 1))
+    assert d.attack(mut h, throw([6], 1))
+    assert d.reroll_critical(0, 6) && d.reroll_critical(0, 1)
+    assert d.damage() == 0
+}
+
+test "one feat per die, and it can open a new critical" {
+    let h = hero(3)
+    let c = kyrie.combat.start(enemy(50, 1))
+    assert c.attack(mut h, throw([2], 1))
+    assert c.feat(mut h, 0, .Hp, 6)
+    assert h.hp == 8 && h.xp == 3
+    assert !c.feat(mut h, 0, .Xp, 6)
+    assert h.xp == 3
+    assert c.reroll_critical(0, 4)
+    assert c.damage() == 10
+}
+
+test "a feat must be affordable" {
+    let h = hero(0)
+    h.hp = 2
+    let c = kyrie.combat.start(enemy(50, 1))
+    assert c.attack(mut h, throw([2], 1))
+    assert !c.feat(mut h, 0, .Xp, 5)
+    assert !c.feat(mut h, 0, .Hp, 5)
+    assert c.damage() == 2 && h.hp == 2
+}
+
+// Rulebook p.12: 6, 2 and a miss become 5, a miss and a miss.
+test "a curse takes 1 from every die, rerolls included" {
+    let h = hero(18)
+    h.cursed = true
+    let c = kyrie.combat.start(enemy(50, 1))
+    assert c.attack(mut h, kyrie.combat.Throw { dice: [6, 2, 1], dungeon: 1, curse: 4 })
+    assert c.damage() == 5
+    assert !c.reroll_critical(0, 6)
+    assert c.feat(mut h, 2, .Hp, 4)
+    assert c.damage() == 8
+}
+
+test "a curse die does nothing on 1 to 3 or for a hero without a curse" {
+    let h = hero(0)
+    let c = kyrie.combat.start(enemy(50, 1))
+    assert c.attack(mut h, kyrie.combat.Throw { dice: [4], dungeon: 1, curse: 6 })
+    assert c.damage() == 4
+    h.cursed = true
+    let d = kyrie.combat.start(enemy(50, 1))
+    assert d.attack(mut h, kyrie.combat.Throw { dice: [4], dungeon: 1, curse: 3 })
+    assert d.damage() == 4
+}
+
+test "poison costs 1 HP per symbol and can kill" {
+    let h = hero(0)
+    h.poisoned = true
+    h.hp = 2
+    let c = kyrie.combat.start(enemy(50, 1))
+    assert c.attack(mut h, kyrie.combat.Throw { dice: [4], dungeon: 1, poison: 4 })
+    assert h.hp == 1 && c.phase == .Rolled
+    assert c.strike(mut h)
+    assert c.attack(mut h, kyrie.combat.Throw { dice: [4], dungeon: 1, poison: 6 })
+    assert h.is_dead() && c.phase == .Lost
+}
+
+test "potions: fire deals 7, frost stops the enemy, poison deals 4 every attack" {
+    let h = hero(0)
+    let _ = h.take_potion(.Fire)
+    let _ = h.take_potion(.Frost)
+    let c = kyrie.combat.start(enemy(50, 5))
+    assert !c.throw_potion(mut h, .Fire)
+    assert c.attack(mut h, throw([2], 6))
+    assert c.throw_potion(mut h, .Fire)
+    assert !c.throw_potion(mut h, .Frost)
+    assert c.strike(mut h)
+    assert c.enemy.hp == 41 && h.hp == 5
+
+    assert c.attack(mut h, throw([2], 6))
+    assert c.throw_potion(mut h, .Frost)
+    assert c.strike(mut h)
+    assert c.enemy.hp == 39 && h.hp == 5
+
+    let _ = h.take_potion(.Poison)
+    assert c.attack(mut h, throw([2], 1))
+    assert c.throw_potion(mut h, .Poison)
+    assert c.strike(mut h)
+    assert c.enemy.hp == 33
+    assert c.attack(mut h, throw([2], 1))
+    assert c.strike(mut h)
+    assert c.enemy.hp == 27
+}
+
+test "enemy effects need lost HP" {
+    let h = hero(1)
+    h.armor = 4
+    let c = kyrie.combat.start(kyrie.combat.Enemy {
+        hp: 50, max_hp: 50, damage: 4, effects: [.Curse, .Poison, .Blind, .Weaken, .Fall]
+    })
+    assert c.attack(mut h, throw([2], 5)) && c.strike(mut h)
+    assert h.hp == 10 && h.xp == 1 && !h.cursed && !h.poisoned && !h.blind && !c.fell
+    assert c.attack(mut h, throw([2], 6)) && c.strike(mut h)
+    assert h.hp == 6 && h.xp == 0 && h.cursed && h.poisoned && h.blind && c.fell
+}
+
+test "ignore armor works on any hit" {
+    let h = hero(0)
+    h.armor = 4
+    let c = kyrie.combat.start(kyrie.combat.Enemy { hp: 50, max_hp: 50, damage: 3, effects: [.IgnoreArmor] })
+    assert c.attack(mut h, throw([2], 2)) && c.strike(mut h)
+    assert h.hp == 7
+}
+
+test "regeneration never exceeds the starting HP" {
+    let h = hero(0)
+    let c = kyrie.combat.start(kyrie.combat.Enemy { hp: 20, max_hp: 20, damage: 1, effects: [.Regenerate(3)] })
+    assert c.attack(mut h, throw([2], 3)) && c.strike(mut h)
+    assert c.enemy.hp == 20
+    assert c.attack(mut h, throw([5], 3)) && c.strike(mut h)
+    assert c.enemy.hp == 18
+}
+
+test "a dead enemy does not strike back" {
+    let h = hero(0)
+    let c = kyrie.combat.start(enemy(5, 9))
+    assert c.attack(mut h, throw([5], 6)) && c.strike(mut h)
+    assert c.phase == .Won && h.hp == 10
+    assert !c.attack(mut h, throw([5], 6)) && !c.strike(mut h)
+}

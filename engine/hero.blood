@@ -1,0 +1,115 @@
+namespace kyrie.hero
+
+pub const MAX_XP: u64 = 23
+pub const MAX_HP: u64 = 20
+pub const MAX_ARMOR: u64 = 4
+pub const MAX_FOOD: u64 = 4
+pub const MAX_GOLD: u64 = 10
+pub const MAX_POTIONS: u64 = 2
+
+@derive(Copy, Eq, Show, std.Json)
+pub enum Potion { Fire, Frost, Poison, Healing, Holy, Perception }
+
+@derive(Eq, Show, std.Json)
+pub struct Hero {
+    xp: u64 = 0
+    hp: u64
+    armor: u64 = 0
+    food: u64 = 0
+    gold: u64 = 0
+    potions: Vec<Potion> = []
+    cursed: bool = false
+    poisoned: bool = false
+    blind: bool = false
+}
+
+/// The level is also the number of character dice.
+pub fn Hero.level(h: Hero) -> u64 {
+    if h.xp >= 18 { 3 } else if h.xp >= 6 { 2 } else { 1 }
+}
+
+pub fn Hero.is_dead(h: Hero) -> bool { h.hp == 0 }
+
+priv fn capped(have: u64, gain: u64, max: u64) -> u64 { std.num.min(have + gain, max) }
+
+/// What is left after losing `n`, and how much of `n` was missing.
+priv fn spend(have: u64, n: u64) -> (u64, u64) {
+    if have >= n { (have - n, 0) } else { (0, n - have) }
+}
+
+pub fn Hero.gain_hp(mut h: Hero, n: u64) { h.hp = capped(h.hp, n, MAX_HP) }
+pub fn Hero.gain_armor(mut h: Hero, n: u64) { h.armor = capped(h.armor, n, MAX_ARMOR) }
+pub fn Hero.gain_food(mut h: Hero, n: u64) { h.food = capped(h.food, n, MAX_FOOD) }
+pub fn Hero.gain_gold(mut h: Hero, n: u64) { h.gold = capped(h.gold, n, MAX_GOLD) }
+
+/// XP above the maximum becomes HP.
+pub fn Hero.gain_xp(mut h: Hero, n: u64) {
+    let room: u64 = MAX_XP - h.xp
+    let gained = std.num.min(n, room)
+    h.xp += gained
+    h.gain_hp(n - gained)
+}
+
+pub fn Hero.lose_hp(mut h: Hero, n: u64) { h.hp = spend(h.hp, n).0 }
+
+// Each missing resource costs 1 HP instead.
+pub fn Hero.lose_xp(mut h: Hero, n: u64) {
+    let (left, missing) = spend(h.xp, n)
+    h.xp = left
+    h.lose_hp(missing)
+}
+pub fn Hero.lose_armor(mut h: Hero, n: u64) {
+    let (left, missing) = spend(h.armor, n)
+    h.armor = left
+    h.lose_hp(missing)
+}
+pub fn Hero.lose_food(mut h: Hero, n: u64) {
+    let (left, missing) = spend(h.food, n)
+    h.food = left
+    h.lose_hp(missing)
+}
+pub fn Hero.lose_gold(mut h: Hero, n: u64) {
+    let (left, missing) = spend(h.gold, n)
+    h.gold = left
+    h.lose_hp(missing)
+}
+
+/// Delving costs 1 food. Starving costs 3 HP, not the usual 1.
+pub fn Hero.eat(mut h: Hero) {
+    if h.food > 0 { h.food -= 1 } else { h.lose_hp(3) }
+}
+
+/// Cures Curse, Poison and Blindness together.
+pub fn Hero.bless(mut h: Hero) {
+    h.cursed = false
+    h.poisoned = false
+    h.blind = false
+}
+
+pub fn Hero.has_potion(h: Hero, p: Potion) -> bool { h.potions.contains(p) }
+
+/// False when the bag is full or already holds this potion.
+pub fn Hero.take_potion(mut h: Hero, p: Potion) -> bool {
+    if h.potions.len() >= MAX_POTIONS || h.has_potion(p) { return false }
+    h.potions.push(p)
+    true
+}
+
+pub fn Hero.drop_potion(mut h: Hero, p: Potion) -> bool {
+    if !h.has_potion(p) { return false }
+    let kept: Vec<Potion> = []
+    for held in h.potions { if held != p { kept.push(held) } }
+    h.potions = move kept
+    true
+}
+
+/// Healing and Holy work at any time, and so does Perception against Blindness.
+pub fn Hero.drink(mut h: Hero, p: Potion) -> bool {
+    if p == .Fire || p == .Frost || p == .Poison { return false }
+    if p == .Perception && !h.blind { return false }
+    if !h.drop_potion(p) { return false }
+    if p == .Healing { h.gain_hp(6) }
+    if p == .Holy { h.bless() }
+    if p == .Perception { h.blind = false }
+    true
+}
