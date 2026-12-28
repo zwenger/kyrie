@@ -26,6 +26,14 @@ export function hand({ phase, levels, active, heroes }) {
 export function throwOf(state, command, next) {
   const [verb, index] = command.split(' ')
   const symbol = (value, sign) => (value >= 4 ? sign : '–')
+  // After a skill check, a talent rolls one white die again and a relic the dungeon die.
+  if (state.phase === 'Result' && (verb === 'feat' || verb === 'gaze')) {
+    const { dice, dungeon } = next.throw
+    return [
+      ...dice.map((value, i) => ({ ...white(i, value === 1 ? '✕' : value, false), stop: verb === 'feat' && i === Number(index) ? 0 : null })),
+      { ...extra('dungeon', dungeon), stop: verb === 'gaze' ? 0 : null },
+    ]
+  }
   if (verb === 'reroll' || verb === 'feat') {
     const { dice, dungeon } = next.combat
     return [

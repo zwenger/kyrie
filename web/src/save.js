@@ -2,6 +2,7 @@
 import { THEMES } from './score.js'
 
 const KEY = 'kyrie.game'
+const CAMPAIGN = 'kyrie.campaign'
 const PAIRING = 'kyrie.pairing'
 
 // The invite and who sits where. It lasts as long as the tab, so two tables never share an invite.
@@ -30,6 +31,15 @@ export function loadGame() {
 
 export function saveGame(gameLog) {
   try { localStorage.setItem(KEY, JSON.stringify(gameLog)) } catch { /* private mode or full storage: play on */ }
+}
+
+/** The campaign has its own place, so that a normal game never takes it away. */
+export function loadCampaign() {
+  try { return checked(JSON.parse(localStorage.getItem(CAMPAIGN))) } catch { return null }
+}
+
+export function saveCampaign(gameLog) {
+  try { gameLog ? localStorage.setItem(CAMPAIGN, JSON.stringify(gameLog)) : localStorage.removeItem(CAMPAIGN) } catch { /* as above */ }
 }
 
 const SOUND = 'kyrie.sound'

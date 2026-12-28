@@ -1,6 +1,7 @@
 // The chronicle: everything that happened in a game, in words.
 // Nothing is stored. Each line comes from comparing the states before and after a command,
 // so saved and shared games have their chronicle too.
+import { chapterNumber } from './campaign.js'
 import { CHOICES, HERO_SKILLS, POTION, STANCES, iconsText, itemText, nameOf, ofThe, potionNamed, promptText, roomAt, tagOf, theHero, toThe, turnUp } from './words.js'
 
 const EXIT = 8
@@ -52,6 +53,9 @@ function deed(state, command, next) {
   const die = () => next.combat.dice[a]
   switch (verb) {
     case 'start': return `Comienza el ${next.tower ? 'ascenso' : 'descenso'} ${list(next.heroes.map((hero) => ofThe(hero.class)))}${next.tower ? ' por la Torre' : ''}`
+    case 'begin': return `Comienza el ${chapterNumber(next.campaign.chapter)} de la campaña ${ofThe(next.hero.class)}`
+    case 'gaze': return `${here}: usa el Ojo de Constantino y saca ${next.die} en el dado de mazmorra`
+    case 'talent': return a === 'agile' ? 'Ágil: mira más allá' : 'Intuición: busca dos salas vecinas'
     case 'roll': {
       const verdict = state.phase === 'Check' && next.phase === 'Result' ? `. ${next.success ? 'Éxito' : 'Fallo'}` : ''
       return `${here}${state.phase === 'Offer' ? ', sin ofrenda' : ''}: ${throwText(next)}${verdict}`
@@ -59,7 +63,7 @@ function deed(state, command, next) {
     case 'offer': return `${here}: ofrece oro, ${throwText(next)} y cuenta como ${next.die}`
     case 'foresee': return `${here}: bebe percepción, supera la prueba y ${throwText(next)}`
     case 'accept': case 'minus': case 'plus': {
-      const face = state.die + (verb === 'plus' ? 1 : verb === 'minus' ? -1 : 0)
+      const face = state.die + (verb === 'plus' ? 1 : verb === 'minus' ? -1 : 0) * (a === '2' ? 2 : 1)
       const found = room === 'armory' && !state.success ? null : turnUp(room, face)?.name
       return `${verb === 'accept' ? '' : `Mueve el dado a ${face}. `}${found ?? here}`
     }
@@ -81,7 +85,7 @@ function deed(state, command, next) {
     case 'aid': return `Usa la ${potion(potionNamed(a))} ${ofThe(mate())}`
     case 'attack': return `Ataca: ${throwText(next)}`
     case 'reroll': return `¡Golpe crítico! ${die().total ? `El dado ${Number(a) + 1} llega a ${die().total}` : `Vuelve a tirar el dado ${Number(a) + 1} y lo pierde todo`}`
-    case 'feat': return `Proeza: el dado ${Number(a) + 1} ${die().total ? `ahora vale ${die().total}` : 'vuelve a fallar'}`
+    case 'feat': return state.phase === 'Result' ? `Moral: el dado ${Number(a) + 1} ahora vale ${next.throw.dice[a]}. ${next.success ? 'Éxito' : 'Fallo'}` : `Proeza: el dado ${Number(a) + 1} ${die().total ? `ahora vale ${die().total}` : 'vuelve a fallar'}`
     case 'throw': return `Lanza la ${potion(potionNamed(a))}`
     case 'drink': return `Bebe la ${potion(potionNamed(a))}`
     case 'stance': return `Pasa al estilo ${STANCES[a]}`
@@ -107,9 +111,9 @@ function answer({ combat, foe, damage }, next, hurt) {
 
 /** The lines of one command, oldest first: { area, seat, who, text, changes, tone }. */
 export function tell(state, command, next) {
-  if (next.phase === 'Setup') return []
+  if (next.phase === 'Setup' || next.phase === 'Tale') return []
   const verb = command.split(' ')[0]
-  const starts = state.phase === 'Setup'
+  const starts = state.phase === 'Setup' || state.phase === 'Tale'
   const pair = next.heroes.length === 2
   const lines = []
   const add = (seat, text, changes = [], { area = state.area, tone = '' } = {}) => {
@@ -130,7 +134,7 @@ export function tell(state, command, next) {
   if (travelled && !fell) {
     next.heroes.forEach((hero, i) => {
       const fed = state.heroes[i].food > 0
-      const [stat, cost] = fed ? ['food', -1] : ['hp', -3]
+      const [stat, cost] = fed ? ['food', -1] : ['hp', hero.talents.includes('Endurance') ? -1 : -3]
       const paid = fed ? cost : Math.max(cost, -state.heroes[i].hp)
       const rest = hero[stat] - state.heroes[i][stat] - paid
       take(i, (change) => change.stat === stat)

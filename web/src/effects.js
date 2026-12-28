@@ -34,8 +34,8 @@ export const EFFECTS = {
  * A pass of the turn between two heroes is not a move, and a room revealed under a hero is an arrival.
  */
 export function arrival(before, state, kinds) {
-  if (state.phase === 'Setup' || state.phase === 'Lost') return []
-  const started = before.phase === 'Setup'
+  if (['Setup', 'Tale', 'Lost'].includes(state.phase)) return []
+  const started = before.phase === 'Setup' || before.phase === 'Tale'
   const down = !started && state.area > before.area
   const place = ({ boss, rooms }, slot) => (slot === 8 ? boss && 'Boss' : kinds[rooms[slot]])
   const reached = state.positions.find((slot, seat) => place(state, slot)

@@ -26,7 +26,8 @@ const loop = () => [
     ['Habilidades:', 'tienes dos, una de combate y una de exploración, pero usar una gasta las dos.'],
     ['Límites:', '20 PV, 4 de armadura, 4 de comida, 10 de oro y 2 pociones distintas.'],
     ['Caer', 'te lleva al piso de abajo sin comer ni pasar por el jefe.'],
-    ['La Torre', 'es el otro lado del tablero, algo más fácil: nadie cae, solo sufre el daño, y las Zonas se reparten de otra forma entre los pisos.']),
+    ['La Torre', 'es el otro lado del tablero, algo más fácil: nadie cae, solo sufre el daño, y las Zonas se reparten de otra forma entre los pisos.'],
+    ['La campaña', 'cuenta una historia por capítulos, para un solo héroe. Al morir o terminar uno ganas puntos de progreso, que compran talentos para siempre: 1 por piso completado y 1 por nivel ganado.']),
 ]
 
 const fight = () => [

@@ -35,10 +35,10 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [x] T19 (S4) Give Og, the final boss, another name, everywhere the player reads it: Malaquías. Inline.
 - [x] T21 (S5) Several versions of the background music. The five themes stay, with their selector. Inline.
 - [x] T22 (S1) The tower mode ("modo torre"). Rules in `docs/RULES.md`. The boss of floor 2 is in area 5, as printed. Inline.
-- [ ] T23 (S1) The campaign mode ("modo campaña"): chapters, talents and relics. Rules in `docs/RULES.md`. Inline, in three parts:
+- [x] T23 (S1) The campaign mode ("modo campaña"): chapters, talents and relics. Rules in `docs/RULES.md`. Inline, in three parts:
 - [x] T23.1 (S1, S3) Engine: chapters, progress points, the talent tree, 15 talents and 3 relics.
-- [ ] T23.2 (S1, S5, S6) Screens: start or go on with a campaign, the page of each chapter with our own story, the tree and the relics, on the table and the phones.
-- [ ] T23.3 (S1) Saving: the campaign has its own place in the browser, and a normal game never erases it.
+- [x] T23.2 (S1, S5, S6) Screens: start or go on with a campaign, the page of each chapter with our own story, the tree and the relics, on the table and the phones.
+- [x] T23.3 (S1) Saving: the campaign has its own place in the browser, and a normal game never erases it.
 - [x] T24 (S5) The table never scrolls: everything fits in 100% of the screen, because nobody can scroll the big screen while playing from a phone. The user suggests moving the chronicle to a tab of its own. Inline.
 
 ## Log
@@ -156,3 +156,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - Decision T23: each chapter is its own game, a seed and its commands. It starts with `campaign <class> <chapter> <points> <talents> <relics>`, the two last as sums of powers of two. So shared links and files stay short, and the engine checks that the tree is legal. It is the only command that `actions` does not list.
 - Assumptions T23, not stated in the rules: a chapter that ends on floor 2 or 3 ends with that boss, after its reward; there is no fall from that floor, as on the last one. A chapter that starts on floor 2 has lost the first boss of the pile, and a death there counts the floors below as completed. Hunting and Good Health work at the bonfire, whose options are printed "Buscar comida" and "Descansar". Insight moves the die by 1 or by 2. Pilgrim's Flesh works on each trap. Morale and the Eye work once per room. The curse and poison dice of chapter 2 are the usual ones, so they can be cured. No combat stances.
 - Evidence T23.1: 20 new engine tests, seen failing first; 105 pass. 7384 random games, alone and for two, in the Dungeon and the Tower, gave the same 506809 states as the published engine. Risk: none; it adds commands and fields, and the ones before stay the same.
+- T23.1 is commit `ee7f78f`. T23.2 and T23.3 go together in the next one, "feat: tell the campaign on the table and the phones", because the screens cannot be tried without the saving.
+- T23.2 and T23.3: "Campaña" is an option of the first screen. Each chapter opens with a page: our own story, its rules, the points and the tree. Learnt talents and relics show as icons next to the potions. The campaign is kept in `kyrie.campaign`, apart from the ordinary game, and the first screen offers to go on with it. A campaign received from a friend asks before replacing it. Buying a talent takes one click and cannot be undone.
+- Evidence T23.2 and T23.3: `e2e/campaign.test.mjs`, 11 tests; the first nine were seen failing first, and the fit of the table and the phone were tested after the code. 105 engine and 82 browser tests pass. The pages fit at 1024 x 768, 1280 x 720, 1440 x 900 and 1920 x 1080. One simulated phone goes on with a campaign, learns a talent and begins. Not tested: a real phone, a real TV, or a whole campaign played by a person. Known: the bonfire card prints its ordinary values; the buttons show the ones improved by talents.
+- Risk: none. It adds a stored entry and screens; saved games, links and messages between table and phones stay the same. Not published. Next: the user's OK to publish.

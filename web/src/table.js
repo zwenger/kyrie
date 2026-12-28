@@ -1,5 +1,6 @@
 import QRCode from 'qrcode'
 import { loadAssets } from './assets.js'
+import { talePage } from './campaign.js'
 import { createChronicle } from './chronicle.js'
 import { createRoller, mirrorHold, onDice, throwByShaking } from './dice.js'
 import { arrival } from './effects.js'
@@ -8,7 +9,7 @@ import { keepFitting } from './fit.js'
 import { setUpGuide } from './guide.js'
 import { createSession } from './session.js'
 import { createSound, setUpSound } from './sound.js'
-import { loadGame, loadPairing, saveGame, savePairing } from './save.js'
+import { loadCampaign, loadGame, loadPairing, saveCampaign, saveGame, savePairing } from './save.js'
 import { log, onLog, readLog } from './log.js'
 import { startTelemetry } from './telemetry.js'
 import { actionPanel, board, cardsAtHand, chronicleList, el, newsList, rollingPanel } from './view.js'
@@ -33,7 +34,7 @@ let session = null
 startTelemetry({ device: 'table', onLog, game: () => session?.gameLog })
 
 const [{ replay, reference }] = await Promise.all([loadEngine(fetch('kyrie.wasm')), loadAssets(log)])
-session = createSession({ replay, seed: fixedSeed ?? newSeed(), saved: fixedSeed === null ? loadGame() : null, log })
+session = createSession({ replay, seed: fixedSeed ?? newSeed(), newSeed, saved: fixedSeed === null ? loadGame() : null, ...(fixedSeed === null ? { kept: loadCampaign(), keep: saveCampaign } : {}), log })
 const floors = [1, 2, 3, 4].map(reference)
 const towerFloors = withoutFalls(floors)
 const play = (command) => session.play(command, 'table')
@@ -67,7 +68,7 @@ function render() {
   if (roller.rolling) return
   const { state } = session
   $('board').inert = $('hero').inert = false
-  const over = state.phase === 'Won' || state.phase === 'Lost'
+  const over = !state.actions.length && ['Won', 'Lost', 'Tale'].includes(state.phase)
   document.body.dataset.phase = state.phase
   sound.follow(state)
   $('place').replaceChildren(...track(state))
@@ -82,12 +83,12 @@ function render() {
   $('lesson').replaceChildren(...(step === null ? [] : [coach(step, mine.playing
     ? [button('Volver a mi partida', leaveLesson)]
     : [button('Seguir esta partida', session.keep), button('Nueva partida', restart, 'quiet')])]))
-  $('actions').replaceChildren(...[
+  $('actions').replaceChildren(...(state.phase === 'Tale' ? talePage(state, play, over ? [button('Volver al principio', restart)] : []) : [
     ...(taught ? [] : actionPanel(state, play, render, { phones, remote, after: over ? [button('Descender de nuevo', restart)] : [] })),
     state.phase === 'Setup' && state.heroes.length < 2 && el('p', { className: 'first-time' }, '¿Es tu primera vez? ', Object.assign(button('Jugar el tutorial', learn, 'quiet'), { id: 'learn' })),
-  ].filter(Boolean))
+  ]).filter(Boolean))
   confirming = false
-  $('restart').textContent = step === null ? 'Nueva partida' : 'Salir del tutorial'
+  $('restart').textContent = step !== null ? 'Salir del tutorial' : state.campaign ? 'Salir de la campaña' : 'Nueva partida'
   $('save').textContent = state.phase === 'Setup' ? 'Abrir partida' : 'Guardar o compartir'
   $('save').hidden = step !== null
   $('restart').hidden = state.phase === 'Setup' || over || taught
@@ -134,7 +135,7 @@ $('restart').addEventListener('click', () => {
   if (session.step !== null) return leaveLesson()
   if (confirming) return restart()
   confirming = true
-  $('restart').textContent = '¿Abandonar esta partida?'
+  $('restart').textContent = session.state.campaign ? '¿Salir? Queda guardada' : '¿Abandonar esta partida?'
 })
 
 // Saving and sharing. The link is ready before the click, because some browsers only copy during one.
@@ -181,9 +182,11 @@ async function receive(text) {
   if (session.step !== null) leaveLesson()
   const current = session.state
   const same = JSON.stringify(game) === JSON.stringify(session.gameLog)
-  if (same || current.phase === 'Setup' || !current.actions.length) return session.load(game)
+  // Opening a normal game takes nothing from a campaign, which has its own place. Another campaign takes that place.
+  const lost = [!same && current.actions.length > 0 && current.phase !== 'Setup' && !current.campaign && current, theirs.campaign && !same && session.campaign].filter(Boolean)
+  if (!lost.length) return session.load(game)
   $('received-text').textContent = describe(theirs)
-  $('received-mine').textContent = `La tuya: ${describe(current)}`
+  $('received-mine').textContent = `La tuya: ${lost.map(describe).join(' ')}`
   $('take').onclick = () => { $('received').close(); session.load(game) }
   $('keep').onclick = () => $('received').close()
   $('received').showModal()

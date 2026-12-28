@@ -17,6 +17,7 @@ A browser-only dungeon crawl for one or two heroes, with the mouse or with phone
 - A game is its seed plus its commands, so any bug can be replayed. In the browser, `kyrie.gameLog()` returns both, `kyrie.log()` what happened, `kyrie.state()` the state and its legal `actions`, and `kyrie.play(action)` plays one.
 - The `?` button or key opens the cheat sheet (`web/src/guide.js`): the game loop, the fight and every symbol. A test fails when a card shows a symbol it does not explain.
 - `web/src/tutorial.js` is the playable tutorial: a real game with a fixed seed and the words for each step. A test fails when the engine no longer gives the throws that the words describe.
+- `web/src/campaign.js` has the story of the campaign, its talents and its relics; `engine/campaign.blood` has the rules. The browser keeps the campaign apart from the ordinary game. Each chapter is a game of its own that starts with `campaign <class> <chapter> <points> <talents> <relics>`.
 - `?seed=7` starts a repeatable game and leaves the saved one alone.
 - All sound is written and played in code, only on the table: `web/src/score.js` holds the music of each mood and the background themes to choose from, `web/src/effects.js` the dice and the rooms, `web/src/synth.js` the instruments and `web/src/sound.js` the volumes and the clock. `kyrie.sound()` tells what is playing.
 - Art is optional: see `web/assets/README.md`.

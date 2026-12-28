@@ -1,5 +1,6 @@
 // The boards of the printed game as live gauges: where the party is, how each hero stands and what the enemy has left.
 import { imageOf } from './assets.js'
+import { giftsOf } from './campaign.js'
 import { el } from './dom.js'
 import { icon, seal } from './icons.js'
 import { HERO_SKILLS, floorsOf, heroName, itemText, potionName, potionText, skillChoice, skillReason } from './words.js'
@@ -93,7 +94,7 @@ function skills(state, seat, { play, refresh } = {}) {
 
 /** One hero. `seat` picks which one when there are two. With `play`, its skills can be used from here. */
 export function heroPanel(state, seat = state.active, controls = {}) {
-  if (state.phase === 'Setup') { forget('hero'); choosing = null; return [] }
+  if (state.phase === 'Setup' || state.phase === 'Tale') { forget('hero'); choosing = null; return [] }
   const hero = state.heroes[seat]
   const level = state.levels[seat]
   const file = imageOf(hero.class.toLowerCase())
@@ -119,16 +120,17 @@ export function heroPanel(state, seat = state.active, controls = {}) {
     el('ul', { className: 'bag' },
       ...potions,
       hero.item && el('li', {}, icon('item'), itemText(hero.item)),
-      ...AFFLICTIONS.filter(([flag]) => hero[flag]).map(([, symbol, name]) => el('li', { className: 'bad' }, icon(symbol), name))),
+      ...AFFLICTIONS.filter(([flag]) => hero[flag]).map(([, symbol, name]) => el('li', { className: 'bad' }, icon(symbol), name)),
+      ...giftsOf(hero).map(({ id, name, text }) => el('li', { className: 'gift', title: `${name}: ${text}` }, el('img', { src: imageOf(id) ?? '', alt: name })))),
     skills(state, seat, controls))]
 }
 
 /** Every hero, for the big screen. The one who acts stands out. */
-export const party = (state, controls) => (state.phase === 'Setup' ? heroPanel(state) : state.heroes.flatMap((_, seat) => heroPanel(state, seat, controls)))
+export const party = (state, controls) => (['Setup', 'Tale'].includes(state.phase) ? heroPanel(state) : state.heroes.flatMap((_, seat) => heroPanel(state, seat, controls)))
 
 /** The ten areas of the board, by floor, with a seal on the ones that have a boss. */
 export function track(state) {
-  if (state.phase === 'Setup') return []
+  if (state.phase === 'Setup' || state.phase === 'Tale') return []
   const floors = floorsOf(state)
   return [el('ol', { className: `track${state.tower ? ' tower' : ''}`, role: 'img', ariaLabel: `Piso ${state.floor}: ${floors[state.floor - 1].name}. Zona ${state.area} de 10` },
     ...floors.map(({ name, areas, boss }, i) => el('li', { className: i + 1 === state.floor ? 'floor now' : 'floor' },

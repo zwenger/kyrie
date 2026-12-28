@@ -1,11 +1,12 @@
 // Draws an engine state. The table and the phones share everything here except the board.
 import { imageOf } from './assets.js'
+import { chapterNumber, earned, talePage } from './campaign.js'
 import { printed } from './card.js'
 import { tray } from './dice.js'
 import { el } from './dom.js'
 import { forget, gauge } from './status.js'
 import { throwCommand } from './throw.js'
-import { CLASSES, LEVELS, SIDES, actionText, aidText, effectsText, floorsOf, heroName, iconsText, kindOf, nameOf, outcomeText, promptText, tradeText, turnUp, waitingText } from './words.js'
+import { CLASSES, LEVELS, SIDES, actionText, aidText, effectsText, floorsOf, heroName, iconsText, kindOf, nameOf, ofThe, outcomeText, promptText, tradeText, turnUp, waitingText } from './words.js'
 
 export { el }
 
@@ -40,13 +41,14 @@ function dice(state, holding) {
     cast.poison >= 4 && face('☣', 'poison', 'Dado de veneno', 'Veneno'))
 }
 
-function foePanel({ phase, combat, foe, foe_reward: reward }) {
+function foePanel({ phase, combat, hero, foe, foe_reward: reward }) {
   if (phase !== 'Fight') { forget('foe'); return null }
   const { enemy } = combat
   const threat = combat.phase !== 'Rolled' ? null
     : combat.frozen ? 'Está congelado y no atacará.'
       : combat.dungeon === 1 ? 'Su próximo golpe fallará.'
-        : combat.dungeon === 6 ? 'Su próximo golpe atravesará tu armadura.' : 'Su próximo golpe acertará.'
+        : combat.dungeon === 6 && hero.talents.includes('Sturdy1') && !hero.talents.includes('Sturdy2') ? 'Su próximo golpe ignorará 2 de armadura.'
+        : combat.dungeon === 6 && !hero.talents.includes('Sturdy2') ? 'Su próximo golpe atravesará tu armadura.' : 'Su próximo golpe acertará.'
   return el('div', { className: 'foe' },
     art(foe),
     el('div', {},
@@ -69,11 +71,12 @@ function turnUpPanel({ phase, rooms, position, die, success, outcome }) {
 const button = (label, onclick, props = {}) => el('button', { type: 'button', onclick, ...props }, label)
 
 // What this screen has picked on the setup form. Two phones start with two heroes.
-const setup = { two: null, level: 'normal', stances: false, side: 'dungeon' }
+const setup = { two: null, level: 'normal', stances: false, side: 'dungeon', campaign: false }
 
 function setupForm(state, play, refresh, phones) {
   const second = state.heroes.length === 2
-  const pairing = !second && (setup.two ?? phones === 2)
+  const campaign = !second && setup.campaign
+  const pairing = !second && !campaign && (setup.two ?? phones === 2)
   const level = el('select', { id: 'level', onchange: () => { setup.level = level.value } },
     ...Object.entries(LEVELS).map(([value, text]) => el('option', { value, selected: value === setup.level }, text)))
   const side = el('select', { id: 'side', onchange: () => { setup.side = side.value; refresh() } },
@@ -82,20 +85,27 @@ function setupForm(state, play, refresh, phones) {
   document.body.dataset.side = setup.side
   const stances = el('input', { type: 'checkbox', id: 'stances', checked: setup.stances, onchange: () => { setup.stances = stances.checked } })
   const two = el('input', { type: 'checkbox', id: 'two', checked: pairing, onchange: () => { setup.two = two.checked; refresh() } })
+  const story = el('input', { type: 'checkbox', id: 'campaign', checked: campaign, onchange: () => { setup.campaign = story.checked; refresh() } })
+  const { resume } = state
+  const goOn = resume && button(`Seguir la campaña ${ofThe(resume.hero)}, ${chapterNumber(resume.chapter)}`, () => play('resume'))
+  if (goOn) goOn.dataset.command = 'resume'
   const free = Object.entries(CLASSES).filter(([id]) => state.actions.includes(`start ${id} normal`))
   return [
     el('div', { className: 'actions' }, ...free.map(([id, { stats, skills }]) => {
-      const command = pairing ? `pair ${id}` : `start ${id}`
-      const start = button('', () => play(pairing ? command : `${command} ${setup.level}${setup.stances ? ' stances' : ''}${setup.side === 'tower' ? ' tower' : ''}`), { className: 'hero-choice' })
+      const command = campaign ? `campaign ${id}` : pairing ? `pair ${id}` : `start ${id}`
+      const start = button('', () => play(pairing || campaign ? command : `${command} ${setup.level}${setup.stances ? ' stances' : ''}${setup.side === 'tower' ? ' tower' : ''}`), { className: 'hero-choice' })
       start.dataset.command = command
       start.append(art(id), el('strong', {}, nameOf(id)), el('small', {}, stats), el('small', {}, skills))
       return start
     })),
     el('div', { className: 'options' },
-      !second && el('label', {}, two, ' Dos héroes'),
-      !pairing && el('label', {}, 'Tablero ', side),
-      !pairing && el('label', {}, 'Dificultad ', level),
-      !pairing && el('label', {}, stances, ' Estilos de combate', imageOf('stances') && art('stances'))),
+      goOn,
+      !second && el('label', {}, story, ' Campaña'),
+      campaign && el('span', { className: 'quiet-text' }, `Una historia por capítulos, para un solo héroe y en dificultad Roguelike.${resume ? ' Empezar otra borra la que tienes guardada.' : ''}`),
+      !second && !campaign && el('label', {}, two, ' Dos héroes'),
+      !campaign && !pairing && el('label', {}, 'Tablero ', side),
+      !campaign && !pairing && el('label', {}, 'Dificultad ', level),
+      !campaign && !pairing && el('label', {}, stances, ' Estilos de combate', imageOf('stances') && art('stances'))),
   ]
 }
 
@@ -104,7 +114,7 @@ let tunnelFrom = null
 
 function actionButtons(state, play, refresh) {
   const make = (command) => {
-    const primary = /^(attack|strike|roll|accept|move|choose|continue)\b/.test(command)
+    const primary = /^(attack|strike|roll|accept|move|choose|continue|page)\b/.test(command)
     const node = button(actionText(command, state), () => play(command), { className: primary ? '' : 'quiet' })
     node.dataset.command = command
     return node
@@ -131,12 +141,14 @@ function actionButtons(state, play, refresh) {
 
 /** The prompt, the dice, the enemy and every legal action. */
 export function actionPanel(state, play, refresh, { after = [], phones = 0, remote = false, onHold } = {}) {
+  if (state.phase === 'Tale') return talePage(state, play)
   // `remote`: every player has the buttons on a phone, so the big screen only tells what happens.
   const buttons = remote ? [] : actionButtons(state, play, refresh)
   return [
     el('h2', { id: 'prompt' }, promptText(state)),
     foePanel(state),
     turnUpPanel(state),
+    earned(state),
     dice(state, remote ? {} : { play, onHold }),
     ...(state.phase === 'Setup' ? setupForm(state, play, refresh, phones) : [
       remote && state.actions.length > 0 && el('p', { className: 'quiet-text' }, 'Elige en tu teléfono.'),
@@ -192,7 +204,7 @@ function cardText(card, reference, floor) {
 
 /** The cards that matter now: the rooms ahead, or the one being resolved. A TV has no mouse to ask for them. */
 export function cardsAtHand(state, reference) {
-  if (['Setup', 'Result', 'Fight', 'Won', 'Lost'].includes(state.phase)) return []
+  if (['Setup', 'Tale', 'Result', 'Fight', 'Won', 'Lost'].includes(state.phase)) return []
   const slots = state.phase === 'Explore'
     ? state.actions.filter((command) => command.startsWith('move')).map((command) => state.position + (command === 'move right' ? 1 : 3))
     : [state.position]
@@ -202,7 +214,7 @@ export function cardsAtHand(state, reference) {
 
 /** The 3x3 area. A room reachable with one command is a shortcut for it. */
 export function board(state, play, floors) {
-  if (state.phase === 'Setup') return []
+  if (state.phase === 'Setup' || state.phase === 'Tale') return []
   const reference = floors[state.floor - 1]
   const now = { floor: state.floor, tower: state.tower, pair: state.heroes.length === 2 }
   const shortcut = (slot) => state.actions.find((command) => {

@@ -1,3 +1,5 @@
+import { chapterNumber } from './campaign.js'
+
 // Names and sentences for engine ids. The engine knows no display text.
 // The player reads Spanish, with the titles printed in the Spanish edition. Several rooms share one.
 const NAMES = {
@@ -156,9 +158,11 @@ export function skillChoice(command, state) {
 /** One line about a game, for whoever receives it. */
 export function describe(state) {
   if (state.phase === 'Setup') return 'Una partida sin empezar'
+  const { campaign } = state
+  if (state.phase === 'Tale') return `Campaña ${ofThe(state.hero.class)}, ${chapterNumber(campaign.chapter)}, con ${campaign.points} puntos de progreso.`
   const party = state.heroes.map((hero, i) => `${heroName(hero.class)} (nivel ${state.levels[i]}, ${hero.hp} PV)`).join(' y ')
   const end = state.phase === 'Won' ? ' Terminó en victoria.' : state.phase === 'Lost' ? ' Terminó en derrota.' : ''
-  return `${party}. Piso ${state.floor}: ${floorsOf(state)[state.floor - 1].name}, Zona ${state.area}.${end}`
+  return `${campaign ? `Campaña, ${chapterNumber(campaign.chapter)}. ` : ''}${party}. Piso ${state.floor}: ${floorsOf(state)[state.floor - 1].name}, Zona ${state.area}.${end}`
 }
 
 export const STANCES = { aggressive: 'agresivo', balanced: 'equilibrado', defensive: 'defensivo' }
@@ -172,6 +176,8 @@ function giftText({ hero, heroes, active }) {
   const theirs = heroes[1 - active].item
   return `tu ${itemText(hero.item).toLowerCase()}${theirs ? ` a cambio de su ${itemText(theirs).toLowerCase()}` : ''}`
 }
+
+const dear = ({ hero }) => (hero.talents.includes('Charisma') ? 3 : 5)
 
 function shiftText({ rooms, position }, die, outcome) {
   const found = turnUp(rooms[position], die)
@@ -190,16 +196,19 @@ export function actionText(command, state) {
     case 'offer': return 'Ofrecer 1 de oro: +1 al dado'
     case 'foresee': return 'Beber percepción: superar la prueba'
     case 'accept': return `Aceptar: ${outcomeText(state.outcome)}`
-    case 'minus': return shiftText(state, state.die - 1, state.outcome_minus)
-    case 'plus': return shiftText(state, state.die + 1, state.outcome_plus)
+    case 'minus': return a === '2' ? shiftText(state, state.die - 2, state.outcome_minus_two) : shiftText(state, state.die - 1, state.outcome_minus)
+    case 'plus': return a === '2' ? shiftText(state, state.die + 2, state.outcome_plus_two) : shiftText(state, state.die + 1, state.outcome_plus)
+    case 'gaze': return 'Ojo de Constantino: volver a tirar el dado de mazmorra'
+    case 'talent': return a === 'agile' ? `Ágil: revelar ${state.hero.talents.includes('Agile2') ? '2 salas' : '1 sala'}` : 'Intuición: intercambiar 2 salas vecinas'
+    case 'page': return state.phase === 'Won' ? 'Pasar la página' : state.campaign.next === state.campaign.chapter ? 'Volver al principio del capítulo' : 'Abrir los ojos'
     case 'choose': return iconsText(state.options[a])
     case 'refuse': return `Dejar la ${POTION[state.offered_potion].toLowerCase()}`
     case 'discard': return `Descartar la ${potion()}`
     case 'leave': return 'Irse'
     case 'buy': return {
-      food: `Comprar 1 de comida (${state.floor} de oro)`, hp: 'Comprar 1 PV (1 de oro)', armor: 'Comprar 1 de armadura (5 de oro)',
+      food: `Comprar 1 de comida (${state.floor} de oro)`, hp: 'Comprar 1 PV (1 de oro)', armor: `Comprar 1 de armadura (${dear(state)} de oro)`,
       blessing: 'Comprar una bendición (2 de oro)', meal: 'Comprar 4 PV (3 de oro)',
-    }[a] ?? `Comprar ${aPotion(potionNamed(a))}: 5 de oro`
+    }[a] ?? `Comprar ${aPotion(potionNamed(a))}: ${dear(state)} de oro`
     case 'sell': return a === 'armor' ? `Vender 1 de armadura (+${hunter ? 4 : 3} de oro)` : `Vender la ${potion()} (+${hunter ? 2 : 3} de oro)`
     case 'tunnel': return `${roomAt(state, a)} con ${roomAt(state, b)}`
     case 'move': {
@@ -208,13 +217,13 @@ export function actionText(command, state) {
       return `${a === 'right' ? 'Ir a la derecha' : 'Ir abajo'}: ${to}`
     }
     case 'reveal': return `Revelar la sala ${Number(a) + 1}`
-    case 'done': return state.phase === 'Regroup' ? `Listos para ${state.tower ? 'subir' : 'descender'}` : 'Es suficiente'
+    case 'done': return state.phase === 'Tunnel' ? 'Dejarlo para después' : state.phase === 'Regroup' ? `Listos para ${state.tower ? 'subir' : 'descender'}` : 'Es suficiente'
     case 'give': return `Dar ${toThe(mateOf(state))} ${a === 'item' ? giftText(state) : GIFTS[a] ?? `una ${potion()}`}`
     case 'aid': return `Usar ${aPotion(potionNamed(a))} ${ofThe(mateOf(state))} en ${theHero(state.hero.class)}`
     case 'attack': return 'Atacar'
     case 'strike': return `Golpear: ${state.damage} de daño`
     case 'reroll': return `¡Golpe crítico! Volver a tirar el dado ${Number(a) + 1}`
-    case 'feat': return `Proeza en el dado ${Number(a) + 1} (${{ xp: '1 PX', hp: '2 PV', weapon: 'arma' }[b]})`
+    case 'feat': return `Proeza en el dado ${Number(a) + 1} (${{ xp: '1 PX', hp: '2 PV', weapon: 'arma', resolve: 'Decisión: 1 PV' }[b]})`
     case 'throw': return `Lanzar ${aPotion(potionNamed(a))}`
     case 'drink': return `Beber ${aPotion(potionNamed(a))}`
     case 'stance': return `Estilo ${STANCES[a]}`
@@ -239,6 +248,7 @@ export function promptText(state) {
 }
 
 // Rooms where the dungeon die only counts after a successful check.
+const passing = ({ hero, rooms, position }) => (hero.talents.includes('PerfectSight') && ['treasure', 'trapped_treasure'].includes(rooms[position]) ? 'un 4, un 5 o un 6' : 'un 5 o un 6')
 const PRIZES = { armory: 'No te llevas nada', treasure: 'Solo te llevas el oro', trapped_treasure: 'Solo te llevas el oro' }
 
 function phaseText(state) {
@@ -247,10 +257,10 @@ function phaseText(state) {
     case 'Setup': return '¿Quién desciende?'
     case 'Prepare': return 'El cuervo puede explorar la siguiente Zona'
     case 'Scry': return `¿Dónde va la carta ${nameOf(state.scry[0])}?`
-    case 'Check': return `${here}: prueba de habilidad. Necesitas un 5 o un 6`
+    case 'Check': return `${here}: prueba de habilidad. Necesitas ${passing(state)}`
     case 'Offer': return `${here}: ¿harás una ofrenda?`
     case 'Result': return !state.success && state.throw.dice.length && PRIZES[state.rooms[state.position]]
-      ? `Fallo: necesitabas un 5 o un 6 en tu dado blanco. ${PRIZES[state.rooms[state.position]]}`
+      ? `Fallo: necesitabas ${passing(state)} en tu dado blanco. ${PRIZES[state.rooms[state.position]]}`
       : state.throw.dice.length
       ? `${state.success ? 'Éxito' : 'Fallo'}: el dado de mazmorra muestra ${state.die}`
       : `El dado de mazmorra cuenta como ${state.die}`
@@ -262,7 +272,7 @@ function phaseText(state) {
     case 'Reveal': return 'Revela una sala'
     case 'Regroup': return 'Intercambien lo que necesiten antes de la siguiente Zona'
     case 'Fight': return `${nameOf(state.foe)}: ¡a luchar${state.joint ? ' juntos' : ''}!`
-    case 'Won': return 'La Sangre de Malaquías es tuya. Has ganado.'
+    case 'Won': return state.campaign && !state.campaign.chapter.startsWith('4') ? `${nameOf(state.boss)} ha caído. Termina el ${chapterNumber(state.campaign.chapter)}.` : 'La Sangre de Malaquías es tuya. Has ganado.'
     case 'Lost': return `Tu penitencia termina en el piso ${state.floor}, Zona ${state.area}.`
     default: return ''
   }
