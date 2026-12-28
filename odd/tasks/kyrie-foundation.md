@@ -55,3 +55,4 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - T9: a failed `agy` image (HTTP 503, no capacity) also uses about 2% of the weekly quota, so failures are not retried at once.
 - 2026-12-28, user: "sigamos como vamos nomas. Generamos las imagenes que podemos y dejamos los prompts listos para el resto". Only the user's personal account is used for images.
 - T9: all 47 subjects follow the Vigil, and `art/PROMPTS.md` holds the full prompts. `npm run art -- --make N` paints the next missing ones. Eight cards lost their Christian names, and a flame replaces the cross on cards without art. 11 browser and card tests pass.
+- T9: `shrine` and `bat_cave` are done. `agy` has a separate weekly quota for images that `agy usage` does not show, about four images. It comes back on 2027-01-04 around 17:00. Pictures made in the Gemini web page are added with `npm run art -- --only <id> --from <file>`.

@@ -1,1 +1,7 @@
-{ "images": {}, "sounds": {} }
+{
+  "images": {
+    "shrine": "shrine.jpg",
+    "bat_cave": "bat_cave.jpg"
+  },
+  "sounds": {}
+}
