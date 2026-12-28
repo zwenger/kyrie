@@ -29,6 +29,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [ ] T14 A more exciting way to throw the dice. Analyse options with the user first.
 - [ ] T15 A playable tutorial.
 - [x] T16 (S1, S5, S6) A quick cheat sheet: what each symbol means and how the game loop goes. Inline.
+- [ ] T17 (S4) A nice icon for the browser tab, on the table and the phones. Today both pages have an empty one.
 
 ## Log
 - L1 2026-12-28, original request: "Mirá, la idea de este repositorio de Kirie es hacer una réplica del juego MiniROG, exactamente con sus mecánicas. Que preferentemente se pueda desplegar en GitHub Pages sin un back-end. Veamos posibilidades de eso. Además, me gustaría hacerlo en el nuevo lenguaje de programación para agentes, Blood."
@@ -95,3 +96,4 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - Evidence T16: 25 browser and card tests pass, 3 of them new and seen failing first. The engine did not change. Risk: none, only new display code. Not published.
 - Order of what is left: T14 waits for the user's answer about the gesture, and T15 comes after it because the tutorial teaches how to throw. T13 waits for the choice of music.
 - 2026-12-28, user: "anota que cuando hagamos la musica tenemos que agregar controles de volumen y que los telefonos no deben sonar". Added to T13.
+- 2026-12-28, user, with a screenshot of the browser tab: "anota que le falta un icono lindo a la pestania". Noted as T17.
