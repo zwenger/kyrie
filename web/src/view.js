@@ -242,6 +242,13 @@ export function board(state, play, floors) {
   return cells
 }
 
+const chronicleLine = ({ who, text, changes, tone }, latest) => el('li', { className: `${tone && `is-${tone}`}${latest ? ' latest' : ''}` },
+  who && el('b', {}, `${heroName(who)}. `), text, text && changes.length > 0 && (text.includes(':') ? '. ' : ': '),
+  ...changes.flatMap(({ text: what, good }, i) => [i > 0 && ', ', el('span', { className: good ? 'good' : 'bad' }, what)]))
+
+/** The lines of the last command, in the order they happened. */
+export const newsList = (latest) => latest.map((line) => chronicleLine(line, true))
+
 /** The chronicle, newest first, under the title of each area. The lines of the last command stand out. */
 export function chronicleList(lines, latest, state) {
   const floorOf = (area) => floorsOf(state).find(({ areas }) => areas.includes(area)).name
@@ -254,10 +261,7 @@ export function chronicleList(lines, latest, state) {
       list = el('ul')
       nodes.push(el('h3', {}, `Zona ${area}, ${floorOf(area)}`), list)
     }
-    const { who, text, changes, tone } = line
-    list.append(el('li', { className: `${tone && `is-${tone}`}${latest.includes(line) ? ' latest' : ''}` },
-      who && el('b', {}, `${heroName(who)}. `), text, text && changes.length > 0 && (text.includes(':') ? '. ' : ': '),
-      ...changes.flatMap(({ text: what, good }, i) => [i > 0 && ', ', el('span', { className: good ? 'good' : 'bad' }, what)])))
+    list.append(chronicleLine(line, latest.includes(line)))
   }
   return nodes
 }

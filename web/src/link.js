@@ -22,13 +22,23 @@ const join = ({ room, secret }, log) => {
 
 /**
  * `seats` are the known phones, by user id. `mayPlay(command, seat, online)` decides whose turn it is.
+ * `chronicle()` gives what the phones show in their tab. Call the returned `tell` when it changes.
  */
-export function openTable({ invite, seats = [], session, mayPlay, onSeats, onHold, log }) {
+export function openTable({ invite, seats = [], session, mayPlay, chronicle, onSeats, onHold, log }) {
   const room = join(invite, log)
   const command = room.makeAction('command')
   const state = room.makeAction('state')
   const hold = room.makeAction('hold')
+  const story = room.makeAction('story')
   const online = new Set()
+
+  const tellTo = (target) => story.send(chronicle(), { target }).catch((error) => log('link.error', { message: String(error) }))
+  // A long chronicle is worked out in many small parts, and the phones only need the last one.
+  let telling
+  const tell = () => {
+    clearTimeout(telling)
+    telling = setTimeout(() => { for (const userId of online) tellTo(userId) }, 100)
+  }
 
   const sendTo = (userId) => {
     const seat = seats.indexOf(userId)
@@ -51,6 +61,7 @@ export function openTable({ invite, seats = [], session, mayPlay, onSeats, onHol
     online.add(userId)
     log('seat.joined', { seat: seats.indexOf(userId) })
     report()
+    tellTo(userId)
   })
   room.onUserLeave(({ userId }) => {
     if (!online.delete(userId)) return
@@ -68,13 +79,15 @@ export function openTable({ invite, seats = [], session, mayPlay, onSeats, onHol
     if (online.has(userId) && mayPlay('', seats.indexOf(userId), online.size)) onHold(held === true)
   })
   session.onChange(sendAll)
+  return { tell }
 }
 
-export function openPhone({ invite, onState, onStatus, log }) {
+export function openPhone({ invite, onState, onStory, onStatus, log }) {
   const room = join(invite, log)
   const command = room.makeAction('command')
   const state = room.makeAction('state')
   const hold = room.makeAction('hold')
+  const story = room.makeAction('story')
   let table = null
 
   // The table is the only one that sends state, so the first sender is the table.
@@ -84,6 +97,10 @@ export function openPhone({ invite, onState, onStatus, log }) {
     log('state.received', message)
     onStatus('connected')
     onState(message)
+  })
+  story.onMessage((message, { userId }) => {
+    table ??= userId
+    if (userId === table) onStory(message)
   })
   room.onUserLeave(({ userId }) => { if (userId === table) onStatus('disconnected') })
 

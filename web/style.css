@@ -18,6 +18,11 @@ nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; mar
 nav button { padding: .5rem .75rem; }
 nav #help, nav #music { width: 3rem; padding: 0; }
 
+/* The big screen never scrolls: the header takes what it needs and the board and its column share the rest. */
+.table { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+.table main { flex: 1; min-height: 0; container-type: size; }
+.table header { padding-block: .6rem; }
+
 .table main { display: grid; grid-template-columns: auto minmax(19rem, 34rem); justify-content: center; gap: clamp(1.25rem, 3vw, 3rem); padding: 0 clamp(1rem, 3vw, 2.5rem) 1.25rem; }
 .table[data-phase=Setup] main { grid-template-columns: minmax(0, 60rem); }
 .table[data-phase=Setup] #board { display: none; }
@@ -25,9 +30,17 @@ nav #help, nav #music { width: 3rem; padding: 0; }
 .table[data-phase=Setup]::before, .table[data-phase=Setup]::after { content: ''; position: fixed; z-index: -1; inset: 0 auto 0 0; width: calc(100dvh * 5 / 7); background: url(assets/dungeon.jpg) left / cover; opacity: .55; mask-image: linear-gradient(90deg, #000 30%, #0000 75%); }
 .table[data-phase=Setup][data-side=tower]::before, .table[data-phase=Setup][data-side=tower]::after { background-image: url(assets/tower.jpg); }
 .table[data-phase=Setup]::after { inset: 0 0 0 auto; transform: scaleX(-1); }
-.side { display: grid; align-content: start; gap: 1.25rem; }
+/* `fit.js` sets the zoom and gives up what does not fit. The scroll is only for a window too small for any of it. */
+.side { display: grid; align-content: start; gap: 1.25rem; min-height: 0; overflow: hidden auto; scrollbar-width: thin; margin: -.25rem; padding: .25rem; }
+.side > * { zoom: var(--zoom, 1); min-width: 0; }
+.side:is([data-fit=short], [data-fit=tight]) #cards { display: none; }
+[data-fit=tight] .hero:not(.of-two) { gap: .4rem .75rem; padding: .55rem .7rem; }
+[data-fit=tight] .hero:not(.of-two) .portrait { width: 3.75rem; height: 3.75rem; }
+[data-fit=tight] .does { display: none; }
+[data-fit=tight] .foe { grid-template-columns: 4.5rem minmax(0, 1fr); padding: .5rem .75rem; }
+[data-fit=tight]:is(.side) { gap: .75rem; }
 /* A card lies on its side: the whole drawing on the left, the printed table on the right, the banner across both. */
-#board { --h: min(calc((100dvh - 8.5rem) / 3), calc((100vw - 28.5rem) / 4.35), 24rem); --art: calc(var(--h) * 5 / 7); display: grid; grid-template-columns: repeat(3, calc(var(--h) * 1.45)); grid-auto-rows: var(--h); gap: .75rem; }
+#board { --h: min(calc((100cqh - 1.5rem) / 3), calc((100vw - 28.5rem) / 4.35), 24rem); --art: calc(var(--h) * 5 / 7); display: grid; grid-template-columns: repeat(3, calc(var(--h) * 1.45)); grid-auto-rows: var(--h); gap: .75rem; }
 .room { position: relative; display: block; min-width: 0; min-height: 0; padding: 0; border: 1px solid #4b3a2a; border-radius: .5rem; background: #1d1318; color: var(--bone); font-size: calc(var(--h) * .052); line-height: 1.2; text-align: left; }
 .room .art { position: absolute; inset: 0 auto 0 0; width: var(--art); height: 100%; object-fit: cover; border-radius: .45rem 0 0 .45rem; }
 .bare .art { width: 100%; border-radius: .45rem; }
@@ -186,20 +199,21 @@ button.room { border-color: var(--bone); cursor: pointer; }
 .card { display: grid; align-content: start; gap: .3rem; padding: .875rem; border: 1px solid #4b3a2a; border-radius: .5rem; background: var(--stone); font-size: .9375rem; }
 .card h3, .card-text h3 { font-size: 1.125rem; color: var(--gold); }
 .card b, .card-text b { color: var(--gold); font-weight: 400; }
-/* The chronicle takes the height that the column has left, and scrolls. */
-.table .side { grid-template-rows: auto auto auto minmax(6rem, 1fr); }
-#hero { grid-row: 1; }
-#actions { grid-row: 2; }
-#cards { grid-row: 3; }
-#chronicle { grid-row: 4; contain: size; overflow-y: auto; border-top: 1px solid #4b3a2a; font-size: .9375rem; line-height: 1.35; scrollbar-width: thin; scrollbar-color: #6d5a35 #0000; }
-#chronicle h3 { position: sticky; top: 0; padding: .4rem 0 .25rem; background: var(--night); color: var(--gold); font-size: .9375rem; }
-#chronicle li { padding: .1rem 0 .1rem .75rem; border-left: 2px solid #0000; color: var(--dim); }
-#chronicle .latest { border-color: var(--gold); color: var(--ink); }
-#chronicle b { color: var(--bone); }
-#chronicle .good { color: #8fc49a; }
-#chronicle .bad { color: #e58d80; }
-#chronicle :is(.is-foe, .is-fall, .is-lost) { color: #e58d80; }
-#chronicle .is-won { color: var(--gold); }
+/* The last move on the table, and the whole chronicle in its dialog or in a tab of the phones. */
+#news { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .75rem; padding-top: .6rem; border-top: 1px solid #4b3a2a; font-size: .9375rem; line-height: 1.35; }
+#news button { min-height: 2.25rem; padding: .2rem .75rem; }
+#story { width: min(44rem, calc(100vw - 1rem)); max-width: none; max-height: calc(100dvh - 1rem); overflow: hidden; }
+#story[open] { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+#story .chronicle { justify-self: stretch; overflow-y: auto; text-align: left; }
+.chronicle { font-size: .9375rem; line-height: 1.35; scrollbar-width: thin; scrollbar-color: #6d5a35 #0000; }
+.chronicle h3 { position: sticky; top: 0; padding: .4rem 0 .25rem; background: var(--night); color: var(--gold); font-size: .9375rem; }
+:is(.chronicle, #news) li { padding: .1rem 0 .1rem .75rem; border-left: 2px solid #0000; color: var(--dim); }
+:is(.chronicle, #news) .latest { border-color: var(--gold); color: var(--ink); }
+:is(.chronicle, #news) b { color: var(--bone); }
+:is(.chronicle, #news) .good { color: #8fc49a; }
+:is(.chronicle, #news) .bad { color: #e58d80; }
+:is(.chronicle, #news) :is(.is-foe, .is-fall, .is-lost) { color: #e58d80; }
+:is(.chronicle, #news) .is-won { color: var(--gold); }
 .actions { display: flex; flex-wrap: wrap; gap: .625rem; }
 .options { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; }
 .options label { display: flex; align-items: center; gap: .5rem; }
@@ -208,13 +222,14 @@ button.room { border-color: var(--bone); cursor: pointer; }
 .hero-choice { flex: 1 1 12rem; display: grid; align-content: start; justify-items: center; gap: .5rem; padding: 1.25rem 1rem; background: var(--stone); }
 .hero-choice strong { font-size: 1.375rem; font-weight: 400; color: var(--gold); }
 .hero-choice .art { width: 100%; aspect-ratio: 5 / 7; object-fit: cover; }
+.table .hero-choice .art { max-height: 50dvh; object-position: 50% 25%; }
 .hero-choice .sigil { font-size: 3rem; color: var(--gold); }
 /* The guide's voice in the tutorial stays in view, and the board leaves room for it. */
 #lesson:not(:empty) { position: sticky; top: 0; z-index: 5; padding: 0 clamp(1rem, 3vw, 2.5rem) .75rem; }
 html:has(#coach) { scroll-padding-top: 9rem; }
 #coach { display: grid; gap: .15rem; padding: .6rem 1rem; border-left: 3px solid var(--gold); border-radius: .25rem; background: var(--stone); box-shadow: 0 .5rem 1rem #0008; }
 .lesson-text { text-wrap: pretty; }
-@media (min-width: 60.01rem) { body:has(#coach) #board { --h: min(calc((100dvh - 15.5rem) / 3), calc((100vw - 28.5rem) / 4.35), 24rem); }
+@media (min-width: 60.01rem) {
   body:has(#coach) .foe { grid-template-columns: 4.5rem minmax(0, 1fr); padding: .5rem .75rem; }
   body:has(#coach) .hero .portrait { width: 3.75rem; height: 3.75rem; }
   body:has(#coach) .foe > div { gap: .15rem; }
@@ -292,6 +307,8 @@ dialog::backdrop { background: #000a; }
 .phone { padding: 0 1rem 1.5rem; }
 .phone header { padding: 1rem 0 .5rem; justify-content: space-between; }
 .phone #status { margin-bottom: 1rem; color: var(--dim); font-size: .9375rem; }
+#play-tab, #chronicle-tab { min-height: 2.75rem; }
+.phone .tabs { margin-bottom: 1rem; }
 .phone #actions { margin-top: 1.25rem; }
 .phone #actions[inert] { opacity: .4; }
 .phone .actions:not(:has(.hero-choice)) { flex-direction: column; }
@@ -301,6 +318,19 @@ dialog::backdrop { background: #000a; }
 @media (max-width: 124rem) {
   .tower .floor { align-items: end; }
   .tower .floor:not(.now) .name { display: none; }
+}
+
+/* On a small laptop too, because a second line in the header takes height from the board. */
+@media (max-width: 88rem) {
+  .table header { column-gap: 1rem; }
+  .track { gap: .8rem; }
+  .floor { align-items: end; }
+  .floor .name { padding: 0 .7rem; font-size: .8125rem; }
+  .floor:not(.now) .name { display: none; }
+  .slabs { gap: .35rem; }
+  .slab { width: 1.8rem; height: 1.8rem; }
+  .table nav { gap: .35rem; }
+  .table nav button { padding-inline: .5rem; }
 }
 
 /* No room for the table: the drawing and its title, and the words on demand. */
@@ -315,7 +345,9 @@ dialog::backdrop { background: #000a; }
   .slab svg { right: -.35rem; width: .95rem; }
   .floor .name { padding: 0 .7rem; font-size: .8125rem; }
   .table main { grid-template-columns: minmax(0, 1fr); }
-  #chronicle { contain: none; max-height: 16rem; }
+  .table { display: block; height: auto; overflow: visible; }
+  .table main { container-type: normal; }
+  .side { overflow: visible; }
   #board { --h: min(42vw, 14rem); grid-template-columns: repeat(3, var(--art)); justify-content: center; }
   .sheet, .needs { display: none; }
   .room { font-size: max(.6875rem, calc(var(--h) * .05)); }

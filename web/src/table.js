@@ -4,13 +4,14 @@ import { createChronicle } from './chronicle.js'
 import { createRoller, mirrorHold, onDice, throwByShaking } from './dice.js'
 import { arrival } from './effects.js'
 import { loadEngine } from './engine.js'
+import { keepFitting } from './fit.js'
 import { setUpGuide } from './guide.js'
 import { createSession } from './session.js'
 import { createSound, setUpSound } from './sound.js'
 import { loadGame, loadPairing, saveGame, savePairing } from './save.js'
 import { log, onLog, readLog } from './log.js'
 import { startTelemetry } from './telemetry.js'
-import { actionPanel, board, cardsAtHand, chronicleList, el, rollingPanel } from './view.js'
+import { actionPanel, board, cardsAtHand, chronicleList, el, newsList, rollingPanel } from './view.js'
 import { isShared, encodeGame, linkTo, readGame } from './share.js'
 import { LESSON, coach } from './tutorial.js'
 import { describe, withoutFalls } from './words.js'
@@ -36,6 +37,7 @@ session = createSession({ replay, seed: fixedSeed ?? newSeed(), saved: fixedSeed
 const floors = [1, 2, 3, 4].map(reference)
 const towerFloors = withoutFalls(floors)
 const play = (command) => session.play(command, 'table')
+const fit = keepFitting(document.querySelector('.side'))
 const sound = createSound({ log })
 onDice((what, force) => sound.effect(`die.${what}`, { force }))
 const kinds = Object.fromEntries(floors[0].rooms.map(({ id, kind }) => [id, kind]))
@@ -89,14 +91,20 @@ function render() {
   $('save').textContent = state.phase === 'Setup' ? 'Abrir partida' : 'Guardar o compartir'
   $('save').hidden = step !== null
   $('restart').hidden = state.phase === 'Setup' || over || taught
+  fit()
 }
+// Set once the phones can connect. They have the whole chronicle, because they can scroll.
+let tellPhones = () => {}
 const chronicle = createChronicle({
   replay,
   onChange: () => {
     const { lines, latest } = chronicle
-    $('chronicle').hidden = lines.length === 0
+    $('news').hidden = latest.length === 0
+    $('latest').replaceChildren(...newsList(latest))
     $('chronicle').replaceChildren(...chronicleList(lines, latest, session.state))
     $('chronicle').scrollTop = 0
+    fit()
+    tellPhones()
   },
 })
 const roller = createRoller({
@@ -110,6 +118,7 @@ const roller = createRoller({
     $('actions').replaceChildren(...rollingPanel(before, dice))
   },
 })
+$('tell').addEventListener('click', () => $('story').showModal())
 const follow = () => roller.follow(session.moment)
 session.onChange(() => {
   if (fixedSeed === null && session.step === null) saveGame(session.gameLog)
@@ -211,11 +220,12 @@ function openPairing() {
     const url = new URL('phone.html', location.href)
     url.search = ''
     url.hash = inviteToHash(invite)
-    openTable({
+    ;({ tell: tellPhones } = openTable({
       invite,
       seats,
       session,
       mayPlay,
+      chronicle: () => ({ lines: chronicle.lines, fresh: chronicle.latest.length }),
       onHold: mirrorHold,
       log,
       onSeats: (known, present) => {
@@ -226,7 +236,7 @@ function openPairing() {
         $('seats').textContent = present.map((on, i) => `Penitente ${i + 1}: ${on ? 'presente' : 'ausente'}`).join(', ')
         if (changed) render()
       },
-    })
+    }))
     await QRCode.toCanvas($('qr'), url.href, { width: 260, margin: 2 })
     $('invite').href = url.href
   })()

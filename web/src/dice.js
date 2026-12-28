@@ -66,6 +66,8 @@ export function tray(state, { play, onHold } = {}) {
       flick = time
       sound('knock', energy)
     }
+    // The column of the table can be drawn smaller, and the dice still have to follow the pointer.
+    const zoom = node.currentCSSZoom ?? 1
     faces.forEach((face, i) => {
       // Each die follows the hand at its own pace, so they knock about.
       const pace = .34 / (1 + i * .35)
@@ -73,7 +75,7 @@ export function tray(state, { play, onHold } = {}) {
       at[i].y += (target.y - at[i].y) * pace
       const loose = calm.matches ? 0 : 4 + energy * 16
       const turn = calm.matches ? 0 : 3 + energy * 28
-      face.style.transform = `translate(${at[i].x + between(-loose, loose)}px, ${at[i].y + between(-loose, loose)}px) rotate(${between(-turn, turn)}deg)`
+      face.style.transform = `translate(${at[i].x / zoom + between(-loose, loose)}px, ${at[i].y / zoom + between(-loose, loose)}px) rotate(${between(-turn, turn)}deg)`
       if (flicks && !calm.matches) face.textContent = anyFace()
     })
     requestAnimationFrame(tick)
@@ -191,6 +193,7 @@ export function createRoller({ draw, stage }) {
     const table = el('div', { className: 'dice' }, ...nodes)
     stage(before, table)
     table.scrollIntoView({ block: 'nearest' })
+    const zoom = table.currentCSSZoom ?? 1
     since = performance.now()
     const rolling = thrown.filter((die) => die.stop !== null).length
     const end = (stop) => FIRST + NEXT * stop + (rolling > 1 && stop === rolling - 1 ? DECISIVE : 0)
@@ -199,8 +202,8 @@ export function createRoller({ draw, stage }) {
       const face = nodes[i].firstChild
       face.ariaLabel = die.label
       face.textContent = anyFace()
-      face.style.setProperty('--x', `${released.x}px`)
-      face.style.setProperty('--y', `${released.y}px`)
+      face.style.setProperty('--x', `${released.x / zoom}px`)
+      face.style.setProperty('--y', `${released.y / zoom}px`)
       face.style.setProperty('--time', `${end(die.stop)}ms`)
       const slow = () => 1 - Math.min(.8, (performance.now() - since) / end(die.stop))
       const spin = setInterval(() => {

@@ -16,7 +16,14 @@
 <button id="help" class="quiet" type="button">Ayuda</button>
 </header>
 <p id="status" role="status">Conectando…</p>
+<div class="tabs" role="tablist" aria-label="Pantalla">
+<button id="play-tab" type="button" role="tab" aria-controls="play" aria-selected="true">Partida</button>
+<button id="chronicle-tab" type="button" role="tab" aria-controls="chronicle" aria-selected="false" tabindex="-1">Crónica</button>
+</div>
+<div id="play" role="tabpanel" aria-labelledby="play-tab">
 <section id="hero" aria-label="Personaje"></section>
 <section id="actions" aria-label="Acciones"></section>
+</div>
+<div id="chronicle" class="chronicle" role="tabpanel" aria-labelledby="chronicle-tab" tabindex="0" hidden></div>
 </body>
 </html>

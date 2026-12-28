@@ -110,7 +110,7 @@ test('the chronicle climbs instead of going down', { timeout: 60000 }, async () 
 test('the long names of the floors keep the header on one line', { timeout: 60000 }, async () => {
   const page = await open('?seed=2')
   await page.evaluate(() => kyrie.play('start rogue normal tower'))
-  for (const [width, height] of [[1440, 900], [1600, 900], [1920, 1080], [2560, 1440]]) {
+  for (const [width, height] of [[1280, 720], [1366, 768], [1440, 900], [1600, 900], [1920, 1080], [2560, 1440]]) {
     await page.setViewportSize({ width, height })
     // The name of the present floor is the widest one, so every floor takes its turn.
     const gaps = await page.evaluate(() => {

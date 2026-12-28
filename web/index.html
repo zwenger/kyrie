@@ -28,9 +28,17 @@
 <section id="hero" aria-label="Personaje"></section>
 <section id="actions" aria-label="Acciones" aria-live="polite"></section>
 <section id="cards" aria-label="Salas a mano"></section>
-<section id="chronicle" role="log" aria-label="Crónica de la partida" aria-live="off" tabindex="0" hidden></section>
+<section id="news" aria-label="Último movimiento" hidden>
+<ul id="latest"></ul>
+<button id="tell" class="quiet" type="button">Crónica</button>
+</section>
 </div>
 </main>
+<dialog id="story" aria-labelledby="story-title">
+<h2 id="story-title">Crónica</h2>
+<section id="chronicle" class="chronicle" role="log" aria-label="Crónica de la partida" aria-live="off" tabindex="0"></section>
+<form method="dialog"><button class="quiet">Cerrar</button></form>
+</dialog>
 <dialog id="pairing" aria-label="Teléfonos">
 <canvas id="qr" role="img" aria-label="Código para unirse desde un teléfono"></canvas>
 <a id="invite" target="_blank" rel="noopener">Abrir un mando aquí</a>
