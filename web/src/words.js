@@ -14,6 +14,25 @@ const NAMES = {
   spirit: 'Spirit', ghost: 'Ghost', shade: 'Shade', wraith: 'Wraith',
   priestess: 'Priestess', rogue: 'Rogue', mage: 'Mage', crusader: 'Crusader', '': 'Unknown room',
 }
+// What each die result of a room is called on the original card, from 1 to 6: [drawing, name].
+const OUTCOMES = {
+  bat_cave: [['brambles', 'Brambles', 2], ['web', 'Web', 2], ['bat_cave', 'Bats', 2]],
+  spikes: [['poison_spikes', 'Poison spikes', 2], ['spikes', 'Stake trap', 2], ['pit', 'Pit', 2]],
+  pendulums: [['rats', 'Rats', 2], ['acid_mist', 'Acid mist', 2], ['pendulums', 'Pendulum axes', 2]],
+  maze: [['burrow', 'Burrow', 2], ['catacombs', 'Maze', 2], ['maze', 'Labyrinth', 2]],
+  armory: [['rusty_dagger', 'Rusty dagger', 3], ['long_sword', 'Long sword', 2], ['battle_axe', 'Battle axe', 1]],
+  corridor: [['corridor', 'Nothing happens', 2], ['is_that_edible', 'Is that edible?', 2], ['rickety_planks', 'Rickety planks', 1], ['ambush', 'Ambush!', 1]],
+  mushroom_cave: [['hallucinogenic', 'Hallucinogenic', 1], ['chanterelle', 'Chanterelle', 1], ['porcini', 'Porcini', 1], ['violet_webcap', 'Violet webcap', 1], ['milk_cap', 'Milk cap', 1], ['amanita', 'Amanita', 1]],
+  shelter: [['warriors_shelter', "Warrior's shelter", 2], ['mages_trap', "Mage's trap", 1], ['place_of_prayer', 'Place of prayer', 1], ['rogues_trap', "Rogue's trap", 1], ['adventurers_ghost', "Adventurer's ghost", 1]],
+  shrine: [['misfortune', 'Misfortune!', 1], ['evil_eye', 'Evil eye', 2], ['guardian_spirit', 'Guardian spirit', 1], ['black_heart', 'Black heart', 1], ['little_faith', 'Of little faith', 1]],
+  tomb: [['holy_potion', 'Holy potion', 1], ['tomb_food', 'Food', 1], ['gold_pieces', 'Gold pieces', 1], ['manuscript', 'Manuscript', 1], ['tomb_rats', 'Rats', 1], ['tomb_ghost', 'Ghost', 1]],
+}
+/** What a die result turns up in a room, if the card names it. */
+export function turnUp(room, die) {
+  let last = 0
+  const found = OUTCOMES[room]?.find(([, , faces]) => die <= (last += faces))
+  return found && die > 0 ? { art: found[0], name: found[1] } : null
+}
 export const nameOf = (id) => NAMES[id] ?? id
 
 const KINDS = {
@@ -79,6 +98,11 @@ function giftText({ hero, heroes, active }) {
   return `your ${itemText(hero.item)}${theirs ? ` for their ${itemText(theirs)}` : ''}`
 }
 
+function shiftText({ rooms, position }, die, outcome) {
+  const found = turnUp(rooms[position], die)
+  return `Shift to ${die}${found ? `, ${found.name}` : ''}: ${outcomeText(outcome)}`
+}
+
 /** What a command does, in words. */
 export function actionText(command, state) {
   const [verb, a, b] = command.split(' ')
@@ -90,8 +114,8 @@ export function actionText(command, state) {
     case 'offer': return 'Offer 1 gold: +1 to the die'
     case 'foresee': return 'Drink perception: pass the check'
     case 'accept': return `Accept: ${outcomeText(state.outcome)}`
-    case 'minus': return `Shift to ${state.die - 1}: ${outcomeText(state.outcome_minus)}`
-    case 'plus': return `Shift to ${state.die + 1}: ${outcomeText(state.outcome_plus)}`
+    case 'minus': return shiftText(state, state.die - 1, state.outcome_minus)
+    case 'plus': return shiftText(state, state.die + 1, state.outcome_plus)
     case 'choose': return iconsText(state.options[a])
     case 'refuse': return `Leave the ${POTION[state.offered_potion].toLowerCase()}`
     case 'discard': return `Discard the ${POTION[potionNamed(a)].toLowerCase()}`

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { loadEngine } from '../web/src/engine.js'
+import { turnUp } from '../web/src/words.js'
 
 const { reference } = await loadEngine(new Response(await readFile(new URL('../web/public/kyrie.wasm', import.meta.url))))
 const floors = [1, 2, 3, 4].map(reference)
@@ -70,4 +71,17 @@ test('the engine has the values of the physical cards', () => {
 
 test('a failed treasure or armory check gives nothing', () => {
   for (const id of ['treasure', 'trapped_treasure', 'armory']) assert.deepEqual(room(1, id).failed.map(row), Array(6).fill('x'))
+})
+
+test('every die result with a name on the card has its own drawing', async () => {
+  const { images } = JSON.parse(await readFile(new URL('../web/assets/manifest.json', import.meta.url)))
+  const faces = (id) => [1, 2, 3, 4, 5, 6].map((die) => turnUp(id, die))
+  const named = ['bat_cave', 'spikes', 'pendulums', 'maze', 'armory', 'corridor', 'mushroom_cave', 'shelter', 'shrine', 'tomb']
+  for (const id of named) for (const found of faces(id)) assert.ok(images[found.art], `${id}: ${found.art}`)
+  assert.equal(new Set(named.flatMap((id) => faces(id).map(({ art }) => art))).size, 41)
+  assert.deepEqual(faces('spikes').map(({ name }) => name), pairs('Poison spikes', 'Stake trap', 'Pit'))
+  assert.deepEqual(faces('shrine').map(({ name }) => name), ['Misfortune!', 'Evil eye', 'Evil eye', 'Guardian spirit', 'Black heart', 'Of little faith'])
+  // Treasures and monsters have no named results.
+  assert.equal(turnUp('treasure', 3), null)
+  assert.equal(turnUp('tomb', 0), null)
 })

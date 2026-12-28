@@ -75,6 +75,8 @@ button.room { border-color: var(--bone); cursor: pointer; }
 .foe { display: grid; grid-template-columns: 6rem 1fr; align-items: center; gap: 1rem; padding: .75rem; border: 1px solid var(--blood); border-radius: .5rem; background: #1b1013; }
 .foe .art { width: 100%; border-radius: .25rem; }
 .foe .sigil { font-size: 3rem; justify-self: center; color: var(--blood); }
+.turn-up { grid-template-columns: 6.5rem 1fr; border-color: var(--gold); }
+.turn-up h3 { font-size: 1.5rem; color: var(--gold); }
 .foe meter { width: 100%; height: 1rem; }
 .foe meter::-webkit-meter-bar { background: #3a2226; border: 0; }
 .foe meter::-webkit-meter-optimum-value { background: #c4413a; }

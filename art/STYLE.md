@@ -43,7 +43,7 @@ Every card is drawn in code, in `art/draw`. `npm run art` draws them all and add
 | `kings_guard` | swords left in its back |
 | `og_remains` | a gem beats inside open ribs |
 | `armory` | the shield is split by a blow |
-| `crow` | none: the user wants a plain crow |
+| `crow` | none: a plain crow |
 | `bat_cave` | the big bat sleeps with one eye open |
 | `spikes` | one boot, still standing |
 | `pendulums` | a torn red scarf on the blade |
@@ -82,3 +82,7 @@ The 32 cards in the original box, and the drawing each one uses. The back is `ro
 
 Each monster card and the ghost list four enemies, one per floor. The other 12 enemy drawings are not cards: they are portraits, shown only in the fight.
 
+
+## Die results
+
+Ten cards name what the dungeon die turns up, such as Brambles, Web or Bats. Each name has a drawing in `art/draw/outcomes.py`, in the colour of its card, shown while the result is on the table. `OUTCOMES` in `web/src/words.js` links the die to the drawing. There are 41 results; five use the drawing of their card: `bat_cave`, `spikes`, `pendulums`, `maze` and `corridor`. Treasures and rewards have no named results.

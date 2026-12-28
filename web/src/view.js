@@ -1,6 +1,6 @@
 // Draws an engine state. The table and the phones share everything here except the board.
 import { imageOf } from './assets.js'
-import { CLASSES, LEVELS, actionText, effectsText, iconsText, itemText, kindOf, nameOf, outcomeText, potionText, promptText, tradeText } from './words.js'
+import { CLASSES, LEVELS, actionText, effectsText, iconsText, itemText, kindOf, nameOf, outcomeText, potionText, promptText, tradeText, turnUp } from './words.js'
 
 export function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props)
@@ -66,6 +66,16 @@ function foePanel({ phase, combat, foe, foe_reward: reward }) {
       el('p', {}, `${enemy.hp} of ${enemy.max_hp} HP. Hits for ${enemy.damage}${enemy.effects.length ? `, ${effectsText(enemy.effects)}` : ''}.`),
       reward.length > 0 && el('p', { className: 'quiet-text' }, `Reward: ${iconsText(reward)}`),
       threat && el('p', { className: 'quiet-text' }, threat)))
+}
+
+/** What the die turned up here. A failed armory check finds no weapon. */
+function turnUpPanel({ phase, rooms, position, die, success, outcome }) {
+  if (phase !== 'Result') return null
+  const found = turnUp(rooms[position], die)
+  if (!found || (rooms[position] === 'armory' && !success)) return null
+  return el('div', { className: 'foe turn-up' },
+    art(found.art),
+    el('div', {}, el('h3', {}, found.name), el('p', { className: 'quiet-text' }, outcomeText(outcome))))
 }
 
 /** Every hero, for the big screen. The one who acts stands out. */
@@ -137,6 +147,7 @@ export function actionPanel(state, play, refresh, { after = [], phones = 0 } = {
   return [
     el('h2', { id: 'prompt' }, promptText(state)),
     foePanel(state),
+    turnUpPanel(state),
     dice(state),
     ...(state.phase === 'Setup' ? setupForm(state, play, refresh, phones) : [el('div', { className: 'actions' }, ...actionButtons(state, play, refresh), ...after)]),
   ].filter(Boolean)
@@ -153,6 +164,7 @@ export function waitingPanel(state, play) {
   return [
     el('h2', { id: 'prompt' }, `Waiting for ${acting}`),
     foePanel(state),
+    turnUpPanel(state),
     dice(state),
     el('div', { className: 'actions' }, ...aids),
   ].filter(Boolean)
@@ -161,14 +173,15 @@ export function waitingPanel(state, play) {
 /** Everything printed on a room card. */
 function cardText(card, reference, floor) {
   const rows = (table) => {
+    const names = table.map((_, i) => turnUp(card.id, i + 1)?.name)
     const lines = []
     table.forEach((choices, i) => {
       const text = outcomeText(choices)
       const last = lines.at(-1)
-      if (last?.text === text) last.dice.push(i + 1)
-      else lines.push({ dice: [i + 1], text })
+      if (last?.text === text && last.name === names[i]) last.dice.push(i + 1)
+      else lines.push({ dice: [i + 1], text, name: names[i] })
     })
-    return lines.map(({ dice: faces, text }) => el('li', {}, el('b', {}, faces.join(' ')), ` ${text}`))
+    return lines.map(({ dice: faces, text, name }) => el('li', {}, el('b', {}, faces.join(' ')), ` ${name ? `${name}: ` : ''}${text}`))
   }
   const foe = (f) => `${nameOf(f.id)}: ${f.hp} HP, hits for ${f.damage}${f.effects.length ? `, ${effectsText(f.effects)}` : ''}. Reward: ${iconsText(f.reward)}.`
   const parts = [el('h3', {}, nameOf(card.id)), el('p', { className: 'quiet-text' }, kindOf(card.kind))]
