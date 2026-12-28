@@ -18,7 +18,7 @@ pub struct Die { total: u64, last: u64, critical: bool, feat_used: bool }
 pub enum Phase { Ready, Rolled, Won, Lost }
 
 @derive(Copy, Eq, Show, std.Json)
-pub enum Price { Xp, Hp, Weapon }
+pub enum Price { Xp, Hp, Weapon, Resolve }
 
 /// Optional variant: how the hero reads the dice.
 @derive(Copy, Eq, Show, std.Json)
@@ -44,6 +44,9 @@ pub struct Combat {
     stance_moved: bool = false
     /// The last attack made the hero fall to the floor below.
     fell: bool = false
+    /// Talents: a miss counts as 3, and how many feats are left for 1 HP.
+    mastery: bool = false
+    resolves: u64 = 0
 }
 
 pub fn start(move enemy: Enemy) -> Combat { Combat { enemy } }
@@ -59,6 +62,7 @@ priv fn Combat.read(c: Combat, face: u64, before: u64, feat_used: bool) -> Die {
         .Balanced => (1, 6)
         .Defensive => (0, 7)
     }
+    if c.mastery && value <= miss_up_to { value = 3 }
     let total: u64 = if value <= miss_up_to { 0 } else { before + value }
     Die { total, last: value, critical: value >= critical_from, feat_used }
 }
@@ -97,16 +101,21 @@ pub fn Combat.can_feat(c: Combat, h: kyrie.hero.Hero, index: u64, price: Price) 
     match price {
         .Xp => h.xp >= 1
         .Hp => h.hp > 2
+        .Resolve => c.resolves > 0 && h.hp > 1
         .Weapon => match h.item { .Some(.Weapon(feats)) => feats > 0, _ => false }
     }
 }
 
-/// Replaces a whole die, once per die and attack, for 1 XP, 2 HP or a use of the weapon.
+/// Replaces a whole die, once per die and attack, for 1 XP, 2 HP, a use of the weapon or a talent.
 pub fn Combat.feat(mut c: Combat, mut h: kyrie.hero.Hero, index: u64, price: Price, face: u64) -> bool {
     if !c.can_feat(h, index, price) { return false }
     match price {
         .Xp => h.lose_xp(1)
         .Hp => h.lose_hp(2)
+        .Resolve => {
+            c.resolves -= 1
+            h.lose_hp(1)
+        }
         .Weapon => { if h.item is .Some(.Weapon(feats)) { h.item = .Some(.Weapon(feats - 1)) } }
     }
     c.dice[index] = c.read(face, 0, true)
@@ -169,8 +178,12 @@ pub fn Combat.strike(mut c: Combat, mut h: kyrie.hero.Hero) -> bool {
     c.phase = .Ready
     if frozen || c.dungeon == 1 { return true }
 
-    let pierces = c.dungeon == 6 || c.enemy.effects.contains(.IgnoreArmor)
-    let armor: u64 = if pierces { 0 } else { h.defense(if c.stance == .Defensive { 1 } else { 0 }) }
+    let armor = h.defense(if c.stance == .Defensive { 1 } else { 0 })
+    if c.enemy.effects.contains(.IgnoreArmor) {
+        armor = 0
+    } else if c.dungeon == 6 && !h.knows(.Sturdy2) {
+        armor = if h.knows(.Sturdy1) && armor > 2 { armor - 2 } else { 0 }
+    }
     // Without lost HP, no effect applies.
     if c.enemy.damage <= armor { return true }
     h.lose_hp(c.enemy.damage - armor)

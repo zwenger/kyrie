@@ -2,7 +2,7 @@
 
 The rules that Kyrie must follow, in our own words, so that nobody has to look for the rulebook again. The numbers of each card live in `engine/cards.blood`, checked against the user's cards in `e2e/cards.test.mjs`. Spanish names are the ones printed in the user's edition.
 
-**State:** the base game, two heroes, combat stances and the Tower are in the engine. The campaign (T23) is not.
+**State:** the base game, two heroes, combat stances, the Tower and the campaign are in the engine.
 
 ## Sources
 
@@ -161,13 +161,15 @@ They do not count as items. At most 2.
 | Carne del Peregrino (Pilgrim's Flesh) | Ignore the first point of damage of the traps |
 | Ojo de Constantino (Eye of Constantine) | Once per room with a skill check, roll the dungeon die again |
 
-### Open questions
+### Decisions where the rules are silent
 
-- **Chapter 2.2, the die:** the Spanish rulebook adds the poison die and the English one the curse die. The Spanish one is the user's edition.
-- **Starting on floor 2:** the rules do not say which boss is met first, nor whether the hero starts with anything more. The first area would be the 4th.
-- **A chapter that ends on floor 2 or 3** ends with that boss. The rules imply it but do not say it.
-- **Resting and looking for food:** the sheet does not say which rooms count for Buena Salud and Caza.
-- **The story:** the original text is protected. Kyrie needs its own, with the same turns, and with the final boss as Malaquías.
+- **Chapter 2.2, the die:** the Spanish rulebook adds the poison die and the English one the curse die. Kyrie follows the Spanish one, the user's edition.
+- **Starting on floor 2:** the game starts in area 4 with nothing more. The first boss of the pile is gone, as if floor 1 were behind.
+- **A chapter that ends on floor 2 or 3** ends with that boss, after its reward. Nobody falls from that floor.
+- **Resting and looking for food** are the options "Descansar" and "Buscar comida" of the bonfire.
+- **Perspicacia** moves the die by 1 or by 2. **Moral** and the Eye work once per room, and the Flesh on every trap.
+- **Points of a death:** the floors below the present one, also in a chapter that starts on floor 2.
+- **The story:** the original text is protected. Kyrie has its own, with the same turns, and with the final boss as Malaquías.
 
 ## Out of scope
 

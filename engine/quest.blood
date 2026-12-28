@@ -4,6 +4,8 @@ namespace kyrie.quest
 @derive(Copy, Eq, Show, std.Json)
 pub enum Phase {
     Setup
+    /// The page of a chapter of the campaign: read, spend points and begin.
+    Tale
     /// Before dealing an area, with the crow at hand.
     Prepare
     Scry
@@ -84,6 +86,18 @@ pub struct Quest {
     last_verb: str = ""
     /// The slot the party falls from.
     fell_from: u64 = 0
+    /// The chapter of the campaign, or "" outside it, and the progress points to spend.
+    chapter: str = ""
+    points: u64 = 0
+    /// The boss of the last floor of the chapter killed the hero.
+    slain: bool = false
+    /// Talents and relics already used in this area or room.
+    scouted: bool = false
+    swapped: bool = false
+    retried: bool = false
+    gazed: bool = false
+    /// The tunnel is the talent, which only swaps neighbours.
+    neighbours: bool = false
 }
 
 pub fn create(seed: u64) -> Quest {
@@ -120,7 +134,9 @@ priv fn potion_named(word: str) -> kyrie.hero.Potion {
 
 priv fn number(word: str) -> u64 { std.text.parse_u64(word) ?? 0 }
 
-pub fn Quest.over(q: Quest) -> bool { q.phase == .Won || q.phase == .Lost }
+pub fn Quest.over(q: Quest) -> bool {
+    q.phase == .Won || q.phase == .Lost || (q.phase == .Tale && kyrie.campaign.is_ending(q.chapter))
+}
 
 // Seats.
 
@@ -179,9 +195,13 @@ pub fn Quest.actions(q: Quest) -> Vec<str> {
                     out.push("start $class $level stances tower")
                 }
                 // The first of two heroes. The second one comes with "start".
-                if q.players == 1 { out.push("pair $class") }
+                if q.players == 1 {
+                    out.push("pair $class")
+                    out.push("campaign $class")
+                }
             }
         }
+        .Tale => q.tale_actions(mut out)
         .Prepare => {
             out.push("continue")
             out.push("skill foresight")
@@ -197,8 +217,11 @@ pub fn Quest.actions(q: Quest) -> Vec<str> {
         }
         .Result => {
             out.push("accept")
-            if q.shiftable && q.die > 1 { out.push("minus") }
-            if q.shiftable && q.die < 6 { out.push("plus") }
+            if q.can_shift(1, false) { out.push("minus") }
+            if q.can_shift(1, true) { out.push("plus") }
+            if q.can_shift(2, false) { out.push("minus 2") }
+            if q.can_shift(2, true) { out.push("plus 2") }
+            q.second_chances(mut out)
         }
         .Choose => {
             for i in 0..q.options.len() { if q.can_pay(q.options[i]) { out.push("choose $i") } }
@@ -212,9 +235,11 @@ pub fn Quest.actions(q: Quest) -> Vec<str> {
             for a in 0..kyrie.dungeon.EXIT {
                 for b in a + 1..kyrie.dungeon.EXIT {
                     let taken = q.positions()
-                    if !taken.contains(a) && !taken.contains(b) { out.push("tunnel $a $b") }
+                    let near = b == a + 3 || (b == a + 1 && b % 3 != 0)
+                    if !taken.contains(a) && !taken.contains(b) && (near || !q.neighbours) { out.push("tunnel $a $b") }
                 }
             }
+            if q.neighbours { out.push("done") }
         }
         .Explore => q.explore_actions(mut out)
         .Reveal => {
@@ -226,9 +251,9 @@ pub fn Quest.actions(q: Quest) -> Vec<str> {
             out.push("done")
             q.gift_actions(mut out)
         }
-        .Won | .Lost => {}
+        .Won | .Lost => { if q.chapter != "" { out.push("page") } }
     }
-    if q.phase != .Setup && !q.over() {
+    if q.phase != .Setup && q.phase != .Tale && !q.over() {
         let h = q.hero
         if h.has_potion(.Healing) && h.hp < kyrie.hero.MAX_HP { out.push("drink healing") }
         if h.has_potion(.Holy) && (h.cursed || h.poisoned || h.blind) { out.push("drink holy") }
@@ -294,6 +319,9 @@ priv fn Quest.hunter(q: Quest) -> bool {
     q.dungeon.room() is .Some(id) && kyrie.cards.ROOM_IDS[id] == "hunter"
 }
 
+/// The price of armor and potions.
+priv fn Quest.dear(q: Quest) -> u64 { if q.hero.knows(.Charisma) { 3 } else { 5 } }
+
 /// Useless purchases are left out.
 priv fn Quest.shop_actions(q: Quest, mut out: Vec<str>) {
     out.push("leave")
@@ -303,11 +331,11 @@ priv fn Quest.shop_actions(q: Quest, mut out: Vec<str>) {
         if h.gold >= q.dungeon.floor() && h.food < kyrie.hero.MAX_FOOD { out.push("buy food") }
     } else {
         if h.gold >= 1 && h.hp < kyrie.hero.MAX_HP { out.push("buy hp") }
-        if h.gold >= 5 && h.armor < kyrie.hero.MAX_ARMOR { out.push("buy armor") }
+        if h.gold >= q.dear() && h.armor < kyrie.hero.MAX_ARMOR { out.push("buy armor") }
     }
     if h.gold >= 2 && (h.cursed || h.poisoned || h.blind) { out.push("buy blessing") }
     if h.gold >= 3 && h.hp < kyrie.hero.MAX_HP { out.push("buy meal") }
-    if h.gold >= 5 && h.potions.len() < kyrie.hero.MAX_POTIONS {
+    if h.gold >= q.dear() && h.potions.len() < kyrie.hero.MAX_POTIONS {
         for p in kyrie.hero.ALL_POTIONS { if !h.has_potion(p) { out.push("buy ${potion_word(p)}") } }
     }
     if h.armor > 0 { out.push("sell armor") }
@@ -339,6 +367,8 @@ priv fn Quest.explore_actions(q: Quest, mut out: Vec<str>) {
             .Crusader => { if q.room_ahead() { out.push("skill shield") } }
         }
     }
+    if h.knows(.Agile1) && !q.scouted && !q.hidden().is_empty() { out.push("talent agile") }
+    if h.knows(.Intuition) && !q.swapped { out.push("talent intuition") }
     q.gift_actions(mut out)
     if h.item == .Some(.Crow) {
         for slot in 0..kyrie.dungeon.EXIT {
@@ -377,6 +407,7 @@ priv fn Quest.fight_actions(q: Quest, mut out: Vec<str>) {
         if c.can_feat(h, i, .Weapon) { out.push("feat $i weapon") }
         if c.can_feat(h, i, .Xp) { out.push("feat $i xp") }
         if c.can_feat(h, i, .Hp) { out.push("feat $i hp") }
+        if c.can_feat(h, i, .Resolve) { out.push("feat $i resolve") }
     }
     if !c.potion_used {
         if h.has_potion(.Fire) { out.push("throw fire") }
@@ -388,8 +419,12 @@ priv fn Quest.fight_actions(q: Quest, mut out: Vec<str>) {
 // Playing a command.
 
 pub fn Quest.play(mut q: Quest, command: str) -> bool {
-    if !q.actions().contains(command) { return false }
     let words = command.split(" ")
+    // The only command that is not listed: it goes on with a campaign, whatever its progress.
+    if q.phase == .Setup && q.players == 1 && words[0] == "campaign" && words.len() == 6 {
+        return q.resume(words[1], words[2], number(words[3]), number(words[4]), number(words[5]), command)
+    }
+    if !q.actions().contains(command) { return false }
     let a = if words.len() > 1 { words[1].clone() } else { "" }
     let b = if words.len() > 2 { words[2].clone() } else { "" }
     match words[0] {
@@ -399,6 +434,16 @@ pub fn Quest.play(mut q: Quest, command: str) -> bool {
             q.switch()
         }
         "start" => q.start(a, b, words.contains("stances"), words.contains("tower"))
+        "campaign" => {
+            q.hero = kyrie.hero.create(class_named(a))
+            q.chapter = "1"
+            q.phase = .Tale
+        }
+        "learn" => q.learn(a)
+        "begin" => q.begin()
+        "wear" => { q.chapter = "6.1" }
+        "return" => { q.chapter = "6.2" }
+        "page" => q.turn_page()
         "give" => q.give(a)
         "aid" => {
             let p = potion_named(a)
@@ -417,11 +462,11 @@ pub fn Quest.play(mut q: Quest, command: str) -> bool {
             }
         }
         "minus" => {
-            q.die -= 1
+            q.die -= if a == "2" { 2 } else { 1 }
             q.accept()
         }
         "plus" => {
-            q.die += 1
+            q.die += if a == "2" { 2 } else { 1 }
             q.accept()
         }
         "accept" => q.accept()
@@ -441,7 +486,14 @@ pub fn Quest.play(mut q: Quest, command: str) -> bool {
         "sell" => q.sell(a)
         "tunnel" => {
             q.dungeon.swap(number(a), number(b))
-            q.run()
+            if q.neighbours {
+                q.neighbours = false
+                q.swapped = true
+                q.phase = .Explore
+                q.look_around()
+            } else {
+                q.run()
+            }
         }
         "move" => q.advance(if a == "right" { .Right } else { .Down })
         "reveal" => {
@@ -450,7 +502,8 @@ pub fn Quest.play(mut q: Quest, command: str) -> bool {
             if q.reveals == 0 || q.hidden().is_empty() { q.phase = .Explore }
         }
         "done" => {
-            if q.phase == .Reveal {
+            if q.phase == .Reveal || q.phase == .Tunnel {
+                q.neighbours = false
                 q.phase = .Explore
             } else if q.active == q.leader {
                 q.switch()
@@ -459,6 +512,21 @@ pub fn Quest.play(mut q: Quest, command: str) -> bool {
             }
         }
         "skill" => q.use_skill(a, b)
+        "talent" => {
+            if a == "agile" {
+                q.scouted = true
+                q.reveals = if q.hero.knows(.Agile2) { 2 } else { 1 }
+                q.phase = .Reveal
+            } else {
+                q.neighbours = true
+                q.phase = .Tunnel
+            }
+        }
+        "gaze" => {
+            q.gazed = true
+            q.die = kyrie.rng.d6(mut q.rng)
+            q.shown_die(q.die)
+        }
         "stance" => {
             q.combat.stance_moved = true
             q.combat.stance = if a == "aggressive" { .Aggressive } else if a == "defensive" { .Defensive } else { .Balanced }
@@ -467,7 +535,7 @@ pub fn Quest.play(mut q: Quest, command: str) -> bool {
             let _ = q.hero.drink(potion_named(a))
             q.look_around()
         }
-        _ => q.fight_on(words[0], a, b)
+        _ => if q.phase == .Result { q.retry(number(a), b) } else { q.fight_on(words[0], a, b) }
     }
     true
 }
@@ -515,6 +583,8 @@ priv fn Quest.enter(mut q: Quest) {
     let floor = q.dungeon.floor()
     let kind = kyrie.cards.kind(room)
     q.throw = .None
+    q.retried = false
+    q.gazed = false
     // The card here is in a hero's hands: the room is empty.
     if q.carried().contains(room) {
         q.evading = false
@@ -544,7 +614,7 @@ priv fn Quest.enter(mut q: Quest) {
         .Merchant => { q.phase = .Shop }
         .Choice => {
             if room != kyrie.cards.CROW { q.hero.skill_ready = true }
-            q.ask(kyrie.cards.options(room))
+            q.ask(q.choices(room))
         }
     }
 }
@@ -601,7 +671,7 @@ priv fn Quest.pool(mut q: Quest) -> kyrie.combat.Throw {
 
 priv fn Quest.check(mut q: Quest) {
     let t = q.pool()
-    let c = kyrie.check.resolve(mut q.hero, t)
+    let c = kyrie.check.resolve(mut q.hero, t, q.passing_face())
     if q.hero.is_dead() { q.phase = .Lost } else { q.show(c) }
 }
 
@@ -623,8 +693,7 @@ priv fn Quest.pray(mut q: Quest, offering: bool) {
 }
 
 priv fn Quest.accept(mut q: Quest) {
-    let .Some(room) = q.dungeon.room() else { return }
-    q.ask(kyrie.cards.outcome(room, q.success, q.die, q.dungeon.floor()))
+    q.ask(q.outcome(q.die))
 }
 
 /// One option resolves at once. Several wait for the player.
@@ -762,6 +831,11 @@ priv fn Quest.advance(mut q: Quest, step: kyrie.dungeon.Step) {
 }
 
 priv fn Quest.delve(mut q: Quest) {
+    // A chapter can end with the boss of an earlier floor.
+    if q.dungeon.last_floor < 4 && q.dungeon.floor() == q.dungeon.last_floor && q.dungeon.has_boss() {
+        q.phase = .Won
+        return
+    }
     q.throw = .None
     let _ = q.dungeon.delve(mut q.hero, mut q.rng)
     if q.players == 2 {
@@ -784,6 +858,8 @@ priv fn Quest.delve(mut q: Quest) {
 priv fn Quest.open_area(mut q: Quest) {
     q.met_danger = false
     q.other.met_danger = false
+    q.scouted = false
+    q.swapped = false
     q.dungeon.deal()
     q.enter_rooms()
 }
@@ -808,6 +884,8 @@ priv fn Quest.slip(mut q: Quest) {
 priv fn Quest.fall(mut q: Quest) {
     q.falling = false
     q.dungeon.position = q.fell_from
+    q.scouted = false
+    q.swapped = false
     let _ = q.dungeon.fall(mut q.rng, q.carried())
     q.met_danger = q.dungeon.room() is .Some(room)
         && (kyrie.cards.kind(room) == .Trap || kyrie.cards.kind(room) == .Monster)
@@ -833,7 +911,7 @@ priv fn Quest.buy(mut q: Quest, what: str) {
         "hp" => 1
         "blessing" => 2
         "meal" => 3
-        _ => 5
+        _ => q.dear()
     }
     q.hero.lose_gold(price)
     match what {
@@ -927,7 +1005,11 @@ priv fn Quest.engage(mut q: Quest, move foe: kyrie.cards.Foe, fight: Fight) {
         enemy.max_hp *= 2
         q.seat(q.leader)
     }
+    // Bosses are enemies too. Nothing is left to learn after the final one.
+    if q.hero.owns(.ErnazarBone) && foe.id != kyrie.cards.BOSS_IDS[kyrie.cards.FINAL_BOSS] { foe.reward.push(.Xp(1)) }
     q.combat = kyrie.combat.start(enemy)
+    q.combat.mastery = q.hero.knows(.SwordMastery)
+    q.combat.resolves = if q.hero.knows(.Resolve2) { 2 } else if q.hero.knows(.Resolve1) { 1 } else { 0 }
     q.other.stance = .Balanced
     q.foe = foe
     q.fight = fight
@@ -941,7 +1023,7 @@ priv fn Quest.fight_on(mut q: Quest, verb: str, a: str, b: str) {
         let _ = q.combat.attack(mut q.hero, t)
     } else if verb == "reroll" || verb == "feat" {
         let face = kyrie.rng.d6(mut q.rng)
-        let price: kyrie.combat.Price = if b == "xp" { .Xp } else if b == "hp" { .Hp } else { .Weapon }
+        let price: kyrie.combat.Price = if b == "xp" { .Xp } else if b == "hp" { .Hp } else if b == "resolve" { .Resolve } else { .Weapon }
         let _ = if verb == "reroll" {
             q.combat.reroll_critical(number(a), face)
         } else {
@@ -961,6 +1043,7 @@ priv fn Quest.after_blow(mut q: Quest) {
     let ended = q.combat.phase
     let fell = q.combat.fell
     if ended == .Lost {
+        q.slain = q.fight == .Boss && q.dungeon.floor() == q.dungeon.last_floor
         q.phase = .Lost
     } else if ended == .Won {
         q.win()
@@ -994,4 +1077,224 @@ priv fn Quest.win(mut q: Quest) {
     } else {
         q.resolve(reward)
     }
+}
+
+// Talents and relics.
+
+/// What a die result gives here and now: without the falls that lead nowhere, and with the relics of the hero.
+pub fn Quest.outcome(q: Quest, die: u64) -> Vec<Vec<kyrie.cards.Op>> {
+    let .Some(room) = q.dungeon.room() else { return [] }
+    let falls = q.dungeon.below() is .Some(_)
+    let guarded = kyrie.cards.kind(room) == .Trap && q.hero.owns(.PilgrimFlesh)
+    let out: Vec<Vec<kyrie.cards.Op>> = []
+    for option in kyrie.cards.outcome(room, q.success, die, q.dungeon.floor()) {
+        let kept: Vec<kyrie.cards.Op> = []
+        for op in option {
+            if op == .Fall && !falls { continue }
+            if guarded {
+                if op is .LoseHp(n) {
+                    if n > 1 { kept.push(.LoseHp(n - 1)) }
+                    continue
+                }
+            }
+            kept.push(op)
+        }
+        out.push(kept)
+    }
+    out
+}
+
+/// The options of a card. At the bonfire some talents make them better.
+priv fn Quest.choices(q: Quest, room: u64) -> Vec<Vec<kyrie.cards.Op>> {
+    let printed = kyrie.cards.options(room)
+    if kyrie.cards.ROOM_IDS[room] != "bonfire" { return printed }
+    if q.hero.knows(.Hunting) { printed[1] = [.Food(2)] }
+    if q.hero.knows(.GoodHealth) { printed[2] = [.Hp(4)] }
+    printed
+}
+
+pub fn Quest.can_shift(q: Quest, n: u64, up: bool) -> bool {
+    if q.phase != .Result || !q.shiftable || (n == 2 && !q.hero.knows(.Insight)) { return false }
+    if up { q.die + n <= 6 } else { q.die > n }
+}
+
+/// The lowest face that passes the check of this room, before the curse.
+priv fn Quest.passing_face(q: Quest) -> u64 {
+    let treasure = q.dungeon.room() is .Some(room) && kyrie.cards.kind(room) == .Treasure
+    if treasure && q.hero.knows(.PerfectSight) { 4 } else { 5 }
+}
+
+/// Rolling again after a skill check: a white die with Morale, the dungeon die with the Eye.
+priv fn Quest.second_chances(q: Quest, mut out: Vec<str>) {
+    let .Some(room) = q.dungeon.room() else { return }
+    let kind = kyrie.cards.kind(room)
+    if kind == .Shrine { return }
+    if q.hero.knows(.Morale) && !q.retried && !q.success {
+        let count: u64 = if q.throw is .Some(t) { t.dice.len() } else { 0 }
+        for i in 0..count {
+            if q.hero.item is .Some(.Weapon(feats)) { if feats > 0 { out.push("feat $i weapon") } }
+            if q.hero.xp >= 1 { out.push("feat $i xp") }
+            if q.hero.hp > 2 { out.push("feat $i hp") }
+        }
+    }
+    // Only a trap does something with a failure.
+    if q.hero.owns(.ConstantineEye) && !q.gazed && (q.success || kind == .Trap) { out.push("gaze") }
+}
+
+priv fn Quest.shown_die(mut q: Quest, die: u64) {
+    if q.throw is .Some(t) { q.throw = .Some(kyrie.combat.Throw { dice: t.dice.clone(), dungeon: die, curse: t.curse, poison: t.poison }) }
+}
+
+priv fn Quest.retry(mut q: Quest, index: u64, price: str) {
+    let .Some(t) = q.throw.clone() else { return }
+    q.retried = true
+    match price {
+        "xp" => q.hero.lose_xp(1)
+        "hp" => q.hero.lose_hp(2)
+        _ => { if q.hero.item is .Some(.Weapon(feats)) { q.hero.item = .Some(.Weapon(feats - 1)) } }
+    }
+    if q.hero.item == .Some(.Weapon(0)) { q.drop_item() }
+    let face = kyrie.rng.d6(mut q.rng)
+    let dice = t.dice.clone()
+    dice[index] = face
+    q.throw = .Some(kyrie.combat.Throw { dice, dungeon: t.dungeon, curse: t.curse, poison: t.poison })
+    if face >= kyrie.check.needed(q.hero, t, q.passing_face()) { q.show(kyrie.check.Check { success: true, dungeon: q.die }) }
+}
+
+// The campaign.
+
+priv fn Quest.class_word(q: Quest) -> str {
+    for (name, class) in CLASSES { if class == q.hero.class { return name.clone() } }
+    ""
+}
+
+pub fn Quest.progress(q: Quest) -> str {
+    let talents = kyrie.campaign.talents_code(q.hero.talents)
+    let relics = kyrie.campaign.relics_code(q.hero.relics)
+    "${q.class_word()} ${q.chapter} ${q.points} $talents $relics"
+}
+
+/// Goes on from a progress. False when no campaign could have it.
+priv fn Quest.resume(mut q: Quest, class: str, chapter: str, points: u64, talents: u64, relics: u64, command: str) -> bool {
+    if !kyrie.campaign.reachable(chapter, class) || points > kyrie.campaign.MAX_POINTS { return false }
+    let hero = kyrie.hero.create(class_named(class))
+    if kyrie.campaign.talents_from(talents) is .Some(known) { hero.talents = known.clone() } else { return false }
+    if kyrie.campaign.relics_from(relics) is .Some(owned) { hero.relics = owned.clone() } else { return false }
+    // Each progress has one spelling. This also refuses unknown heroes and words that are not numbers.
+    let next = create(kyrie.rng.next(mut q.rng))
+    next.hero = hero
+    next.chapter = chapter.clone()
+    next.points = points
+    next.phase = .Tale
+    if "campaign ${next.progress()}" != command { return false }
+    q = next
+    true
+}
+
+priv fn Quest.tale_actions(q: Quest, mut out: Vec<str>) {
+    if kyrie.campaign.is_ending(q.chapter) { return }
+    if q.chapter == "5" {
+        out.push("wear")
+        out.push("return")
+        return
+    }
+    out.push("begin")
+    if q.chapter == "1" { return }
+    for i in 0..kyrie.campaign.TALENTS.len() {
+        let (id, _) = kyrie.campaign.TALENTS[i]
+        if kyrie.campaign.cost(i) <= q.points && kyrie.campaign.fits(q.hero.talents, i) { out.push("learn $id") }
+    }
+}
+
+priv fn Quest.learn(mut q: Quest, id: str) {
+    for i in 0..kyrie.campaign.TALENTS.len() {
+        let (name, talent) = kyrie.campaign.TALENTS[i]
+        if name == id {
+            q.points -= kyrie.campaign.cost(i)
+            q.hero.talents.push(talent)
+        }
+    }
+}
+
+priv fn Quest.obtain(mut q: Quest, relic: kyrie.campaign.Relic) {
+    if !q.hero.owns(relic) { q.hero.relics.push(relic) }
+}
+
+/// Leaves the page of the chapter and sets up its game.
+priv fn Quest.begin(mut q: Quest) {
+    if q.chapter == "1" {
+        q.chapter = kyrie.campaign.next("1", q.class_word(), true, false)
+        return
+    }
+    let chapter = q.chapter.clone()
+    handicap(mut q.hero, "roguelike")
+    match chapter {
+        "2.1" => {
+            q.hero.cursed = true
+            q.hero.poisoned = true
+        }
+        "2.2" => { q.hero.poisoned = true }
+        "3.1" => q.obtain(.PilgrimFlesh)
+        "3.3" => q.obtain(.ErnazarBone)
+        "4.1" | "4.2" => {
+            if chapter == "4.1" { q.hero.hp = if q.hero.owns(.PilgrimFlesh) { 12 } else { 10 } }
+            if q.hero.owns(.ErnazarBone) { q.hero.gain_xp(1) }
+            q.obtain(.ConstantineEye)
+        }
+        _ => {}
+    }
+    q.dungeon.tower = chapter == "2.2" || chapter.starts_with("3")
+    q.dungeon.last_floor = kyrie.campaign.last_floor(chapter)
+    // The Cursed Dragon has its own place in chapter 2.2, and none in the ones that follow.
+    let dragon: u64 = 2
+    if q.dungeon.tower {
+        let others: Vec<u64> = [0, 1, 3]
+        kyrie.rng.shuffle(mut q.rng, mut others)
+        q.dungeon.bosses = match chapter {
+            "2.2" => [others[0], dragon, others[1], kyrie.cards.FINAL_BOSS]
+            "3.1" => [others[0], others[1], others[2], kyrie.cards.FINAL_BOSS]
+            // The first floor, and its boss, are already behind.
+            _ => [others[1], others[2], kyrie.cards.FINAL_BOSS]
+        }
+    }
+    if chapter == "3.2" || chapter == "3.3" { q.dungeon.area = 4 }
+    q.enter_rooms()
+}
+
+priv fn Quest.floors_done(q: Quest) -> u64 {
+    match q.phase {
+        .Won => q.dungeon.last_floor
+        .Lost => q.dungeon.floor() - 1
+        _ => 0
+    }
+}
+
+priv fn Quest.levels_gained(q: Quest) -> u64 { if q.phase == .Won || q.phase == .Lost { q.hero.level() - 1 } else { 0 } }
+
+priv fn Quest.next_chapter(q: Quest) -> str {
+    if q.phase == .Won || q.phase == .Lost { kyrie.campaign.next(q.chapter, q.class_word(), q.phase == .Won, q.slain) } else { q.chapter.clone() }
+}
+
+/// After a chapter: its points, and a new hero with the same talents and relics.
+priv fn Quest.turn_page(mut q: Quest) {
+    let fresh = create(kyrie.rng.next(mut q.rng))
+    fresh.hero = kyrie.hero.create(q.hero.class)
+    fresh.hero.talents = q.hero.talents.clone()
+    fresh.hero.relics = q.hero.relics.clone()
+    fresh.points = std.num.min(q.points + q.floors_done() + q.levels_gained(), kyrie.campaign.MAX_POINTS)
+    fresh.chapter = q.next_chapter()
+    fresh.phase = .Tale
+    q = fresh
+}
+
+pub fn Quest.page(q: Quest) -> Option<kyrie.campaign.Page> {
+    if q.chapter == "" { return .None }
+    .Some(kyrie.campaign.Page {
+        chapter: q.chapter.clone()
+        points: q.points
+        floors: q.floors_done()
+        levels: q.levels_gained()
+        next: q.next_chapter()
+        progress: q.progress()
+    })
 }

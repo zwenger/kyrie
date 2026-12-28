@@ -17,6 +17,8 @@ pub struct Dungeon {
     position: u64 = 0
     /// The other side of the board: no falls, and the areas are grouped in another way.
     tower: bool = false
+    /// Some chapters of the campaign end before the last floor.
+    last_floor: u64 = 4
 }
 
 @derive(Copy, Eq, Show, std.Json)
@@ -50,8 +52,8 @@ pub fn area_below(area: u64) -> Option<u64> {
 
 pub fn Dungeon.floor(d: Dungeon) -> u64 { if d.tower { tower_floor_of(d.area) } else { floor_of(d.area) } }
 
-/// Where a fall leads from here. The Tower has no falls.
-pub fn Dungeon.below(d: Dungeon) -> Option<u64> { if d.tower { .None } else { area_below(d.area) } }
+/// Where a fall leads from here. The Tower has no falls, and nobody falls from the last floor.
+pub fn Dungeon.below(d: Dungeon) -> Option<u64> { if d.tower || d.floor() >= d.last_floor { .None } else { area_below(d.area) } }
 
 pub fn Dungeon.has_boss(d: Dungeon) -> bool {
     // The second boss of the Tower waits in area 5, as printed, and not at the end of its floor.

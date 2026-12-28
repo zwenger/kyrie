@@ -1,0 +1,142 @@
+namespace kyrie.campaign
+
+/// Permanent advantages, tree by tree: Exploration, Survival and Combat. Each tree has its root,
+/// then levels 2 and 3 of one branch, then those of the other.
+@derive(Copy, Eq, Show, std.Json)
+pub enum Talent {
+    Agile1, Agile2, Intuition, PerfectSight, Charisma
+    Endurance, Hunting, GoodHealth, Insight, Morale
+    Resolve1, Resolve2, SwordMastery, Sturdy1, Sturdy2
+}
+
+@derive(Copy, Eq, Show, std.Json)
+pub enum Relic { ErnazarBone, PilgrimFlesh, ConstantineEye }
+
+/// Ids are also the asset names. Their order never changes, because saved campaigns depend on it.
+pub const TALENTS: [(str, Talent); 15] = [
+    ("agile_1", .Agile1), ("agile_2", .Agile2), ("intuition", .Intuition), ("perfect_sight", .PerfectSight), ("charisma", .Charisma)
+    ("endurance", .Endurance), ("hunting", .Hunting), ("good_health", .GoodHealth), ("insight", .Insight), ("morale", .Morale)
+    ("resolve_1", .Resolve1), ("resolve_2", .Resolve2), ("sword_mastery", .SwordMastery), ("sturdy_1", .Sturdy1), ("sturdy_2", .Sturdy2)
+]
+pub const RELICS: [Relic; 3] = [.ErnazarBone, .PilgrimFlesh, .ConstantineEye]
+priv const TREE: u64 = 5
+pub const MAX_POINTS: u64 = 999
+
+pub fn cost(index: u64) -> u64 {
+    match index % TREE { 0 => 1, 1 | 3 => 2, _ => 4 }
+}
+
+priv fn has(known: Vec<Talent>, index: u64) -> bool {
+    let (_, talent) = TALENTS[index]
+    known.contains(talent)
+}
+
+/// The tree allows it, whatever it costs: in order, one branch in each tree and two trees at most.
+pub fn fits(known: Vec<Talent>, index: u64) -> bool {
+    if has(known, index) { return false }
+    let root = index - index % TREE
+    match index % TREE {
+        0 => {
+            let trees: u64 = 0
+            for i in 0..3 { if has(known, i * TREE) { trees += 1 } }
+            trees < 2
+        }
+        1 => has(known, root) && !has(known, root + 3)
+        3 => has(known, root) && !has(known, root + 1)
+        _ => has(known, index - 1)
+    }
+}
+
+/// Talents and relics as a sum of powers of two.
+pub fn talents_code(known: Vec<Talent>) -> u64 {
+    let (code, bit): (u64, u64) = (0, 1)
+    for (_, talent) in TALENTS {
+        if known.contains(talent) { code += bit }
+        bit *= 2
+    }
+    code
+}
+
+/// None when the tree does not allow them.
+pub fn talents_from(code: u64) -> Option<Vec<Talent>> {
+    let known: Vec<Talent> = []
+    let left = code
+    for i in 0..TALENTS.len() {
+        if left % 2 == 1 {
+            if !fits(known, i) { return .None }
+            let (_, talent) = TALENTS[i]
+            known.push(talent)
+        }
+        left /= 2
+    }
+    if left > 0 { .None } else { .Some(known) }
+}
+
+pub fn relics_code(owned: Vec<Relic>) -> u64 {
+    let (code, bit): (u64, u64) = (0, 1)
+    for relic in RELICS {
+        if owned.contains(relic) { code += bit }
+        bit *= 2
+    }
+    code
+}
+
+pub fn relics_from(code: u64) -> Option<Vec<Relic>> {
+    let owned: Vec<Relic> = []
+    let left = code
+    for relic in RELICS {
+        if left % 2 == 1 { owned.push(relic) }
+        left /= 2
+    }
+    if left > 0 { .None } else { .Some(owned) }
+}
+
+// The chapters.
+
+priv fn northern(class: str) -> bool { class == "rogue" || class == "crusader" }
+priv fn tempted(class: str) -> bool { class == "rogue" || class == "mage" }
+
+/// Can this hero be in this chapter?
+pub fn reachable(chapter: str, class: str) -> bool {
+    match chapter {
+        "1" | "3.3" | "5" => true
+        "2.1" | "3.1" => northern(class)
+        "2.2" | "3.2" => !northern(class)
+        "4.1" => tempted(class)
+        "4.2" => !tempted(class)
+        _ => false
+    }
+}
+
+/// Only story, without a game.
+pub fn is_tale(chapter: str) -> bool { chapter == "1" || chapter == "5" || is_ending(chapter) }
+pub fn is_ending(chapter: str) -> bool { chapter == "6.1" || chapter == "6.2" }
+
+pub fn last_floor(chapter: str) -> u64 {
+    match chapter { "2.1" | "2.2" => 2, "3.1" | "3.2" | "3.3" => 3, _ => 4 }
+}
+
+/// The chapter that follows. `slain`: the boss of its last floor killed the hero.
+pub fn next(chapter: str, class: str, won: bool, slain: bool) -> str {
+    match chapter {
+        "1" => if northern(class) { "2.1" } else { "2.2" }
+        "2.1" => if won { "3.3" } else if slain { "3.1" } else { "2.1" }
+        "2.2" => if won { "3.3" } else if slain { "3.2" } else { "2.2" }
+        "3.1" | "3.2" | "3.3" => if !won { chapter.clone() } else if tempted(class) { "4.1" } else { "4.2" }
+        "4.1" | "4.2" => if won { "5" } else { chapter.clone() }
+        _ => chapter.clone()
+    }
+}
+
+/// What the table shows about the campaign.
+@derive(std.Json)
+pub struct Page {
+    chapter: str
+    points: u64
+    /// Won by this chapter, once it is over: one for each floor completed and each level above the first.
+    floors: u64
+    levels: u64
+    next: str
+    /// What follows "campaign" in the command that goes on from here.
+    progress: str
+}

@@ -43,27 +43,18 @@ pub struct State {
     /// The same for a shifted die, when it can be shifted.
     outcome_minus: Vec<Vec<kyrie.cards.Op>>
     outcome_plus: Vec<Vec<kyrie.cards.Op>>
+    /// Only with Insight.
+    outcome_minus_two: Vec<Vec<kyrie.cards.Op>>
+    outcome_plus_two: Vec<Vec<kyrie.cards.Op>>
     options: Vec<Vec<kyrie.cards.Op>>
     offered_potion: Option<kyrie.hero.Potion>
     scry: Vec<str>
-}
-
-/// What the card gives here. A fall is left out where there is no floor below.
-priv fn outcome(d: kyrie.dungeon.Dungeon, room: u64, success: bool, die: u64) -> Vec<Vec<kyrie.cards.Op>> {
-    let printed = kyrie.cards.outcome(room, success, die, d.floor())
-    if d.below() is .Some(_) { return printed }
-    let out: Vec<Vec<kyrie.cards.Op>> = []
-    for option in printed {
-        let kept: Vec<kyrie.cards.Op> = []
-        for op in option { if op != .Fall { kept.push(op) } }
-        out.push(kept)
-    }
-    out
+    campaign: Option<kyrie.campaign.Page>
 }
 
 pub fn view(q: kyrie.quest.Quest, error: str) -> State {
     let d = q.dungeon.clone()
-    let playing = q.phase != .Setup
+    let playing = q.phase != .Setup && q.phase != .Tale
     let rooms: Vec<str> = []
     for slot in 0..d.rooms.len() {
         rooms.push(if playing && d.seen.len() > slot && d.seen[slot] { kyrie.cards.ROOM_IDS[d.rooms[slot]].clone() } else { "" })
@@ -74,7 +65,6 @@ pub fn view(q: kyrie.quest.Quest, error: str) -> State {
     let levels: Vec<u64> = []
     for h in heroes { levels.push(h.level()) }
     let fighting = q.phase == .Fight || q.over()
-    let here: u64 = if d.room() is .Some(id) { id } else { 0 }
     State {
         error: error.clone()
         phase: q.phase
@@ -103,12 +93,15 @@ pub fn view(q: kyrie.quest.Quest, error: str) -> State {
         throw: q.throw.clone()
         success: q.success
         die: q.die
-        outcome: if q.phase == .Result { outcome(d, here, q.success, q.die) } else { [] }
-        outcome_minus: if q.phase == .Result && q.shiftable && q.die > 1 { outcome(d, here, true, q.die - 1) } else { [] }
-        outcome_plus: if q.phase == .Result && q.shiftable && q.die < 6 { outcome(d, here, true, q.die + 1) } else { [] }
+        outcome: if q.phase == .Result { q.outcome(q.die) } else { [] }
+        outcome_minus: if q.can_shift(1, false) { q.outcome(q.die - 1) } else { [] }
+        outcome_plus: if q.can_shift(1, true) { q.outcome(q.die + 1) } else { [] }
+        outcome_minus_two: if q.can_shift(2, false) { q.outcome(q.die - 2) } else { [] }
+        outcome_plus_two: if q.can_shift(2, true) { q.outcome(q.die + 2) } else { [] }
         options: if q.phase == .Choose { q.options.clone() } else { [] }
         offered_potion: if q.phase == .Swap { .Some(q.offered_potion) } else { .None }
         scry
+        campaign: q.page()
     }
 }
 

@@ -5,7 +5,7 @@ priv fn hero() -> kyrie.hero.Hero { kyrie.hero.Hero { hp: 10 } }
 test "a skill check needs one 5 or 6" {
     let h = hero()
     for face in 1..=6 {
-        let c = kyrie.check.resolve(mut h, kyrie.combat.Throw { dice: [1, face], dungeon: 3 })
+        let c = kyrie.check.resolve(mut h, kyrie.combat.Throw { dice: [1, face], dungeon: 3 }, 5)
         assert c.success == (face >= 5) && c.dungeon == 3
     }
 }
@@ -14,15 +14,15 @@ test "a skill check needs one 5 or 6" {
 test "an active curse makes a 5 fail and a 6 pass" {
     let h = hero()
     h.cursed = true
-    assert !kyrie.check.resolve(mut h, kyrie.combat.Throw { dice: [5], dungeon: 1, curse: 4 }).success
-    assert kyrie.check.resolve(mut h, kyrie.combat.Throw { dice: [6], dungeon: 1, curse: 4 }).success
-    assert kyrie.check.resolve(mut h, kyrie.combat.Throw { dice: [5], dungeon: 1, curse: 3 }).success
+    assert !kyrie.check.resolve(mut h, kyrie.combat.Throw { dice: [5], dungeon: 1, curse: 4 }, 5).success
+    assert kyrie.check.resolve(mut h, kyrie.combat.Throw { dice: [6], dungeon: 1, curse: 4 }, 5).success
+    assert kyrie.check.resolve(mut h, kyrie.combat.Throw { dice: [5], dungeon: 1, curse: 3 }, 5).success
 }
 
 test "poison costs HP during a skill check too" {
     let h = hero()
     h.poisoned = true
-    let _ = kyrie.check.resolve(mut h, kyrie.combat.Throw { dice: [2], dungeon: 1, poison: 5 })
+    let _ = kyrie.check.resolve(mut h, kyrie.combat.Throw { dice: [2], dungeon: 1, poison: 5 }, 5)
     assert h.hp == 9
 }
 

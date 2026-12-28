@@ -1,0 +1,341 @@
+namespace kyrie.campaign_tests
+
+priv fn campaign(command: str) -> kyrie.quest.Quest needs { std.test.Asserts } {
+    let q = kyrie.quest.create(7)
+    assert q.play(command)
+    q
+}
+
+/// A hero of a chapter with these talents and relics, standing in a room.
+priv fn at(id: str, talents: Vec<kyrie.campaign.Talent>, relics: Vec<kyrie.campaign.Relic>) -> kyrie.quest.Quest needs { std.test.Asserts } {
+    let q = kyrie.quest.create(1)
+    assert q.play("start rogue normal")
+    for i in 0..20 { if kyrie.cards.ROOM_IDS[i] == id { q.dungeon.rooms[0] = i } }
+    q.hero.talents = talents.clone()
+    q.hero.relics = relics.clone()
+    q
+}
+
+/// The same hero, one step after going into the room.
+priv fn into(id: str, talents: Vec<kyrie.campaign.Talent>, relics: Vec<kyrie.campaign.Relic>) -> kyrie.quest.Quest needs { std.test.Asserts } {
+    let q = at("hermit", talents, relics)
+    for i in 0..20 { if kyrie.cards.ROOM_IDS[i] == id { q.dungeon.rooms[1] = i } }
+    q.phase = .Explore
+    q.hero.xp = 18
+    q.hero.hp = 10
+    assert q.play("move right")
+    q
+}
+
+priv fn damage(outcome: Vec<Vec<kyrie.cards.Op>>) -> u64 {
+    let lost: u64 = 0
+    for option in outcome { for op in option { if op is .LoseHp(n) { lost += n } } }
+    lost
+}
+
+priv fn result(id: str, talents: Vec<kyrie.campaign.Talent>, relics: Vec<kyrie.campaign.Relic>, faces: Vec<u64>, die: u64, success: bool) -> kyrie.quest.Quest needs { std.test.Asserts } {
+    let q = at(id, talents, relics)
+    q.phase = .Result
+    q.throw = .Some(kyrie.combat.Throw { dice: faces.clone(), dungeon: die })
+    q.die = die
+    q.success = success
+    q
+}
+
+test "a campaign starts with the first chapter, and the class decides the second" {
+    for (class, chapter) in [("rogue", "2.1"), ("crusader", "2.1"), ("mage", "2.2"), ("priestess", "2.2")] {
+        let q = campaign("campaign $class")
+        assert q.phase == .Tale && q.chapter == "1" && q.actions() == ["begin"]
+        assert q.play("begin") && q.phase == .Tale && q.chapter == chapter
+        assert q.play("begin") && q.phase != .Tale
+    }
+}
+
+test "the campaign is for one hero" {
+    let q = kyrie.quest.create(1)
+    assert q.play("pair mage")
+    assert !q.play("campaign rogue") && !q.play("campaign rogue 2.1 0 0 0")
+}
+
+test "every chapter is set up as written" {
+    let one = campaign("campaign rogue 2.1 0 0 0")
+    assert one.play("begin") && !one.dungeon.tower && one.dungeon.last_floor == 2
+    assert one.hero.hp == 8 && one.hero.food == 2 && one.hero.gold <= 4 && one.hero.cursed && one.hero.poisoned
+    for seed in 0..20 {
+        let two = kyrie.quest.create(seed)
+        assert two.play("campaign mage 2.2 0 0 0") && two.play("begin")
+        assert two.dungeon.tower && two.dungeon.bosses.len() == 4 && two.dungeon.bosses[1] == 2 && two.dungeon.last_floor == 2
+        assert two.hero.poisoned && !two.hero.cursed
+        for chapter in ["3.1", "3.2", "3.3"] {
+            let q = kyrie.quest.create(seed)
+            let class = if chapter == "3.1" { "rogue" } else { "mage" }
+            assert q.play("campaign $class $chapter 0 0 0") && q.play("begin")
+            assert q.dungeon.tower && !q.dungeon.bosses.contains(2) && q.dungeon.last_floor == 3
+            assert q.dungeon.area == (if chapter == "3.1" { 1 } else { 4 }) && q.dungeon.bosses.len() == (if chapter == "3.1" { 4 } else { 3 })
+            assert q.hero.relics.contains(.PilgrimFlesh) == (chapter == "3.1") && q.hero.relics.contains(.ErnazarBone) == (chapter == "3.3")
+        }
+    }
+    // Relics: 1 the bone, 2 the flesh, 4 the eye.
+    for relics in 0..3 {
+        let hp: u64 = if relics == 2 { 12 } else { 10 }
+        let xp: u64 = if relics == 1 { 1 } else { 0 }
+        let q = campaign("campaign mage 4.1 0 0 $relics")
+        assert q.play("begin") && !q.dungeon.tower && q.dungeon.last_floor == 4 && q.hero.relics.contains(.ConstantineEye)
+        assert q.dungeon.rooms.len() == 8 && q.dungeon.area == 1
+        assert q.hero.xp >= xp
+        if q.phase == .Fight || q.phase == .Check { assert q.hero.hp == hp && q.hero.xp == xp }
+    }
+}
+
+test "the end of a chapter gives points and says where to go" {
+    // (chapter, class, won, killed by the boss of the last floor, next)
+    for (chapter, class, won, slain, next) in [
+        ("2.1", "rogue", true, false, "3.3"), ("2.1", "rogue", false, true, "3.1"), ("2.1", "crusader", false, false, "2.1")
+        ("2.2", "mage", true, false, "3.3"), ("2.2", "priestess", false, true, "3.2"), ("2.2", "mage", false, false, "2.2")
+        ("3.1", "rogue", true, false, "4.1"), ("3.1", "crusader", true, false, "4.2"), ("3.1", "rogue", false, true, "3.1")
+        ("3.2", "mage", true, false, "4.1"), ("3.2", "priestess", true, false, "4.2")
+        ("3.3", "crusader", true, false, "4.2"), ("3.3", "mage", true, false, "4.1")
+        ("4.1", "rogue", true, false, "5"), ("4.2", "priestess", false, true, "4.2")
+    ] {
+        assert kyrie.campaign.next(chapter, class, won, slain) == next
+    }
+    let q = campaign("campaign rogue 3.1 2 0 0")
+    assert q.play("begin")
+    // Level 2, killed on floor 3: two floors and one level.
+    q.dungeon.area = 7
+    q.hero.xp = 6
+    q.phase = .Lost
+    assert q.actions() == ["page"] && q.over()
+    let state = kyrie.game.view(q, "")
+    if state.campaign is .Some(c) { assert c.floors == 2 && c.levels == 1 && c.next == "3.1" } else { assert false }
+    assert q.play("page") && q.phase == .Tale && q.points == 5 && q.chapter == "3.1"
+    assert q.progress() == "rogue 3.1 5 0 2"
+    // A win counts the last floor too.
+    let won = campaign("campaign rogue 3.1 0 0 0")
+    assert won.play("begin")
+    won.dungeon.area = 8
+    won.phase = .Won
+    assert won.play("page") && won.points == 3 && won.chapter == "4.1"
+    // It goes on from here without a new game too.
+    assert won.play("begin") && won.dungeon.area == 1 && !won.dungeon.tower && won.hero.relics.len() == 2
+}
+
+test "the story ends with a choice" {
+    for (choice, ending) in [("wear", "6.1"), ("return", "6.2")] {
+        let q = campaign("campaign mage 5 9 0 5")
+        assert q.actions().contains("wear") && q.actions().contains("return") && !q.actions().contains("begin")
+        assert q.play(choice) && q.chapter == ending && q.over() && q.actions().is_empty()
+    }
+}
+
+test "talents follow the tree: cost, order, one branch, two trees" {
+    let q = campaign("campaign rogue 2.1 20 0 0")
+    assert !q.play("learn agile_2") && !q.play("learn charisma")
+    assert q.play("learn agile_1") && q.points == 19 && !q.play("learn agile_1")
+    assert q.play("learn perfect_sight") && q.points == 17 && !q.play("learn agile_2") && !q.play("learn intuition")
+    assert q.play("learn charisma") && q.points == 13
+    assert q.play("learn resolve_1") && q.points == 12 && !q.play("learn endurance")
+    assert q.play("learn sturdy_1") && q.play("learn sturdy_2") && q.points == 6
+    // Bits 0, 3 and 4, then 10, 13 and 14.
+    assert q.progress() == "rogue 2.1 6 25625 0"
+    let again = campaign("campaign rogue 2.1 6 25625 0")
+    assert again.hero.talents.len() == 6 && again.progress() == q.progress()
+    assert again.play("begin") && again.hero.talents.len() == 6
+    let poor = campaign("campaign rogue 2.1 1 1 0")
+    assert !poor.play("learn agile_2") && poor.play("learn endurance") && poor.points == 0
+}
+
+test "an impossible campaign is refused" {
+    for bad in ["bard 2.1 0 0 0", "rogue 2.2 0 0 0", "mage 2.1 0 0 0", "rogue 3.2 0 0 0", "rogue 4.2 0 0 0", "rogue 7 0 0 0", "rogue 2.1 0 2 0", "rogue 2.1 0 11 0"
+        "rogue 2.1 0 1057 0", "rogue 2.1 0 32768 0", "rogue 2.1 0 0 8", "rogue 2.1 01 0 0", "rogue 2.1 x 0 0", "rogue 2.1 1000 0 0", "rogue 2.1 0 0", "rogue 2.1 0 0 0 0", "rogue 6.1 0 0 0"] {
+        let q = kyrie.quest.create(1)
+        assert !q.play("campaign $bad") && q.phase == .Setup
+    }
+}
+
+test "in a chapter there is no fall from its last floor" {
+    let q = campaign("campaign rogue 2.1 0 0 0")
+    assert q.play("begin") && q.dungeon.below() == .Some(3)
+    q.dungeon.area = 3
+    assert q.dungeon.below() == .None
+}
+
+test "the boss of the last floor ends the chapter, after its reward" {
+    let q = campaign("campaign rogue 2.1 0 0 0")
+    assert q.play("begin")
+    q.dungeon.area = 4
+    q.dungeon.position = 7
+    q.phase = .Explore
+    assert q.play("move right") && q.phase == .Fight
+    q.combat.enemy.hp = 1
+    q.combat.phase = .Rolled
+    q.combat.bonus = 5
+    let xp = q.hero.xp
+    assert q.play("strike")
+    for _ in 0..5 { if q.phase == .Choose { assert q.play("choose 0") } else if q.phase == .Swap { assert q.play("refuse") } }
+    assert q.phase == .Won && q.dungeon.area == 4 && q.hero.xp > xp
+}
+
+test "Agile reveals rooms once per area, and Intuition swaps two next to each other" {
+    let q = at("bonfire", [.Agile1, .Agile2, .Intuition], [])
+    q.phase = .Explore
+    assert q.actions().contains("talent agile") && q.actions().contains("talent intuition")
+    assert q.play("talent agile") && q.phase == .Reveal && q.reveals == 2 && q.play("reveal 7") && q.play("done")
+    assert q.phase == .Explore && !q.actions().contains("talent agile")
+    assert q.play("talent intuition") && q.phase == .Tunnel
+    assert q.actions().contains("tunnel 1 2") && q.actions().contains("tunnel 1 4") && !q.actions().contains("tunnel 2 3") && !q.actions().contains("tunnel 1 5")
+    // Changing one's mind costs nothing.
+    assert q.play("done") && q.phase == .Explore && q.play("talent intuition")
+    let (one, four) = (q.dungeon.rooms[1], q.dungeon.rooms[4])
+    assert q.play("tunnel 1 4") && q.phase == .Explore && q.dungeon.rooms[1] == four && q.dungeon.rooms[4] == one && q.dungeon.seen[1]
+    assert !q.actions().contains("talent intuition")
+    let single = at("bonfire", [.Agile1], [])
+    single.phase = .Explore
+    assert single.play("talent agile") && single.reveals == 1
+}
+
+test "Perfect Sight finds a treasure with a 4" {
+    let found = false
+    for seed in 0..60 {
+        let q = at("treasure", [.Agile1, .PerfectSight], [])
+        q.rng = kyrie.rng.seeded(seed)
+        q.phase = .Check
+        assert q.play("roll")
+        if q.throw is .Some(t) {
+            assert q.success == (t.dice[0] >= 4)
+            if t.dice[0] == 4 { found = true }
+        }
+    }
+    assert found
+}
+
+test "Charisma takes 2 gold off potions and armor" {
+    let q = at("merchant", [.Agile1, .PerfectSight, .Charisma], [])
+    q.phase = .Shop
+    q.hero.gold = 3
+    assert q.play("buy armor") && q.hero.gold == 0
+    q.hero.gold = 3
+    assert q.play("buy fire") && q.hero.gold == 0
+    q.hero.gold = 2
+    assert !q.play("buy frost") && !q.play("buy armor")
+}
+
+test "the talents of Survival" {
+    let h = kyrie.hero.Hero { hp: 10, talents: [.Endurance] }
+    h.eat()
+    assert h.hp == 9
+    let q = into("bonfire", [.Endurance, .Hunting, .GoodHealth], [])
+    assert q.options == [[.Xp(1)], [.Food(2)], [.Hp(4)]]
+    // Insight: up to 2 either way.
+    let tomb = result("tomb", [.Endurance, .Insight], [], [6], 3, true)
+    tomb.shiftable = true
+    for shift in ["minus", "minus 2", "plus", "plus 2"] { assert tomb.actions().contains(shift) }
+    assert kyrie.game.view(tomb, "").outcome_plus_two == kyrie.cards.outcome(tomb.dungeon.rooms[0], true, 5, 1)
+    tomb.die = 5
+    assert tomb.actions().contains("plus") && !tomb.actions().contains("plus 2")
+    let gold = tomb.hero.gold
+    assert tomb.play("minus 2") && tomb.hero.gold > gold
+}
+
+test "Morale rolls one die of a failed check again" {
+    let (passed, failed) = (false, false)
+    for seed in 0..60 {
+        let q = result("spikes", [.Endurance, .Insight, .Morale], [], [2], 3, false)
+        q.rng = kyrie.rng.seeded(seed)
+        q.hero.xp = 1
+        q.hero.hp = 10
+        assert q.actions().contains("feat 0 xp") && q.actions().contains("feat 0 hp")
+        assert q.play("feat 0 hp") && q.hero.hp == 8 && q.phase == .Result && q.die == 3
+        assert !q.play("feat 0 xp")
+        if q.success { passed = true } else { failed = true }
+    }
+    assert passed && failed
+    let plain = result("spikes", [.Endurance, .Insight], [], [2], 3, false)
+    assert !plain.actions().contains("feat 0 hp")
+}
+
+test "the Eye of Constantine rolls the dungeon die again, once" {
+    let q = result("spikes", [], [.ConstantineEye], [2], 3, false)
+    assert q.play("gaze") && q.phase == .Result && !q.success && !q.play("gaze")
+    // Where a failure gives nothing, the die does not matter.
+    assert !result("armory", [], [.ConstantineEye], [2], 3, false).actions().contains("gaze")
+    assert result("armory", [], [.ConstantineEye], [6], 3, true).actions().contains("gaze")
+    assert !result("shrine", [], [.ConstantineEye], [], 3, true).actions().contains("gaze")
+}
+
+test "Pilgrim's Flesh takes 1 off the damage of a trap" {
+    for id in ["bat_cave", "spikes", "pendulums", "maze"] {
+        for die in 1..=6 {
+            let plain = result(id, [], [], [2], die, false)
+            let safe = result(id, [], [.PilgrimFlesh], [2], die, false)
+            let lost = damage(kyrie.game.view(plain, "").outcome)
+            let still = damage(kyrie.game.view(safe, "").outcome)
+            assert still == (if lost > 0 { lost - 1 } else { 0 })
+        }
+    }
+    let q = result("spikes", [], [.PilgrimFlesh], [2], 3, false)
+    // On floor 3 the stakes take 3.
+    q.dungeon.area = 5
+    q.hero.hp = 10
+    assert q.play("accept") && q.hero.hp == 8
+}
+
+test "Ernazar's Bone gives 1 XP for each enemy" {
+    let q = into("goblins", [], [.ErnazarBone])
+    let plain = into("goblins", [], [])
+    assert q.foe.reward.len() == plain.foe.reward.len() + 1 && q.foe.reward.contains(.Xp(1))
+}
+
+test "Resolve makes feats for 1 HP, once or twice per fight" {
+    for times in 1..=2 {
+        let talents: Vec<kyrie.campaign.Talent> = if times == 1 { [.Resolve1] } else { [.Resolve1, .Resolve2] }
+        let q = into("goblins", talents, [])
+        assert q.play("attack")
+        for i in 0..times { assert q.play("feat $i resolve") }
+        assert q.hero.hp == 10 - times && !q.play("feat 2 resolve") && q.actions().contains("feat 2 hp")
+    }
+}
+
+test "Sword Mastery counts a miss as 3, and Sturdy keeps the armor against a 6" {
+    let h = kyrie.hero.Hero { hp: 10, armor: 3 }
+    let c = kyrie.combat.start(kyrie.combat.Enemy { hp: 30, max_hp: 30, damage: 5 })
+    c.mastery = true
+    assert c.attack(mut h, kyrie.combat.Throw { dice: [1], dungeon: 6 }) && c.damage() == 3
+    // HP left after 5 of damage against 3 of armor.
+    let left: [u64; 3] = [5, 6, 8]
+    for known in 0..3 {
+        let hp = left[known]
+        let talents: Vec<kyrie.campaign.Talent> = []
+        if known > 0 { talents.push(.Sturdy1) }
+        if known > 1 { talents.push(.Sturdy2) }
+        let hero = kyrie.hero.Hero { hp: 10, armor: 3, talents: talents.clone() }
+        let fight = kyrie.combat.start(kyrie.combat.Enemy { hp: 30, max_hp: 30, damage: 5 })
+        assert fight.attack(mut hero, kyrie.combat.Throw { dice: [2], dungeon: 6 }) && fight.strike(mut hero) && hero.hp == hp
+        // An enemy that ignores the armor still does.
+        let bare = kyrie.hero.Hero { hp: 10, armor: 3, talents: talents.clone() }
+        let sharp = kyrie.combat.start(kyrie.combat.Enemy { hp: 30, max_hp: 30, damage: 5, effects: [.IgnoreArmor] })
+        assert sharp.attack(mut bare, kyrie.combat.Throw { dice: [2], dungeon: 6 }) && sharp.strike(mut bare) && bare.hp == 5
+    }
+}
+
+test "random chapters always end and lead to another" (seed: u64) {
+    let dice = kyrie.rng.seeded(seed)
+    // All the talents of Exploration and Survival, or of Combat, with every relic the chapters give.
+    for start in ["rogue 2.1 0 0 0", "crusader 2.1 0 25600 0", "mage 2.2 0 800 0", "priestess 3.2 0 7 0", "rogue 3.1 0 807 0", "mage 3.3 0 7168 0", "crusader 4.2 0 25625 3", "rogue 4.1 0 7175 2"] {
+        let q = kyrie.quest.create(kyrie.rng.next(mut dice))
+        assert q.play("campaign $start") && q.play("begin")
+        let moves: u64 = 0
+        while !q.over() {
+            let actions = q.actions()
+            assert !actions.is_empty()
+            let picked = actions[kyrie.rng.below(mut dice, actions.len())].clone()
+            assert q.play(picked)
+            moves += 1
+            assert kyrie.game.view(q, "").actions == q.actions() && q.dungeon.floor() <= q.dungeon.last_floor
+            assert q.hero.is_dead() == (q.phase == .Lost) && moves < 5000
+        }
+        assert q.play("page") && q.phase == .Tale
+        let next = kyrie.quest.create(1)
+        assert next.play("campaign ${q.progress()}") && next.progress() == q.progress()
+    }
+}

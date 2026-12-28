@@ -33,6 +33,9 @@ pub struct Hero {
     skill_ready: bool = true
     /// The crusader's shield, for one room.
     shielded: bool = false
+    /// Only in the campaign.
+    talents: Vec<kyrie.campaign.Talent> = []
+    relics: Vec<kyrie.campaign.Relic> = []
 }
 
 pub const ALL_POTIONS: [Potion; 6] = [.Fire, .Frost, .Poison, .Healing, .Holy, .Perception]
@@ -50,6 +53,9 @@ pub fn create(class: Class) -> Hero {
 pub fn Hero.level(h: Hero) -> u64 {
     if h.xp >= 18 { 3 } else if h.xp >= 6 { 2 } else { 1 }
 }
+
+pub fn Hero.knows(h: Hero, t: kyrie.campaign.Talent) -> bool { h.talents.contains(t) }
+pub fn Hero.owns(h: Hero, r: kyrie.campaign.Relic) -> bool { h.relics.contains(r) }
 
 pub fn Hero.is_dead(h: Hero) -> bool { h.hp == 0 }
 
@@ -111,9 +117,9 @@ pub fn Hero.defense(h: Hero, extra: u64) -> u64 {
 /// Raises HP to `n` when it is lower.
 pub fn Hero.rest_to(mut h: Hero, n: u64) { h.hp = std.num.max(h.hp, n) }
 
-/// Delving costs 1 food. Starving costs 3 HP, not the usual 1.
+/// Delving costs 1 food. Starving costs 3 HP, not the usual 1, unless the hero has Endurance.
 pub fn Hero.eat(mut h: Hero) {
-    if h.food > 0 { h.food -= 1 } else { h.lose_hp(3) }
+    if h.food > 0 { h.food -= 1 } else { h.lose_hp(if h.knows(.Endurance) { 1 } else { 3 }) }
 }
 
 /// Cures Curse, Poison and Blindness together.

@@ -33,9 +33,12 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [x] T18 (S6) The help was missing on the computer. No change needed: the browser had the old page in its cache.
 - [x] T20 (S5, S6) Sounds for the dice, and one for each kind of room when a hero arrives, only on the table. Inline.
 - [x] T19 (S4) Give Og, the final boss, another name, everywhere the player reads it: Malaquías. Inline.
-- [ ] T21 (S5) Several versions of the background music, to listen to and choose one. The versions are done; it waits for the user's choice. Inline.
+- [x] T21 (S5) Several versions of the background music. The five themes stay, with their selector. Inline.
 - [x] T22 (S1) The tower mode ("modo torre"). Rules in `docs/RULES.md`. The boss of floor 2 is in area 5, as printed. Inline.
-- [ ] T23 (S1) The campaign mode ("modo campaña"): chapters, talents and relics. Needs T22. Rules and open questions in `docs/RULES.md`.
+- [ ] T23 (S1) The campaign mode ("modo campaña"): chapters, talents and relics. Rules in `docs/RULES.md`. Inline, in three parts:
+- [x] T23.1 (S1, S3) Engine: chapters, progress points, the talent tree, 15 talents and 3 relics.
+- [ ] T23.2 (S1, S5, S6) Screens: start or go on with a campaign, the page of each chapter with our own story, the tree and the relics, on the table and the phones.
+- [ ] T23.3 (S1) Saving: the campaign has its own place in the browser, and a normal game never erases it.
 - [x] T24 (S5) The table never scrolls: everything fits in 100% of the screen, because nobody can scroll the big screen while playing from a phone. The user suggests moving the chronicle to a tab of its own. Inline.
 
 ## Log
@@ -149,3 +152,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - Evidence T21: the sound tests were changed first and failed as a whole file, because the themes did not exist. 85 engine and 71 browser tests pass. Every theme is as loud as the music before it (-21 to -18 dB) and in tune. Only measured, never heard: the user has to judge them. Risk: none, only display and sound code. Not published. Next: the user's choice, and whether the players keep the selector or only one theme stays; then T23.
 - 2026-12-28, user, on publishing T21: "dale si". Two publications stopped by themselves at the tests: ten browsers at once saturated the computer, and a different test ran out of time in each. `test:e2e` now runs four files at a time, and the test of the dice counts them in the hand, before the throw.
 - T21 is published from `890647c`; the live files match the build and the whole suite passed (85 engine, 71 browser). Next: the user listens on the TV and chooses, then T23.
+- 2026-12-28, user: "dejemos el selector con los cinco y arranca con la campaña". T21 is closed and T23 starts.
+- Decision T23: each chapter is its own game, a seed and its commands. It starts with `campaign <class> <chapter> <points> <talents> <relics>`, the two last as sums of powers of two. So shared links and files stay short, and the engine checks that the tree is legal. It is the only command that `actions` does not list.
+- Assumptions T23, not stated in the rules: a chapter that ends on floor 2 or 3 ends with that boss, after its reward; there is no fall from that floor, as on the last one. A chapter that starts on floor 2 has lost the first boss of the pile, and a death there counts the floors below as completed. Hunting and Good Health work at the bonfire, whose options are printed "Buscar comida" and "Descansar". Insight moves the die by 1 or by 2. Pilgrim's Flesh works on each trap. Morale and the Eye work once per room. The curse and poison dice of chapter 2 are the usual ones, so they can be cured. No combat stances.
+- Evidence T23.1: 20 new engine tests, seen failing first; 105 pass. 7384 random games, alone and for two, in the Dungeon and the Tower, gave the same 506809 states as the published engine. Risk: none; it adds commands and fields, and the ones before stay the same.
