@@ -1,11 +1,12 @@
 import QRCode from 'qrcode'
 import { loadAssets } from './assets.js'
 import { createChronicle } from './chronicle.js'
-import { createRoller, mirrorHold, throwByShaking } from './dice.js'
+import { createRoller, mirrorHold, onDice, throwByShaking } from './dice.js'
+import { arrival } from './effects.js'
 import { loadEngine } from './engine.js'
 import { setUpGuide } from './guide.js'
-import { createMusic, setUpMusic } from './music.js'
 import { createSession } from './session.js'
+import { createSound, setUpSound } from './sound.js'
 import { loadGame, loadPairing, saveGame, savePairing } from './save.js'
 import { log, onLog, readLog } from './log.js'
 import { startTelemetry } from './telemetry.js'
@@ -34,7 +35,18 @@ const [{ replay, reference }] = await Promise.all([loadEngine(fetch('kyrie.wasm'
 session = createSession({ replay, seed: fixedSeed ?? newSeed(), saved: fixedSeed === null ? loadGame() : null, log })
 const floors = [1, 2, 3, 4].map(reference)
 const play = (command) => session.play(command, 'table')
-const music = createMusic({ log })
+const sound = createSound({ log })
+onDice((what, force) => sound.effect(`die.${what}`, { force }))
+const kinds = Object.fromEntries(floors[0].rooms.map(({ id, kind }) => [id, kind]))
+// The last moment on the screen. Another game or a reload is not a move.
+let shown = null
+function hearMoves() {
+  const { moment } = session
+  if (shown?.game === moment.game && moment.step > shown.step) {
+    arrival(shown.state, moment.state, kinds).forEach((name, i) => sound.effect(name, { later: i * 1.1 }))
+  }
+  shown = moment
+}
 const restart = () => session.restart(newSeed())
 // The game of the player waits here during the tutorial.
 let mine = null
@@ -54,7 +66,7 @@ function render() {
   $('board').inert = $('hero').inert = false
   const over = state.phase === 'Won' || state.phase === 'Lost'
   document.body.dataset.phase = state.phase
-  music.follow(state)
+  sound.follow(state)
   $('place').replaceChildren(...track(state))
   $('board').replaceChildren(...board(state, play, floors))
   $('cards').replaceChildren(...cardsAtHand(state, floors[state.floor - 1]))
@@ -89,6 +101,7 @@ const roller = createRoller({
   draw: () => {
     render()
     chronicle.follow(session.gameLog, session.state)
+    hearMoves()
   },
   stage: (before, dice) => {
     $('board').inert = $('hero').inert = true
@@ -103,7 +116,7 @@ session.onChange(() => {
 follow()
 throwByShaking()
 
-setUpMusic({ opener: $('music'), dialog: $('sound'), slider: $('volume'), mute: $('mute') }, music)
+setUpSound({ opener: $('music'), dialog: $('sound'), volume: $('volume'), effects: $('effects'), mute: $('mute') }, sound)
 setUpGuide($('help'), () => session.state.phase, learn)
 
 $('restart').addEventListener('click', () => {
@@ -222,6 +235,6 @@ $('connect').addEventListener('click', () => {
 })
 if (loadPairing()) openPairing()
 
-globalThis.kyrie = { log: readLog, state: () => session.state, gameLog: () => session.gameLog, music: () => music.now, play: (c) => session.play(c, 'agent') }
+globalThis.kyrie = { log: readLog, state: () => session.state, gameLog: () => session.gameLog, sound: () => sound.now, play: (c) => session.play(c, 'agent') }
 log('table.ready', { seed: session.gameLog.seed })
 document.body.dataset.ready = 'true'

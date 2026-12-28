@@ -1,5 +1,6 @@
-// The music of the table: it follows the mood of the game and obeys the volume. The phones never load it.
-import { loadMusic, saveMusic } from './save.js'
+// The sound of the table: the music follows the mood of the game, and the effects what happens. The phones never load it.
+import { EFFECTS } from './effects.js'
+import { loadSound, saveSound, USUAL } from './save.js'
 import { moodOf, phrase } from './score.js'
 import { createSynth } from './synth.js'
 
@@ -9,8 +10,9 @@ const FADE = 400 // ms to go silent before stopping
 
 export const canPlay = () => 'AudioContext' in globalThis
 
-export function createMusic({ log }) {
-  let { volume, muted } = loadMusic()
+export function createSound({ log }) {
+  let { volume, effects, muted } = loadSound()
+  const heard = [] // the last effects, for the tests and to look for problems
   let mood = 'calm'
   let context = null
   let synth = null
@@ -19,7 +21,8 @@ export function createMusic({ log }) {
   let stopping = null
   let clicked = false
 
-  const wanted = () => clicked && !muted && volume > 0 && !document.hidden
+  const wanted = () => clicked && !muted && volume + effects > 0 && !document.hidden
+  const musical = () => wanted() && volume > 0
 
   function write() {
     const now = context.currentTime
@@ -41,7 +44,8 @@ export function createMusic({ log }) {
     clearTimeout(stopping)
     if (!wanted()) {
       if (!context) return
-      synth.volume(0)
+      synth.volume('music', 0)
+      synth.volume('effects', 0)
       stopping = setTimeout(() => context.suspend().catch(() => {}), FADE)
       return
     }
@@ -57,9 +61,10 @@ export function createMusic({ log }) {
         return
       }
       synth.mood(mood)
-      setInterval(() => { if (context.state === 'running' && wanted()) write() }, TICK)
+      setInterval(() => { if (context.state === 'running' && musical()) write() }, TICK)
     }
-    synth.volume(volume / 100)
+    synth.volume('music', volume / 100)
+    synth.volume('effects', effects / 100)
     if (context.state !== 'running') context.resume().catch(() => {})
   }
 
@@ -75,12 +80,12 @@ export function createMusic({ log }) {
   }
 
   function set(change) {
-    ({ volume, muted } = { volume, muted, ...change })
-    saveMusic({ volume, muted })
+    ({ volume, effects, muted } = { volume, effects, muted, ...change })
+    saveSound({ volume, effects, muted })
     obey()
   }
   return {
-    get now() { return { mood, sounding: context?.state === 'running' && wanted(), muted, volume } },
+    get now() { return { mood, sounding: context?.state === 'running' && musical(), muted, volume, effects, heard: [...heard] } },
     follow(state) {
       const before = mood
       mood = moodOf(state)
@@ -90,24 +95,37 @@ export function createMusic({ log }) {
       notes = []
       next = context.currentTime + .15
     },
+    /** Plays an effect now, or some seconds later. `force` is from 0 to 1. */
+    effect(name, { later = 0, force = 1 } = {}) {
+      if (!context || !wanted() || effects === 0) return
+      heard.push(name)
+      if (heard.length > 200) heard.shift()
+      const start = context.currentTime + .01 + later
+      for (const note of EFFECTS[name]) synth.play({ ...note, force: note.force * force }, start + note.at, 'effects')
+    },
     setVolume: (level) => set({ volume: level, muted: false }),
-    toggle: () => set(muted || volume === 0 ? { muted: false, volume: volume || 60 } : { muted: true }),
+    setEffects: (level) => set({ effects: level, muted: false }),
+    toggle: () => set(muted ? { muted: false } : volume + effects === 0 ? USUAL : { muted: true }),
   }
 }
 
 /** The button of the header and its dialog. */
-export function setUpMusic({ opener, dialog, slider, mute }, music) {
+export function setUpSound({ opener, dialog, volume, effects, mute }, sound) {
   opener.hidden = !canPlay()
   function show() {
-    const { muted, volume } = music.now
-    const silent = muted || volume === 0
-    slider.value = volume
-    mute.textContent = silent ? 'Activar la música' : 'Silenciar'
+    const { now } = sound
+    const silent = now.muted || now.volume + now.effects === 0
+    volume.value = now.volume
+    effects.value = now.effects
+    mute.textContent = silent ? 'Activar el sonido' : 'Silenciar'
     opener.classList.toggle('silent', silent)
-    opener.ariaLabel = opener.title = silent ? 'Música (en silencio)' : 'Música'
+    opener.ariaLabel = opener.title = silent ? 'Sonido (en silencio)' : 'Sonido'
   }
   opener.addEventListener('click', () => dialog.showModal())
-  slider.addEventListener('input', () => { music.setVolume(Number(slider.value)); show() })
-  mute.addEventListener('click', () => { music.toggle(); show() })
+  volume.addEventListener('input', () => { sound.setVolume(Number(volume.value)); show() })
+  effects.addEventListener('input', () => { sound.setEffects(Number(effects.value)); show() })
+  // One die, to hear how loud it is.
+  effects.addEventListener('change', () => sound.effect('die.stop'))
+  mute.addEventListener('click', () => { sound.toggle(); show() })
   show()
 }

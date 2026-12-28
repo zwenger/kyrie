@@ -31,6 +31,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [x] T16 (S1, S5, S6) A quick cheat sheet: what each symbol means and how the game loop goes. Inline.
 - [x] T17 (S4) A nice icon for the browser tab, on the table and the phones. Inline.
 - [x] T18 (S6) The help was missing on the computer. No change needed: the browser had the old page in its cache.
+- [x] T20 (S5, S6) Sounds for the dice, and one for each kind of room when a hero arrives, only on the table. Inline.
 - [ ] T19 (S4) Give Og, the final boss, another name, everywhere the player reads it. The new name is not chosen yet.
 
 ## Log
@@ -117,3 +118,5 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - 2026-12-28, user, after trying the published version: "buenisimo ahi lo probe, cerramos por hoy". No complaint about the shake or the tutorial. Left: T13 waits for the choice of music, T19 for the new name.
 - 2026-12-28, user: "dale, arranca con la musica generada por codigo". T13 is done: nothing is downloaded and no phrase repeats. `web/src/score.js` writes the phrases (D Phrygian; moods `calm`, `fight`, `boss`, `won`, `lost`), `web/src/synth.js` plays them with Web Audio, and `web/src/music.js` follows the game. The mood changes after the dice stop, so the music never tells the result early. The header has a button with volume and silence, kept in `kyrie.music`. It replaces the unused `sounds` part of the asset manifest.
 - Evidence T13: 8 browser tests, written together with the code and not seen failing first, and the whole browser suite. Every mood, rendered for 30 s at full volume, stays between -21 and -17 dB and peaks at 0.57 at most. Only measured, never heard: how it sounds is for the user to judge, also on the TV. Browsers need one click on the table before any sound, so a table moved only from phones is silent until then. Risk: none. Not published. Left: T19 waits for the new name.
+- 2026-12-28, user, after hearing about the music: "me faltan sonido para los dados, y un sonido especifico cuando te moves a cada tipo de sala". T20 is done. The dice knock in the hand, bounce while they roll and click as each one stops; a throw from a phone sounds on the table. The eight kinds of room, the boss and the way down have their own sound (`web/src/effects.js`), heard once on arrival and after the dice stop. Music and effects have separate volumes and one button for silence; `music.js` is now `sound.js`, and the setting is `kyrie.sound`.
+- Evidence T20: 6 new or changed browser tests, seen failing first, and the whole browser suite. Every effect is measured: heard, and with no distortion. As with T13, only the user can judge how they sound. Risk: none. Not published.

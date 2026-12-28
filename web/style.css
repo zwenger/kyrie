@@ -258,7 +258,7 @@ dialog .actions { justify-content: center; }
 .as-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .as-button:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
 #sharing-status:empty { display: none; }
-.volume { display: flex; align-items: center; gap: 1rem; }
+.volume { display: grid; grid-template-columns: 4.5rem auto; align-items: center; gap: 1rem; text-align: left; }
 .volume input { width: min(16rem, 50vw); min-height: 2.75rem; accent-color: var(--gold); cursor: pointer; }
 #music.silent span { color: var(--dim); text-decoration: line-through; }
 dialog::backdrop { background: #000a; }

@@ -30,15 +30,16 @@ export function saveGame(gameLog) {
   try { localStorage.setItem(KEY, JSON.stringify(gameLog)) } catch { /* private mode or full storage: play on */ }
 }
 
-const MUSIC = 'kyrie.music'
+const SOUND = 'kyrie.sound'
+export const USUAL = { volume: 60, effects: 80, muted: false }
 
-export function loadMusic() {
+export function loadSound() {
   let kept = null
-  try { kept = JSON.parse(localStorage.getItem(MUSIC)) } catch { /* the usual volume */ }
-  const { volume, muted } = kept ?? {}
-  return { volume: Number.isInteger(volume) && volume >= 0 && volume <= 100 ? volume : 60, muted: muted === true }
+  try { kept = JSON.parse(localStorage.getItem(SOUND)) } catch { /* the usual volume */ }
+  const level = (name) => (Number.isInteger(kept?.[name]) && kept[name] >= 0 && kept[name] <= 100 ? kept[name] : USUAL[name])
+  return { volume: level('volume'), effects: level('effects'), muted: kept?.muted === true }
 }
 
-export function saveMusic(settings) {
-  try { localStorage.setItem(MUSIC, JSON.stringify(settings)) } catch { /* only for this visit, then */ }
+export function saveSound(settings) {
+  try { localStorage.setItem(SOUND, JSON.stringify(settings)) } catch { /* only for this visit, then */ }
 }

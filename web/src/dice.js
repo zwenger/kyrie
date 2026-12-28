@@ -17,6 +17,10 @@ const show = (die, className = '') => el('span', { className: 'cast' },
   el('span', { className: `die ${die.kind} ${className}`, role: 'img', ariaLabel: die.face === '?' ? die.label : `${die.label}: ${die.face}` }, die.face),
   el('small', { ariaHidden: 'true' }, die.caption))
 
+// What the dice do can be heard: 'knock' in the hand, 'roll' and 'stop' on the table. A phone does not listen.
+let sound = () => {}
+export const onDice = (listener) => { sound = listener }
+
 // Where the dice were let go, from their place, so that they roll in from there.
 const ABOVE = { x: 0, y: -90 }
 let released = { ...ABOVE }
@@ -58,7 +62,10 @@ export function tray(state, { play, onHold } = {}) {
     if (shaken) energy = 1
     energy *= .94
     const flicks = energy > .15 && time - flick > 70
-    if (flicks) flick = time
+    if (flicks) {
+      flick = time
+      sound('knock', energy)
+    }
     faces.forEach((face, i) => {
       // Each die follows the hand at its own pace, so they knock about.
       const pace = .34 / (1 + i * .35)
@@ -175,7 +182,9 @@ export function createRoller({ draw, stage }) {
       event.preventDefault()
       event.stopPropagation()
     }
-    if (!early) finish()
+    if (early) return
+    sound('stop')
+    finish()
   }
   function roll(before, thrown) {
     const nodes = thrown.map((die) => show(die, die.stop === null ? '' : 'rolling'))
@@ -193,9 +202,15 @@ export function createRoller({ draw, stage }) {
       face.style.setProperty('--x', `${released.x}px`)
       face.style.setProperty('--y', `${released.y}px`)
       face.style.setProperty('--time', `${end(die.stop)}ms`)
-      const spin = setInterval(() => { face.textContent = anyFace() }, 75)
+      const slow = () => 1 - Math.min(.8, (performance.now() - since) / end(die.stop))
+      const spin = setInterval(() => {
+        face.textContent = anyFace()
+        // It bounces less and less.
+        if (Math.random() < .25 + slow() / 2) sound('roll', slow())
+      }, 75)
       timers.push(spin, setTimeout(() => {
         clearInterval(spin)
+        sound('stop')
         face.classList.replace('rolling', 'stopped')
         face.ariaLabel = `${die.label}: ${die.face}`
         face.textContent = die.face
@@ -216,10 +231,11 @@ export function createRoller({ draw, stage }) {
       const same = before?.game === game
       // The same moment again, for example because a phone arrived. The dice keep rolling.
       if (same && step === before.step && timers.length) return
-      const thrown = same && step === before.step + 1 && !calm.matches && throwOf(before.state, command, state)
+      const thrown = same && step === before.step + 1 && throwOf(before.state, command, state)
       clear()
-      if (thrown) roll(before.state, thrown)
-      else draw()
+      if (thrown && !calm.matches) return roll(before.state, thrown)
+      if (thrown) sound('stop')
+      draw()
     },
   }
 }

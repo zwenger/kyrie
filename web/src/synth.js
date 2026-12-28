@@ -1,4 +1,4 @@
-// The instruments: a drone that never stops, organ, choir, bell, drum and strings, all inside a large stone church.
+// The instruments of the music and the things that make noise, all inside a large stone church.
 const hertz = (midi) => 440 * 2 ** ((midi - 69) / 12)
 
 // How loud each voice of the drone is in each mood: D, A, high D, and the E flat that rubs against it.
@@ -41,22 +41,27 @@ export function createSynth(context) {
     return buffer
   }
 
-  const master = node('Gain', { gain: 0 })
   const limiter = node('DynamicsCompressor', { threshold: -14, ratio: 8, attack: .005, release: .3 })
   const church = node('Convolver', { buffer: noise(4.5, (at) => (1 - at) ** 3, 2) })
-  const dry = node('Gain', { gain: .5 })
-  const wet = node('Gain', { gain: .9 })
-  dry.connect(limiter)
-  wet.connect(church).connect(limiter)
-  limiter.connect(master).connect(context.destination)
-  const place = (sound, near) => {
-    const close = node('Gain', { gain: near })
-    sound.connect(close).connect(dry)
-    sound.connect(wet)
+  church.connect(limiter).connect(context.destination)
+  // The music and the effects have their own volume.
+  const channel = () => {
+    const [dry, wet] = [node('Gain', { gain: 0 }), node('Gain', { gain: 0 })]
+    dry.connect(limiter)
+    wet.connect(church)
+    return { dry, wet }
+  }
+  const channels = { music: channel(), effects: channel() }
+  let to = channels.music
+  const place = (sound, near, far = 1) => {
+    const [close, distant] = [node('Gain', { gain: near }), node('Gain', { gain: far })]
+    sound.connect(close).connect(to.dry)
+    sound.connect(distant).connect(to.wet)
   }
 
   const pipes = context.createPeriodicWave(new Float32Array(PIPES.length), Float32Array.from(PIPES))
   const hit = noise(.2, (at) => (1 - at) ** 2)
+  const hiss = noise(3, () => 1)
 
   const breath = node('BiquadFilter', { type: 'lowpass', frequency: 420, Q: .5 })
   const sway = node('Oscillator', { frequency: .07 })
@@ -100,6 +105,18 @@ export function createSynth(context) {
   const run = (source, time, end) => {
     source.start(time)
     source.stop(end + .05)
+  }
+
+  /** Noise through a filter that moves from one height to another. */
+  function rub(time, lasts, type, from, until, Q) {
+    const source = node('BufferSource', { buffer: hiss, loop: true })
+    const filter = node('BiquadFilter', { type, Q })
+    filter.frequency.setValueAtTime(from, time)
+    filter.frequency.exponentialRampToValueAtTime(until, time + lasts)
+    source.connect(filter)
+    source.start(time, Math.random() * 2)
+    source.stop(time + lasts + .05)
+    return filter
   }
 
   const VOICES = {
@@ -163,12 +180,109 @@ export function createSynth(context) {
       run(bow, time, end)
       place(gain, .9)
     },
+    // Bone against wood: a dry click with a short tone.
+    bone(time, { midi, lasts, force }) {
+      const gain = strike(time, force * .9, lasts)
+      const tone = node('Oscillator', { type: 'triangle', frequency: hertz(midi) * (.94 + Math.random() * .12) })
+      tone.connect(gain)
+      run(tone, time, time + lasts)
+      rub(time, lasts, 'bandpass', 2600, 2600, 1.2).connect(node('Gain', { gain: 2 })).connect(gain)
+      place(gain, 1, .12)
+    },
+    step(time, { midi, lasts, force }) {
+      const gain = strike(time, force * .9, lasts)
+      const heel = node('Oscillator', { frequency: hertz(midi) })
+      heel.connect(gain)
+      run(heel, time, time + lasts)
+      rub(time, lasts, 'lowpass', 700, 250, .5).connect(node('Gain', { gain: 1.5 })).connect(gain)
+      place(gain, 1, .5)
+    },
+    coin(time, { midi, lasts, force }) {
+      const all = node('Gain', { gain: force * .55 })
+      for (const [ratio, level, share] of [[1, 1, 1], [2.76, .5, .5], [5.4, .2, .25]]) {
+        const partial = node('Oscillator', { frequency: hertz(midi) * ratio })
+        partial.connect(strike(time, level, lasts * share)).connect(all)
+        run(partial, time, time + lasts * share)
+      }
+      place(all, 1, .4)
+    },
+    metal(time, { midi, lasts, force }) {
+      const all = node('Gain', { gain: force * .22 })
+      for (const [i, ratio] of [1, 1.47, 2.09, 2.56, 3.39, 4.08].entries()) {
+        const partial = node('Oscillator', { frequency: hertz(midi) * ratio })
+        partial.connect(strike(time, 1 / (1 + i * .5), lasts / (1 + i * .3))).connect(all)
+        run(partial, time, time + lasts)
+      }
+      place(all, .9, .5)
+    },
+    /** A swish through the air that rises to `midi`. */
+    blade(time, { midi, lasts, force }) {
+      const [gain, end] = swell(time, { attack: lasts * .6, lasts: lasts * .7, release: lasts * .3, level: force * 2 })
+      rub(time, end - time, 'bandpass', hertz(midi) * .5, hertz(midi) * 2, 2).connect(gain)
+      place(gain, 1, .3)
+    },
+    stone(time, { midi, lasts, force }) {
+      const [gain, end] = swell(time, { attack: .15, lasts, release: .15, level: force * 2.6 })
+      // It grinds: the slab catches and lets go.
+      const grain = node('Gain', { gain: .6 })
+      const catches = node('Oscillator', { type: 'sawtooth', frequency: 13 })
+      catches.connect(node('Gain', { gain: .4 })).connect(grain.gain)
+      run(catches, time, end)
+      rub(time, end - time, 'bandpass', hertz(midi) * 3, hertz(midi) * 2, .8).connect(grain).connect(gain)
+      place(gain, 1, .5)
+    },
+    creak(time, { midi, lasts, force }) {
+      const [gain, end] = swell(time, { attack: .08, lasts, release: .08, level: force * .9 })
+      const hinge = node('Oscillator', { type: 'sawtooth' })
+      hinge.frequency.setValueAtTime(hertz(midi) * .3, time)
+      hinge.frequency.linearRampToValueAtTime(hertz(midi) * .55, end)
+      hinge.connect(node('BiquadFilter', { type: 'bandpass', frequency: 1100, Q: 5 })).connect(gain)
+      run(hinge, time, end)
+      place(gain, 1, .4)
+    },
+    growl(time, { midi, lasts, force }) {
+      const [gain, end] = swell(time, { attack: .25, lasts: lasts * .6, release: lasts * .5, level: force * .7 })
+      const mouth = node('BiquadFilter', { type: 'lowpass', frequency: 300, Q: 4 })
+      mouth.frequency.setValueAtTime(220, time)
+      mouth.frequency.linearRampToValueAtTime(750, time + lasts * .5)
+      mouth.frequency.linearRampToValueAtTime(200, end)
+      const rough = node('Gain', { gain: .6 })
+      const rattle = node('Oscillator', { type: 'square', frequency: 23 })
+      rattle.connect(node('Gain', { gain: .35 })).connect(rough.gain)
+      run(rattle, time, end)
+      for (const detune of [-25, 0, 30]) {
+        const throat = node('Oscillator', { type: 'sawtooth', frequency: hertz(midi), detune })
+        throat.frequency.linearRampToValueAtTime(hertz(midi) * .75, end)
+        throat.connect(node('Gain', { gain: .33 })).connect(mouth)
+        run(throat, time, end)
+      }
+      rub(time, end - time, 'bandpass', 500, 300, 1).connect(mouth)
+      mouth.connect(rough).connect(gain)
+      place(gain, .9, .5)
+    },
+    crackle(time, { lasts, force }) {
+      for (let at = 0; at < lasts; at += .02 + Math.random() * .11) {
+        const spark = strike(time + at, force * (.4 + Math.random() * 1.6), .03)
+        rub(time + at, .03, 'bandpass', 1200 + Math.random() * 2500, 1200, 1.5).connect(spark)
+        place(spark, 1, .15)
+      }
+      const [gain, end] = swell(time, { attack: .3, lasts, release: .4, level: force * .8 })
+      rub(time, end - time, 'lowpass', 380, 300, .5).connect(gain)
+      place(gain, 1, .2)
+    },
   }
 
   return {
-    play: (note, time) => VOICES[note.voice](time, note),
+    play(note, time, name = 'music') {
+      to = channels[name]
+      VOICES[note.voice](time, note)
+    },
     mood: (name) => DRONE[name].forEach((level, i) => drone[i].gain.setTargetAtTime(level, context.currentTime, .8)),
     /** From 0 to 1, as the ear hears it. */
-    volume: (level) => master.gain.setTargetAtTime(level ** 2, context.currentTime, .08),
+    volume(name, level) {
+      const { dry, wet } = channels[name]
+      dry.gain.setTargetAtTime(.5 * level ** 2, context.currentTime, .02)
+      wet.gain.setTargetAtTime(.9 * level ** 2, context.currentTime, .02)
+    },
   }
 }
