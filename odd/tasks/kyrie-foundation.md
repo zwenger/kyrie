@@ -35,4 +35,4 @@ Delivery: `ask-on-risk`, local commits only. Engine: Blood 0.0.25 (pinned). Test
 - Reference T2: the publisher's booklet (`MR_Base_Booklet_Rules_EN.pdf`) and FAQ v1.1 from nutspublishing.com. Curse and poison dice show their symbol on 4 to 6. On the dungeon mat a fall leads 1→3→5→8, 2→4→6→9 and 7→10.
 - Assumptions T2, not stated in the rules: Weaken at 0 XP costs 1 HP, like any missing resource. A feat cannot be paid with the hero's last 2 HP. A fall at the exit, where there is no room card, deals a whole new area.
 - Progress T2: hero, combat, skill check and dungeon rules are done, but no game command uses them yet. Left: the turn loop, resolving rooms, character skills, items and the final boss's two phases. The turn loop waits for the shape of the cards (T3).
-- Evidence T2: 39 engine tests and 6 browser tests pass. Seven deliberate rule errors were each caught by a test.
+- Evidence T2: 39 engine tests and 6 browser tests pass. Six deliberate rule errors were each caught by a test. The native review assessment is high risk and that review has not been run.
