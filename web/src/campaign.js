@@ -147,15 +147,29 @@ const drawing = (id) => el('img', { src: imageOf(id) ?? '', alt: '' })
 function tree({ hero, campaign, actions }, play) {
   const known = TALENTS.filter(({ engine }) => hero.talents.includes(engine))
   const trees = new Set(known.map((talent) => talent.tree))
+  // A talent cannot be given back, so the first click only asks.
+  let quit = null
+  const ask = (node, command, price) => {
+    if (node.classList.contains('asking')) return play(command)
+    quit?.()
+    const cost = node.querySelector('.cost')
+    node.classList.add('asking')
+    cost.textContent = '¿Aprender?'
+    quit = () => {
+      node.classList.remove('asking')
+      cost.textContent = price
+    }
+  }
   const talent = (one) => {
     const command = `learn ${one.id}`
     const has = known.includes(one)
     const ready = actions.includes(command)
     // Never again: another branch or two other trees were chosen.
     const closed = !has && ((trees.size === 2 && !trees.has(one.tree)) || (one.branch > 0 && known.some((other) => other.tree === one.tree && other.branch > 0 && other.branch !== one.branch)))
-    const node = el('button', { type: 'button', className: `talent branch-${one.branch} level-${one.level}${has ? ' known' : ready ? ' ready' : closed ? ' closed' : ''}`, disabled: !ready, onclick: () => play(command) },
+    const price = pointsText(one.cost).replace(' de progreso', '')
+    const node = el('button', { type: 'button', className: `talent branch-${one.branch} level-${one.level}${has ? ' known' : ready ? ' ready' : closed ? ' closed' : ''}`, disabled: !ready, onclick: () => ask(node, command, price) },
       drawing(one.id), el('strong', {}, one.name), el('small', {}, one.text),
-      el('span', { className: 'cost' }, has ? 'Aprendido' : closed ? 'Cerrado' : pointsText(one.cost).replace(' de progreso', '')))
+      el('span', { className: 'cost' }, has ? 'Aprendido' : closed ? 'Cerrado' : price))
     node.dataset.command = command
     return node
   }

@@ -36,6 +36,11 @@ const ready = (page) => page.waitForSelector('body[data-ready]')
 const state = (page) => page.evaluate(() => kyrie.state())
 const commands = (page) => page.evaluate(() => kyrie.gameLog().commands)
 const press = (page, command) => page.click(`[data-command="${command}"]`)
+/** A talent is for ever, so it takes two clicks. */
+const learn = async (page, id) => {
+  await press(page, `learn ${id}`)
+  await press(page, `learn ${id}`)
+}
 
 /** A finished chapter, found by playing many. `wanted` looks at its last state. */
 function finished(start, wanted) {
@@ -84,16 +89,47 @@ test('after a death the points buy talents, and the next try starts from there',
 
   assert.equal(await page.locator('.talent').count(), 15)
   assert.equal(await page.locator('.talent:enabled').count(), 3)
-  await press(page, 'learn agile_1')
+  await learn(page, 'agile_1')
   assert.equal(await page.locator('.points b').innerText(), String(points - 1))
   assert.equal(await page.locator('.talent.known').count(), 1)
-  await press(page, 'learn agile_2')
+  await learn(page, 'agile_2')
   // The other branch is closed.
   assert.ok(await page.locator('.talent.closed').count() >= 2)
   await press(page, 'begin')
   assert.deepEqual((await state(page)).hero.talents, ['Agile1', 'Agile2'])
   assert.equal(await page.locator('.hero .gift').count(), 2)
   assert.deepEqual(page.problems, [])
+})
+
+test('a talent asks before it is bought', { timeout: 60000 }, async () => {
+  const start = 'campaign rogue 2.1 3 0 0'
+  await Promise.all([[1024, 768], [1280, 720], [1440, 900], [390, 844]].map(async ([width, height]) => {
+    const page = await open({ viewport: { width, height }, game: { seed: 1, commands: [start] } })
+    const talent = (id) => page.locator(`[data-command="learn ${id}"]`)
+    // In the page, because a phone scrolls to reach it.
+    const placeOf = (id) => talent(id).evaluate((node) => {
+      const { x, y, width, height } = node.getBoundingClientRect()
+      return [x + scrollX, y + scrollY, width, height].map(Math.round)
+    })
+    const before = await placeOf('agile_1')
+    await press(page, 'learn agile_1')
+    assert.deepEqual(await commands(page), [start], 'one click buys nothing')
+    assert.match(await talent('agile_1').innerText(), /¿Aprender\?/)
+    assert.deepEqual(await placeOf('agile_1'), before, 'nothing moves under the finger')
+    // Another talent takes the question with it.
+    await press(page, 'learn endurance')
+    assert.deepEqual(await commands(page), [start])
+    assert.match(await talent('agile_1').innerText(), /1 punto/)
+    assert.match(await talent('endurance').innerText(), /¿Aprender\?/)
+    await press(page, 'learn endurance')
+    assert.deepEqual(await commands(page), [start, 'learn endurance'])
+    assert.equal(await page.locator('.talent.asking').count(), 0)
+    // The narrow ones too.
+    const small = await placeOf('hunting')
+    await press(page, 'learn hunting')
+    assert.deepEqual(await placeOf('hunting'), small)
+    assert.deepEqual(page.problems, [])
+  }))
 })
 
 test('a normal game never erases the campaign', { timeout: 60000 }, async () => {
@@ -226,6 +262,8 @@ test('one phone can lead the whole campaign', { timeout: 90000 }, async () => {
     await table.waitForFunction(wanted)
   }
   await lead('resume', () => kyrie.state().campaign?.points === 3)
+  await press(phone, 'learn agile_1')
+  assert.equal((await state(table)).campaign.points, 3, 'the phone asks before it buys')
   await lead('learn agile_1', () => kyrie.state().campaign.points === 2)
   await lead('begin', () => kyrie.state().phase !== 'Tale')
   await phone.locator('#hero .gift').waitFor()

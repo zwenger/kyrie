@@ -54,7 +54,7 @@ nav #help, nav #music { width: 3rem; padding: 0; }
 .talent.branch-2 { grid-column: 2; }
 .talent.level-2 { grid-row: 3; }
 .talent.level-3 { grid-row: 4; }
-.talent img { width: 3rem; border-radius: .25rem; }
+.talent img { width: 3rem; aspect-ratio: 1; border-radius: .25rem; }
 .talent strong { font-size: 1rem; font-weight: 700; }
 .talent small { font-size: .875rem; }
 .cost { margin-top: auto; color: var(--gold); font-size: .875rem; }
@@ -62,6 +62,11 @@ nav #help, nav #music { width: 3rem; padding: 0; }
 .talent:disabled:hover { filter: none; }
 .talent:not(.known, .ready) img { filter: grayscale(.7); opacity: .6; }
 .talent.ready { border-color: var(--gold); box-shadow: 0 0 .8rem #c9a14a66; }
+/* Keeps the width of the question, so the columns do not move when it is asked. */
+.talent .cost::after { content: '¿Aprender?' / ''; display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
+.talent.asking { background: #7d161d; }
+.talent.asking :is(small, .cost) { color: var(--ink); }
+.talent.asking .cost { font-weight: 700; }
 .talent.known { border-color: var(--tree); background: color-mix(in srgb, var(--tree) 35%, var(--stone)); }
 .talent.known small { color: var(--ink); }
 .talent.closed { opacity: .45; }

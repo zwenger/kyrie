@@ -39,6 +39,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [x] T23.1 (S1, S3) Engine: chapters, progress points, the talent tree, 15 talents and 3 relics.
 - [x] T23.2 (S1, S5, S6) Screens: start or go on with a campaign, the page of each chapter with our own story, the tree and the relics, on the table and the phones.
 - [x] T23.3 (S1) Saving: the campaign has its own place in the browser, and a normal game never erases it.
+- [x] T25 (S1) A talent asks before it is bought, because it cannot be given back. Inline.
 - [x] T24 (S5) The table never scrolls: everything fits in 100% of the screen, because nobody can scroll the big screen while playing from a phone. The user suggests moving the chronicle to a tab of its own. Inline.
 
 ## Log
@@ -161,3 +162,5 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - Evidence T23.2 and T23.3: `e2e/campaign.test.mjs`, 11 tests; the first nine were seen failing first, and the fit of the table and the phone were tested after the code. 105 engine and 82 browser tests pass. The pages fit at 1024 x 768, 1280 x 720, 1440 x 900 and 1920 x 1080. One simulated phone goes on with a campaign, learns a talent and begins. Not tested: a real phone, a real TV, or a whole campaign played by a person. Known: the bonfire card prints its ordinary values; the buttons show the ones improved by talents.
 - Risk: none. It adds a stored entry and screens; saved games, links and messages between table and phones stay the same. Not published. Next: the user's OK to publish.
 - 2026-12-28, user, on publishing T23: "dale, publicala". The first try stopped at the tests: with the computer very loaded, the longest campaign test (about 6 s alone) passed its 60 s; it has 120 s now, like the other long ones. Published from `699ce94`; the live files match the build and the whole suite passed (105 engine, 82 browser). Next: the user plays the campaign and says how it went.
+- 2026-12-28, user: "dale, hace la confirmación de los talentos". T25: the first click turns the talent red and changes its price for "¿Aprender?"; the second one buys. Choosing another talent moves the question there. It is the same on the table and on the phones, and the engine did not change.
+- Evidence T25: a new browser test at three sizes of the table and one of a phone, and the two that buy talents, seen failing first; one click buys nothing and nothing moves under the finger. That test also found the column growing at 1024 x 768; the width of the question is kept from the start now. The whole browser suite passes (83). Risk: none, only display code. Not published.
