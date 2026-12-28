@@ -31,6 +31,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [x] T16 (S1, S5, S6) A quick cheat sheet: what each symbol means and how the game loop goes. Inline.
 - [x] T17 (S4) A nice icon for the browser tab, on the table and the phones. Inline.
 - [x] T18 (S6) The help was missing on the computer. No change needed: the browser had the old page in its cache.
+- [ ] T19 (S4) Give Og, the final boss, another name, everywhere the player reads it. The new name is not chosen yet.
 
 ## Log
 - L1 2026-12-28, original request: "Mirá, la idea de este repositorio de Kirie es hacer una réplica del juego MiniROG, exactamente con sus mecánicas. Que preferentemente se pueda desplegar en GitHub Pages sin un back-end. Veamos posibilidades de eso. Además, me gustaría hacerlo en el nuevo lenguaje de programación para agentes, Blood."
@@ -107,3 +108,4 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - Evidence T14 and T17: 7 new browser tests, seen failing first. The engine did not change. Not tested: a real phone. The shake strength (12 m/s²) comes from simulated movement and may need tuning. Risk: none, only display code. Not published.
 - Order of what is left: T15, now that throwing is settled, and T13, which waits for the choice of music.
 - 2026-12-28, user: "dale, publicalo asi lo pruebo en el telefono". T14 and T17 are published from `c993a2d`; the live files match the build. The user will try the shake on a real phone. Next: tune it with their opinion, then T15.
+- 2026-12-28, user: "anota que le tenemos que cambiar el nombre a og". Noted as T19. It is an exception to the rule that every card keeps its original name.
