@@ -1,19 +1,25 @@
 // Shaking the phone: a few strong jerks take the dice, and calm throws them.
-const STRONG = 12 // m/s², well above a walk
+const STRONG = 20 // m/s², about twice gravity: handling the phone stays below
+const KEEP = 12 // m/s², enough to go on once the dice are held
 const TOGETHER = 500 // ms between jerks of one shake
-const JERKS = 3
+const APART = 80 // ms: anything closer is the same jerk trembling
+const JERKS = 5 // every move there or back is two: it starts and it stops
 const CALM = 350 // ms without a jerk
 
 /** Gives a function that takes how strongly the phone moves, without gravity, and the time in ms. */
 export function createShake({ onHold, onThrow }) {
   let jerks = 0
   let last = -Infinity
+  let started = -Infinity
   let above = false
   let held = false
   return (strength, time) => {
-    const strong = strength > STRONG
+    const strong = strength > (held ? KEEP : STRONG)
     if (strong) {
-      if (!above) jerks = time - last < TOGETHER ? jerks + 1 : 1
+      if (!above && time - started >= APART) {
+        jerks = time - last < TOGETHER ? jerks + 1 : 1
+        started = time
+      }
       last = time
       if (!held && jerks >= JERKS) {
         held = true

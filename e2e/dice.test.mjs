@@ -67,10 +67,28 @@ test('a shake holds the dice, and stopping throws them', () => {
   shake(30, 2000)
   for (let t = 2016; t < 4000; t += 16) shake(1, t)
   assert.deepEqual(seen, [])
-  for (let t = 4000; t < 5000; t += 16) shake(12 + 12 * Math.sin(t / 40), t)
+  for (let t = 4000; t < 5000; t += 16) shake(15 + 15 * Math.sin(t / 20), t)
   assert.deepEqual(seen, ['hold'])
-  for (let t = 5000; t < 6000; t += 16) shake(1, t)
+  // Tired arms still hold them.
+  for (let t = 5000; t < 6000; t += 16) shake(8 + 8 * Math.sin(t / 20), t)
+  assert.deepEqual(seen, ['hold'])
+  for (let t = 6000; t < 7000; t += 16) shake(1, t)
   assert.deepEqual(seen, ['hold', 'throw'])
+})
+
+test('handling the phone is not a shake', () => {
+  const seen = []
+  const feed = (strengthAt, length) => {
+    const shake = createShake({ onHold: () => seen.push('hold'), onThrow: () => seen.push('throw') })
+    for (let t = 0; t < length; t += 16) shake(strengthAt(t), t)
+  }
+  // Turning it over and over, without force.
+  feed((t) => 8 + 8 * Math.sin(t / 40), 3000)
+  // One sharp move there and back: it starts and stops twice.
+  feed((t) => (t < 900 ? 15 + 15 * Math.sin(t / 40) : 1), 900)
+  // One knock that trembles around the limit.
+  feed((t) => (t < 200 && (t / 16) % 2 ? 30 : 1), 1000)
+  assert.deepEqual(seen, [])
 })
 
 test('dragging and releasing throws, and the dice stop one by one', { timeout: 60000 }, async () => {
