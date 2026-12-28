@@ -79,17 +79,20 @@ function foes(lines, current, pair, final = false) {
   ]
 }
 
-function sheet(card, floors, { floor, die, pair }) {
+function sheet(card, floors, { floor, die, pair, success }) {
   const { id, kind } = card
+  // After a failed check the dungeon die brings nothing here, so no row is gold.
+  const prize = success ? die : 0
+  const column = (name, won) => `gain ${name}${die && success !== won ? ' other' : ''}`
   switch (kind) {
     case 'Monster': return foes(floors.map(({ rooms }, i) => ({ label: i + 1, foe: rooms.find((room) => room.id === id).foe }))
       .map((line) => ({ ...line, name: nameOf(line.foe.id) })), floor, pair)
     case 'Trap': return [
       band('trap-row', '', 'Fallo', 'Éxito'),
       ...results(id, [card.failed, card.passed]).map(({ dice, name, cells: [failed, passed] }) => row(`trap-row${dice.includes(die) ? ' now' : ''}`,
-        cell('faces', ...dice.map(face)), cell('what', name), cell('gain fail', ...choices(failed)), cell('gain pass', ...choices(passed)))),
+        cell('faces', ...dice.map(face)), cell('what', name), cell(column('fail', false), ...choices(failed)), cell(column('pass', true), ...choices(passed)))),
     ]
-    case 'Armory': return [band('', 'Proezas gratuitas'), ...single(id, card.passed, die, ([option]) => icons(option))]
+    case 'Armory': return [band('', 'Éxito: proezas gratuitas'), ...single(id, card.passed, prize, ([option]) => icons(option))]
     case 'Tomb': return [
       band('', 'Resultado'),
       id === 'shelter' && note('Descansa hasta ', sign('10 PV', '10', icon('hp'))),
@@ -97,9 +100,9 @@ function sheet(card, floors, { floor, die, pair }) {
     ]
     case 'Shrine': return [band('', 'Resultado'), ...single(id, card.passed, die)]
     case 'Treasure': return [
-      band('', 'Éxito'),
       note(op({ Gold: { n: id === 'treasure' ? 2 : 3 } }), ' si resolviste un monstruo o trampa en esta Zona. Si no, ', op({ Gold: { n: 1 } })),
-      ...single(id, card.passed, die),
+      band('', 'Además, con éxito'),
+      ...single(id, card.passed, prize),
     ]
     case 'Merchant': {
       const { buy, sell } = pricesOf(id, floor)

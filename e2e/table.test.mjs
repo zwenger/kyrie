@@ -89,6 +89,32 @@ test('the board shows what each card does without a hover', { timeout: 60000 }, 
   assert.ok(await card.locator('.pass').getByLabel(pass).first().isVisible())
 })
 
+test('the gold row is only what the die really gives', { timeout: 90000 }, async () => {
+  const page = await open(`${site.url}?seed=1`)
+  await ready(page)
+  // A failed check at the armory or a treasure gives nothing; a trap gives one of its two columns.
+  const wanted = new Set(['Armory false', 'Armory true', 'Treasure false', 'Treasure true', 'Trap false', 'Trap true'])
+  const kinds = { armory: 'Armory', treasure: 'Treasure', trapped_treasure: 'Treasure', bat_cave: 'Trap', spikes: 'Trap', pendulums: 'Trap', maze: 'Trap' }
+  for (let seed = 1; seed < 40 && wanted.size; seed++) {
+    await page.goto(`${site.url}?seed=${seed}`)
+    await ready(page)
+    await page.evaluate(() => kyrie.play('start mage normal'))
+    for (let i = 0; i < 120; i++) {
+      const { phase, actions, rooms, position, success } = await state(page)
+      if (!actions.length) break
+      const kind = kinds[rooms[position]]
+      if (phase === 'Result' && wanted.delete(`${kind} ${success}`)) {
+        const gold = page.locator('.here .row.now')
+        assert.equal(await gold.count(), kind === 'Trap' || success ? 1 : 0, `${kind} ${success}`)
+        if (kind === 'Trap') assert.equal(await gold.locator('.gain.other').getAttribute('class'), `gain ${success ? 'fail' : 'pass'} other`)
+        if (kind !== 'Trap' && !success) assert.match(await page.textContent('#prompt'), kind === 'Armory' ? /No te llevas nada/ : /Solo te llevas el oro/)
+      }
+      await page.evaluate((command) => kyrie.play(command), actions[0])
+    }
+  }
+  assert.deepEqual([...wanted], [])
+})
+
 test('the gauges follow the game: area, hero and enemy', { timeout: 60000 }, async () => {
   const page = await open(`${site.url}?seed=5`)
   await ready(page)

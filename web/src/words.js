@@ -194,6 +194,9 @@ export function promptText(state) {
   return state.heroes.length === 2 && state.actions.length ? `${heroName(state.hero.class)}. ${text}` : text
 }
 
+// Rooms where the dungeon die only counts after a successful check.
+const PRIZES = { armory: 'No te llevas nada', treasure: 'Solo te llevas el oro', trapped_treasure: 'Solo te llevas el oro' }
+
 function phaseText(state) {
   const here = nameOf(state.rooms[state.position] ?? '')
   switch (state.phase) {
@@ -202,7 +205,9 @@ function phaseText(state) {
     case 'Scry': return `¿Dónde va la carta ${nameOf(state.scry[0])}?`
     case 'Check': return `${here}: prueba de habilidad. Necesitas un 5 o un 6`
     case 'Offer': return `${here}: ¿harás una ofrenda?`
-    case 'Result': return state.throw.dice.length
+    case 'Result': return !state.success && state.throw.dice.length && PRIZES[state.rooms[state.position]]
+      ? `Fallo: necesitabas un 5 o un 6 en tu dado blanco. ${PRIZES[state.rooms[state.position]]}`
+      : state.throw.dice.length
       ? `${state.success ? 'Éxito' : 'Fallo'}: el dado de mazmorra muestra ${state.die}`
       : `El dado de mazmorra cuenta como ${state.die}`
     case 'Choose': return state.position === 8 ? 'Elige tu recompensa' : `${here}: elige una opción`

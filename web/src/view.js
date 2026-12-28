@@ -18,21 +18,22 @@ const wideArt = (id) => {
   return file ? el('picture', {}, el('source', { srcset: imageOf(id), media: '(max-width: 60rem)' }), el('img', { src: file, alt: '', className: 'art' })) : art(id)
 }
 
-const face = (value, className, label) => el('span', { className: `die ${className}`, role: 'img', ariaLabel: `${label}: ${value}` }, String(value))
+const face = (value, className, label, caption) => el('span', { className: 'cast' },
+  el('span', { className: `die ${className}`, role: 'img', ariaLabel: `${label}: ${value}` }, String(value)), el('small', { ariaHidden: 'true' }, caption))
 
 function dice(state) {
   const { throw: cast, combat, phase } = state
   if (phase === 'Fight' && combat.phase === 'Rolled') {
     return el('div', { className: 'dice' },
-      ...combat.dice.map((die, i) => face(die.total || '✕', die.critical ? 'critical' : die.total ? '' : 'miss', `Dado ${i + 1}`)),
-      face(combat.dungeon === 1 ? '✕' : combat.dungeon, 'dungeon', 'Dado de mazmorra'))
+      ...combat.dice.map((die, i) => face(die.total || '✕', die.critical ? 'critical' : die.total ? '' : 'miss', `Dado ${i + 1}`, 'Ataque')),
+      face(combat.dungeon === 1 ? '✕' : combat.dungeon, 'dungeon', 'Dado de mazmorra', 'Mazmorra'))
   }
   if (!cast) return null
   return el('div', { className: 'dice' },
-    ...cast.dice.map((value, i) => face(value === 1 ? '✕' : value, value === 6 ? 'critical' : value === 1 ? 'miss' : '', `Dado ${i + 1}`)),
-    face(cast.dungeon, 'dungeon', 'Dado de mazmorra'),
-    cast.curse >= 4 && face('☠', 'curse', 'Dado de maldición'),
-    cast.poison >= 4 && face('☣', 'poison', 'Dado de veneno'))
+    ...cast.dice.map((value, i) => face(value === 1 ? '✕' : value, value === 6 ? 'critical' : value === 1 ? 'miss' : '', `Dado ${i + 1}`, phase === 'Fight' ? 'Ataque' : 'Prueba')),
+    face(cast.dungeon, 'dungeon', 'Dado de mazmorra', 'Mazmorra'),
+    cast.curse >= 4 && face('☠', 'curse', 'Dado de maldición', 'Maldición'),
+    cast.poison >= 4 && face('☣', 'poison', 'Dado de veneno', 'Veneno'))
 }
 
 function foePanel({ phase, combat, foe, foe_reward: reward }) {
@@ -202,7 +203,7 @@ export function board(state, play, floors) {
     const id = rewards ? 'rewards' : exit ? state.boss || 'exit' : state.rooms[slot] ?? ''
     const command = shortcut(slot)
     const cell = el(command ? 'button' : 'div', { className: 'room' }, id && id !== 'exit' ? art(id) : wideArt(id || 'room_back'),
-      ...printed(id, floors, { ...now, die: slot === state.position && state.phase === 'Result' ? state.die : 0 }))
+      ...printed(id, floors, { ...now, die: slot === state.position && state.phase === 'Result' ? state.die : 0, success: state.success }))
     if (command) {
       cell.type = 'button'
       cell.onclick = () => play(command)

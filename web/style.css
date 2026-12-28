@@ -52,6 +52,7 @@ nav { display: flex; gap: .75rem; margin-left: auto; }
 .face.six { outline: 1px dashed #f3e8cc; outline-offset: -.2em; }
 .die-row { grid-template-columns: auto 1fr auto; }
 .trap-row { grid-template-columns: 3em 1.4fr 1fr; }
+.trap-row .other { opacity: .25; }
 .trap-row .faces { grid-row: 1 / 3; }
 .trap-row .what { grid-column: 2 / 4; align-self: end; }
 .trap-row .gain { align-self: start; }
@@ -177,6 +178,7 @@ button.room { border-color: var(--bone); cursor: pointer; }
 .turn-up { grid-template-columns: 6.5rem 1fr; border-color: var(--gold); }
 .turn-up h3 { font-size: 1.5rem; color: var(--gold); }
 .dice { display: flex; flex-wrap: wrap; gap: .625rem; }
+.cast { display: grid; justify-items: center; gap: .2rem; }
 .die { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: .5rem; background: var(--bone); color: #221; font-size: 1.75rem; font-variant-numeric: lining-nums; animation: cast .3s ease-out; }
 .die.critical { background: var(--gold); }
 .die.miss { background: #6b6153; }
