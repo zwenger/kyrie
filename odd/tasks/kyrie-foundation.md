@@ -28,7 +28,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [ ] T13 Music.
 - [ ] T14 A more exciting way to throw the dice. Analyse options with the user first.
 - [ ] T15 A playable tutorial.
-- [ ] T16 A quick cheat sheet: what each symbol means and how the game loop goes.
+- [x] T16 (S1, S5, S6) A quick cheat sheet: what each symbol means and how the game loop goes. Inline.
 
 ## Log
 - L1 2026-12-28, original request: "Mirá, la idea de este repositorio de Kirie es hacer una réplica del juego MiniROG, exactamente con sus mecánicas. Que preferentemente se pueda desplegar en GitHub Pages sin un back-end. Veamos posibilidades de eso. Además, me gustaría hacerlo en el nuevo lenguaje de programación para agentes, Blood."
@@ -91,3 +91,6 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - Fix: between 961 and about 1500 px wide, the board and the hero panel were cut on both sides. The cards now also shrink with the width.
 - Risk: none. Only new display code and one layout rule. Not published.
 - 2026-12-28, user: "anota que nos falta hacer un tutorial jugable y una especie de machete rapido para poder ver que significa cada cosa o para recordar como es el game loop". Noted as T15 and T16. For T14, the proposal waiting for the user's answer is to throw with a gesture (shake the phone, or drag and release the mouse) and let the dice stop one by one.
+- 2026-12-28, user: "continuamos con lo que falta del juego". T16 is done: the `?` button or key on the table, and "Ayuda" on the phones, open three tabs: the game, the fight and the symbols. During a fight it opens on the fight. The texts were checked against the engine. A test fails when a card shows a symbol that the guide does not explain.
+- Evidence T16: 25 browser and card tests pass, 3 of them new and seen failing first. The engine did not change. Risk: none, only new display code. Not published.
+- Order of what is left: T14 waits for the user's answer about the gesture, and T15 comes after it because the tutorial teaches how to throw. T13 waits for the choice of music.

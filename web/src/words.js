@@ -56,6 +56,7 @@ const POTION_USE = {
   Fire: '7 de daño', Frost: 'el enemigo pierde su turno', Poison: '4 de daño en cada ataque',
   Healing: '+6 PV', Holy: 'cura todos los estados', Perception: 'supera una prueba, cura la ceguera',
 }
+export const potionUse = (kind) => POTION_USE[kind].replace(/^./, (letter) => letter.toUpperCase())
 export const potionText = (kind) => `${POTION[kind]} (${POTION_USE[kind]})`
 const aPotion = (kind) => potionText(kind).replace('Poción', 'poción')
 

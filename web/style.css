@@ -233,6 +233,31 @@ dialog .actions { justify-content: center; }
 .as-button:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
 #sharing-status:empty { display: none; }
 dialog::backdrop { background: #000a; }
+/* The guide: tabs that stay in place over a page of parchment that scrolls. */
+#guide { width: min(60rem, calc(100vw - 1rem)); max-width: none; max-height: calc(100dvh - 1rem); padding: 1rem; overflow: hidden; text-align: left; }
+#guide[open] { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); justify-items: stretch; gap: .75rem; }
+#guide form { justify-self: center; }
+.tabs { display: flex; gap: .4rem; }
+.tabs button { flex: 1 1 0; padding: .4rem .25rem; font-size: clamp(.9375rem, 4vw, 1.0625rem); border-color: #6d5a35; background: var(--stone); }
+.tabs [aria-selected=true] { border-color: var(--gold); background: var(--blood); }
+.guide-panel { overflow-y: auto; padding: 1rem clamp(.8rem, 3vw, 1.5rem); border-radius: .35rem; background: #efe5cc; color: #2a2023; scrollbar-color: #a48a5a #0000; }
+.guide-panel p { text-wrap: pretty; }
+.guide-panel h3 { margin: 1.1rem 0 .4rem; color: #7d161d; font-size: 1.125rem; font-weight: 700; }
+.guide-panel > :first-child, .guide-panel > :first-child h3 { margin-top: 0; }
+.goal { font-size: 1.125rem; }
+.steps { display: grid; gap: .5rem; margin: .9rem 0 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { position: relative; padding-left: 2.5rem; min-height: 1.8rem; counter-increment: step; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: .3rem; background: #1b1517; color: #f3e8cc; font-weight: 700; font-variant-numeric: lining-nums; }
+.guide-panel > .steps:first-child { margin-top: 0; }
+.facts { display: grid; gap: .35rem; }
+.legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: .6rem 1.25rem; }
+.legend div { display: grid; grid-template-columns: 4.4rem minmax(0, 1fr); align-items: center; align-content: center; column-gap: .7rem; line-height: 1.25; }
+.legend dt { display: contents; font-weight: 700; }
+.legend dd { grid-column: 2; font-size: .9375rem; }
+.legend .signs { grid-row: 1 / 3; display: flex; justify-content: center; gap: .15rem; font-size: 1.25rem; }
+.legend svg { display: block; flex: none; width: 1.7rem; height: 1.7rem; }
+.legend .signs:has(svg:nth-child(3)) svg { width: 1.35rem; height: 1.35rem; }
+.legend svg[viewBox="0 0 40 40"] { width: 2.3rem; height: 2.3rem; }
 
 .phone { padding: 0 1rem 1.5rem; }
 .phone header { padding: 1rem 0 .5rem; justify-content: space-between; }

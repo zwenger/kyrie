@@ -1,4 +1,5 @@
 import { loadAssets } from './assets.js'
+import { setUpGuide } from './guide.js'
 import { inviteFromHash, openPhone } from './link.js'
 import { log, onLog, readLog } from './log.js'
 import { startTelemetry } from './telemetry.js'
@@ -10,11 +11,12 @@ startTelemetry({ device: 'phone', onLog })
 const $ = (id) => document.getElementById(id)
 const status = (text) => { $('status').textContent = text }
 const invite = inviteFromHash(location.hash)
+let current = null
+setUpGuide($('help'), () => current?.state.phase)
 
 if (!invite) {
   status('Escanea el código de la pantalla grande para unirte.')
 } else {
-  let current = null
   await loadAssets(log)
   const render = () => {
     if (!current) return

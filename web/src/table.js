@@ -2,6 +2,7 @@ import QRCode from 'qrcode'
 import { loadAssets, startMusic } from './assets.js'
 import { createChronicle } from './chronicle.js'
 import { loadEngine } from './engine.js'
+import { setUpGuide } from './guide.js'
 import { createSession } from './session.js'
 import { loadGame, loadPairing, saveGame, savePairing } from './save.js'
 import { log, onLog, readLog } from './log.js'
@@ -67,6 +68,8 @@ session.onChange((state) => {
 })
 render()
 chronicle.follow(session.gameLog, session.state)
+
+setUpGuide($('help'), () => session.state.phase)
 
 $('restart').addEventListener('click', () => {
   if (confirming) return restart()
