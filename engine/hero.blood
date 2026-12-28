@@ -10,8 +10,16 @@ pub const MAX_POTIONS: u64 = 2
 @derive(Copy, Eq, Show, std.Json)
 pub enum Potion { Fire, Frost, Poison, Healing, Holy, Perception }
 
+@derive(Copy, Eq, Show, std.Json)
+pub enum Class { Priestess, Rogue, Mage, Crusader }
+
+/// A weapon gives free feats. The crow has one skill to spend.
+@derive(Copy, Eq, Show, std.Json)
+pub enum Item { Crow, Weapon { feats: u64 } }
+
 @derive(Eq, Show, std.Json)
 pub struct Hero {
+    class: Class = .Rogue
     xp: u64 = 0
     hp: u64
     armor: u64 = 0
@@ -21,6 +29,21 @@ pub struct Hero {
     cursed: bool = false
     poisoned: bool = false
     blind: bool = false
+    item: Option<Item> = .None
+    skill_ready: bool = true
+    /// The crusader's shield, for one room.
+    shielded: bool = false
+}
+
+pub const ALL_POTIONS: [Potion; 6] = [.Fire, .Frost, .Poison, .Healing, .Holy, .Perception]
+
+pub fn create(class: Class) -> Hero {
+    match class {
+        .Priestess => Hero { class, hp: 13, gold: 2, food: 3, potions: [.Holy] }
+        .Rogue => Hero { class, hp: 10, gold: 5, food: 3 }
+        .Mage => Hero { class, hp: 11, gold: 3, food: 4, potions: [.Perception] }
+        .Crusader => Hero { class, hp: 10, armor: 1, food: 4 }
+    }
 }
 
 /// The level is also the number of character dice.
@@ -59,7 +82,13 @@ pub fn Hero.lose_xp(mut h: Hero, n: u64) {
     h.lose_hp(missing)
 }
 pub fn Hero.lose_armor(mut h: Hero, n: u64) {
-    let (left, missing) = spend(h.armor, n)
+    // The shield's point goes first.
+    let owed = n
+    if h.shielded && owed > 0 {
+        h.shielded = false
+        owed -= 1
+    }
+    let (left, missing) = spend(h.armor, owed)
     h.armor = left
     h.lose_hp(missing)
 }
@@ -73,6 +102,14 @@ pub fn Hero.lose_gold(mut h: Hero, n: u64) {
     h.gold = left
     h.lose_hp(missing)
 }
+
+/// Armor in play, up to the limit of the mat.
+pub fn Hero.defense(h: Hero, extra: u64) -> u64 {
+    capped(h.armor, extra + if h.shielded { 1 } else { 0 }, MAX_ARMOR)
+}
+
+/// Raises HP to `n` when it is lower.
+pub fn Hero.rest_to(mut h: Hero, n: u64) { h.hp = std.num.max(h.hp, n) }
 
 /// Delving costs 1 food. Starving costs 3 HP, not the usual 1.
 pub fn Hero.eat(mut h: Hero) {

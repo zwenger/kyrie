@@ -4,28 +4,129 @@ namespace kyrie.game
 @derive(std.Json)
 pub struct Log { seed: u64, commands: Vec<str> }
 
+/// What the table may show. Rooms still face down are "".
 @derive(std.Json)
-pub struct State { rolls: Vec<u64>, error: str }
+pub struct State {
+    error: str
+    phase: kyrie.quest.Phase
+    actions: Vec<str>
+    hero: kyrie.hero.Hero
+    level: u64
+    area: u64
+    floor: u64
+    rooms: Vec<str>
+    visited: Vec<bool>
+    position: u64
+    /// Only in areas that have one.
+    boss: str
+    foe: str
+    foe_reward: Vec<kyrie.cards.Op>
+    boss_part: u64
+    combat: Option<kyrie.combat.Combat>
+    damage: u64
+    throw: Option<kyrie.combat.Throw>
+    success: bool
+    die: u64
+    /// What accepting the throw does.
+    outcome: Vec<Vec<kyrie.cards.Op>>
+    /// The same for a shifted die, when it can be shifted.
+    outcome_minus: Vec<Vec<kyrie.cards.Op>>
+    outcome_plus: Vec<Vec<kyrie.cards.Op>>
+    options: Vec<Vec<kyrie.cards.Op>>
+    offered_potion: Option<kyrie.hero.Potion>
+    scry: Vec<str>
+}
 
-/// State is always rebuilt from the log. Replay stops at the first invalid command.
-pub fn replay(log: Log) -> State {
-    let r = kyrie.rng.seeded(log.seed)
-    let rolls: Vec<u64> = []
-    for command in log.commands {
-        if command == "roll" {
-            rolls.push(kyrie.rng.d6(mut r))
-        } else {
-            return State { rolls, error: "unknown_command" }
-        }
+pub fn view(q: kyrie.quest.Quest, error: str) -> State {
+    let d = q.dungeon.clone()
+    let playing = q.phase != .Setup
+    let rooms: Vec<str> = []
+    for slot in 0..d.rooms.len() {
+        rooms.push(if playing && d.seen.len() > slot && d.seen[slot] { kyrie.cards.ROOM_IDS[d.rooms[slot]].clone() } else { "" })
     }
-    State { rolls, error: "" }
+    let scry: Vec<str> = []
+    if q.phase == .Scry { for id in q.scry { scry.push(kyrie.cards.ROOM_IDS[id].clone()) } }
+    let fighting = q.phase == .Fight || q.over()
+    let here: u64 = if d.room() is .Some(id) { id } else { 0 }
+    State {
+        error: error.clone()
+        phase: q.phase
+        actions: q.actions()
+        hero: q.hero.clone()
+        level: q.hero.level()
+        area: d.area
+        floor: d.floor()
+        rooms
+        visited: d.visited.clone()
+        position: d.position
+        boss: if playing && d.has_boss() { kyrie.cards.BOSS_IDS[d.bosses[0]].clone() } else { "" }
+        foe: if fighting { q.foe.id.clone() } else { "" }
+        foe_reward: if fighting { q.foe.reward.clone() } else { [] }
+        boss_part: q.boss_part
+        combat: if fighting { .Some(q.combat.clone()) } else { .None }
+        damage: if fighting { q.combat.damage() } else { 0 }
+        throw: q.throw.clone()
+        success: q.success
+        die: q.die
+        outcome: if q.phase == .Result { kyrie.cards.outcome(here, q.success, q.die, d.floor()) } else { [] }
+        outcome_minus: if q.phase == .Result && q.shiftable && q.die > 1 { kyrie.cards.outcome(here, true, q.die - 1, d.floor()) } else { [] }
+        outcome_plus: if q.phase == .Result && q.shiftable && q.die < 6 { kyrie.cards.outcome(here, true, q.die + 1, d.floor()) } else { [] }
+        options: if q.phase == .Choose { q.options.clone() } else { [] }
+        offered_potion: if q.phase == .Swap { .Some(q.offered_potion) } else { .None }
+        scry
+    }
+}
+
+/// State is always rebuilt from the log. Replay stops at the first illegal command.
+pub fn replay(log: Log) -> State {
+    let q = kyrie.quest.create(log.seed)
+    for command in log.commands { if !q.play(command) { return view(q, "illegal_command") } }
+    view(q, "")
 }
 
 pub fn replay_bytes(input: [u8]) -> str {
     let state = try {
         replay(std.json.decode<Log>(std.text.from_utf8_slice(input)?)?)
     } catch {
-        std.json.Bad { .. } | std.Malformed { .. } => State { rolls: [], error: "bad_input" }
+        std.json.Bad { .. } | std.Malformed { .. } => view(kyrie.quest.create(0), "bad_input")
     }
     std.json.encode(state)
+}
+
+/// One card as printed, for a floor. `passed` and `failed` have one entry per die face.
+@derive(std.Json)
+pub struct Card {
+    id: str
+    kind: kyrie.cards.Kind
+    passed: Vec<Vec<Vec<kyrie.cards.Op>>>
+    failed: Vec<Vec<Vec<kyrie.cards.Op>>>
+    options: Vec<Vec<kyrie.cards.Op>>
+    foe: Option<kyrie.cards.Foe>
+}
+
+@derive(std.Json)
+pub struct Reference { rooms: Vec<Card>, ghost: kyrie.cards.Foe, rewards: Vec<Vec<Vec<kyrie.cards.Op>>> }
+
+pub fn reference(floor: u64) -> str {
+    let rooms: Vec<Card> = []
+    for id in 0..kyrie.cards.ROOMS {
+        let passed: Vec<Vec<Vec<kyrie.cards.Op>>> = []
+        let failed: Vec<Vec<Vec<kyrie.cards.Op>>> = []
+        for die in 1..=6 {
+            passed.push(kyrie.cards.outcome(id, true, die, floor))
+            failed.push(kyrie.cards.outcome(id, false, die, floor))
+        }
+        let kind = kyrie.cards.kind(id)
+        rooms.push(Card {
+            id: kyrie.cards.ROOM_IDS[id].clone()
+            kind
+            passed
+            failed
+            options: kyrie.cards.options(id)
+            foe: if kind == .Monster { .Some(kyrie.cards.monster(id, floor)) } else { .None }
+        })
+    }
+    let rewards: Vec<Vec<Vec<kyrie.cards.Op>>> = []
+    for die in 1..=6 { rewards.push(kyrie.cards.reward(die)) }
+    std.json.encode(Reference { rooms, ghost: kyrie.cards.ghost(floor), rewards })
 }

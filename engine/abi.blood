@@ -1,19 +1,26 @@
 namespace kyrie
 
-/// Reads a JSON log, writes the JSON state and returns its full length.
-/// A length above the buffer size means nothing was written: retry with a larger buffer.
-@export("kyrie_replay")
-pub fn c_replay(input: [u8], mut out: [u8]) -> u32 {
-    let state = kyrie.game.replay_bytes(input)
-    let bytes = std.bytes.of_str(state)
+priv fn copy_out(text: str, mut out: [u8]) -> u32 {
+    let bytes = std.bytes.of_str(text)
     if bytes.len() <= out.len() {
         for i in 0..bytes.len() { out[i] = bytes[i] }
     }
     bytes.len().to_u32()
 }
 
+/// Writes every card as JSON, as it reads on `floor`. Same length rule as `kyrie_replay`.
+@export("kyrie_reference")
+pub fn c_reference(floor: u32, mut out: [u8]) -> u32 { copy_out(kyrie.game.reference(floor.to_u64()), mut out) }
+
+/// Reads a JSON log, writes the JSON state and returns its full length.
+/// A length above the buffer size means nothing was written: retry with a larger buffer.
+@export("kyrie_replay")
+pub fn c_replay(input: [u8], mut out: [u8]) -> u32 {
+    copy_out(kyrie.game.replay_bytes(input), mut out)
+}
+
 @export("kyrie_abi_version")
-pub fn c_abi_version() -> u32 { 1 }
+pub fn c_abi_version() -> u32 { 2 }
 
 /// Keeps every export alive in the WebAssembly build.
 @export("kyrie_root")
@@ -22,6 +29,7 @@ pub fn root(flag: u32) -> u32 {
         let input: [u8; 1] = [0u8]
         let out: [u8; 1] = [0u8]
         let _ = c_replay(input, mut out)
+        let _ = c_reference(1, mut out)
     }
     c_abi_version()
 }

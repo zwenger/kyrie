@@ -10,6 +10,7 @@ pub struct Dungeon {
     area: u64
     rooms: Vec<u64>
     seen: Vec<bool>
+    visited: Vec<bool>
     unused: Vec<u64>
     /// The boss of the current floor is first.
     bosses: Vec<u64>
@@ -25,7 +26,7 @@ pub fn start(mut r: kyrie.rng.Rng, move rooms: Vec<u64>, move bosses: Vec<u64>, 
     let deck: Vec<u64> = []
     for i in 0..3 { deck.push(bosses[i]) }
     deck.push(last_boss)
-    let d = Dungeon { area: 1, rooms: [], seen: [], unused: rooms, bosses: deck }
+    let d = Dungeon { area: 1, rooms: [], seen: [], visited: [], unused: rooms, bosses: deck }
     d.lay(mut r, .None)
     d
 }
@@ -47,26 +48,80 @@ pub fn Dungeon.has_boss(d: Dungeon) -> bool {
     d.area == 2 || d.area == 4 || d.area == 7 || d.area == LAST_AREA
 }
 
-/// Shuffles every room card and deals eight. `kept` stays out and becomes the start.
-priv fn Dungeon.lay(mut d: Dungeon, mut r: kyrie.rng.Rng, kept: Option<u64>) {
+/// Shuffles every room card. `kept` stays out and becomes the start.
+priv fn Dungeon.gather(mut d: Dungeon, mut r: kyrie.rng.Rng, kept: Option<u64>) {
     let deck: Vec<u64> = []
     for id in d.unused { deck.push(id) }
     for id in d.rooms { if kept != .Some(id) { deck.push(id) } }
     // A fixed order first, so the deal depends only on the dice stream.
     deck.sort()
     kyrie.rng.shuffle(mut r, mut deck)
-    let rooms: Vec<u64> = []
-    if kept is .Some(id) { rooms.push(id) }
-    let unused: Vec<u64> = []
-    for id in deck { if rooms.len() < EXIT { rooms.push(id) } else { unused.push(id) } }
-    d.rooms = move rooms
-    d.unused = move unused
-    d.seen = Vec.filled<bool>(EXIT, false)
-    d.seen[0] = true
+    d.unused = move deck
+    d.rooms = []
+    d.seen = []
+    d.visited = []
     d.position = 0
+    if kept is .Some(id) { d.rooms.push(id) }
 }
 
-priv fn Dungeon.target(d: Dungeon, step: Step) -> Option<u64> {
+/// Deals the top of the deck until the area has eight rooms.
+pub fn Dungeon.deal(mut d: Dungeon) {
+    let left: Vec<u64> = []
+    for id in d.unused { if d.rooms.len() < EXIT { d.rooms.push(id) } else { left.push(id) } }
+    d.unused = move left
+    d.seen = Vec.filled<bool>(EXIT, false)
+    d.visited = Vec.filled<bool>(EXIT, false)
+    d.seen[0] = true
+    d.visited[0] = true
+}
+
+priv fn Dungeon.lay(mut d: Dungeon, mut r: kyrie.rng.Rng, kept: Option<u64>) {
+    d.gather(mut r, kept)
+    d.deal()
+}
+
+/// Takes a room card out of the game while the hero carries it as an item.
+pub fn Dungeon.withdraw(mut d: Dungeon, id: u64) {
+    let left: Vec<u64> = []
+    for other in d.unused { if other != id { left.push(other) } }
+    d.unused = move left
+}
+
+/// Puts an item's card back in the deck.
+pub fn Dungeon.give_back(mut d: Dungeon, id: u64) {
+    if !d.rooms.contains(id) && !d.unused.contains(id) { d.unused.push(id) }
+}
+
+/// Swaps two rooms of the area. A card keeps its side up, wherever it goes.
+pub fn Dungeon.swap(mut d: Dungeon, a: u64, b: u64) {
+    d.rooms.swap(a, b)
+    d.seen.swap(a, b)
+    d.visited.swap(a, b)
+}
+
+/// Trades a revealed room for a random one from the deck.
+pub fn Dungeon.trade(mut d: Dungeon, mut r: kyrie.rng.Rng, slot: u64, blind: bool) {
+    let picked = kyrie.rng.below(mut r, d.unused.len())
+    let old = d.rooms[slot]
+    d.rooms[slot] = d.unused[picked]
+    d.unused[picked] = old
+    d.seen[slot] = !blind
+}
+
+/// Moves the card on top of the deck to `place`, counted without that card.
+pub fn Dungeon.bury(mut d: Dungeon, id: u64, place: u64) {
+    d.withdraw(id)
+    let deck: Vec<u64> = []
+    for other in d.unused {
+        if deck.len() == place { deck.push(id) }
+        deck.push(other)
+    }
+    if place >= d.unused.len() { deck.push(id) }
+    d.unused = move deck
+}
+
+/// Where a step leads.
+pub fn Dungeon.target(d: Dungeon, step: Step) -> Option<u64> {
     match step {
         .Right => if d.position % 3 < 2 { .Some(d.position + 1) } else { .None }
         .Down => if d.position < 6 { .Some(d.position + 3) } else { .None }
@@ -84,35 +139,42 @@ pub fn Dungeon.reveal(mut d: Dungeon, blind: bool) {
 pub fn Dungeon.walk(mut d: Dungeon, step: Step) -> bool {
     if d.target(step) is .Some(slot) {
         d.position = slot
-        if slot != EXIT { d.seen[slot] = true }
+        if slot != EXIT {
+            d.seen[slot] = true
+            d.visited[slot] = true
+        }
         return true
     }
     false
 }
 
-/// The room card under the hero. The exit has none.
+/// The room card under the hero. The exit has none, and neither has an area not dealt yet.
 pub fn Dungeon.room(d: Dungeon) -> Option<u64> {
-    if d.position == EXIT { .None } else { .Some(d.rooms[d.position]) }
+    if d.position >= d.rooms.len() { .None } else { .Some(d.rooms[d.position]) }
 }
 
-/// Moves on to the next area after eating. False when the dungeon ends here.
+/// Moves on to the next area after eating. The deck is shuffled but not dealt yet.
+/// False when the dungeon ends here.
 pub fn Dungeon.delve(mut d: Dungeon, mut h: kyrie.hero.Hero, mut r: kyrie.rng.Rng) -> bool {
     if d.position != EXIT || d.area == LAST_AREA { return false }
     h.eat()
     if d.has_boss() { d.discard_boss() }
     d.area += 1
-    d.lay(mut r, .None)
+    d.gather(mut r, .None)
     true
 }
 
 /// Drops to the area below without eating. The current room becomes the start and stays resolved.
 /// False on the last floor, where a fall is ignored.
-pub fn Dungeon.fall(mut d: Dungeon, mut r: kyrie.rng.Rng) -> bool {
+/// `carried` is the card of the hero's item, which is not dealt.
+pub fn Dungeon.fall(mut d: Dungeon, mut r: kyrie.rng.Rng, carried: Option<u64>) -> bool {
     if area_below(d.area) is .Some(area) {
         let kept = d.room()
         d.discard_boss()
         d.area = area
-        d.lay(mut r, kept)
+        d.gather(mut r, kept)
+        if carried is .Some(id) { d.withdraw(id) }
+        d.deal()
         return true
     }
     false

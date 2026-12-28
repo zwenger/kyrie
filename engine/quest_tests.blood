@@ -1,0 +1,356 @@
+namespace kyrie.quest_tests
+
+/// Plays random legal commands until the game ends. Returns the number of moves.
+priv fn wander(mut q: kyrie.quest.Quest, mut dice: kyrie.rng.Rng) -> u64 needs { std.test.Asserts } {
+    let moves: u64 = 0
+    while !q.over() {
+        let actions = q.actions()
+        assert !actions.is_empty()
+        let picked = actions[kyrie.rng.below(mut dice, actions.len())].clone()
+        assert q.play(picked)
+        moves += 1
+        assert kyrie.game.view(q, "").actions == q.actions()
+        let h = q.hero.clone()
+        assert h.hp <= 20 && h.xp <= 23 && h.armor <= 4 && h.food <= 4 && h.gold <= 10 && h.potions.len() <= 2
+        assert h.is_dead() == (q.phase == .Lost)
+        let held: u64 = if h.item is .Some(_) { 1 } else { 0 }
+        // Every card is on the table, in the deck or in the hero's hands.
+        let all: Vec<u64> = []
+        for id in q.dungeon.rooms { all.push(id) }
+        for id in q.dungeon.unused { all.push(id) }
+        let total = all.len()
+        all.sort()
+        all.dedup()
+        assert all.len() == total && total + held >= 20 && total <= 20
+        assert moves < 5000
+    }
+    moves
+}
+
+test "a random game always ends, with every stat and card in place" (seed: u64) {
+    let dice = kyrie.rng.seeded(seed)
+    for _ in 0..40 {
+        let q = kyrie.quest.create(kyrie.rng.next(mut dice))
+        let _ = wander(mut q, mut dice)
+    }
+}
+
+/// A quest standing on `room`, ready to resolve it.
+priv fn at(room: u64, class: str) -> kyrie.quest.Quest {
+    let q = kyrie.quest.create(1)
+    let d = q.dungeon.clone()
+    let all: Vec<u64> = [room]
+    for id in 0..20 { if id != room { all.push(id) } }
+    let rooms: Vec<u64> = []
+    let unused: Vec<u64> = []
+    for id in all { if rooms.len() < 8 { rooms.push(id) } else { unused.push(id) } }
+    d.rooms = rooms
+    d.unused = unused
+    q.dungeon = d
+    let _ = q.play("start $class normal")
+    q
+}
+
+test "illegal commands change nothing" {
+    let q = at(16, "rogue")
+    assert !q.play("attack") && !q.play("choose 9") && !q.play("")
+    assert q.phase == .Choose && q.hero.hp == 10
+}
+
+test "characters start with the stats of their cards" {
+    let p = at(16, "priestess").hero.clone()
+    assert p.hp == 13 && p.gold == 2 && p.food == 3 && p.has_potion(.Holy)
+    let m = at(16, "mage").hero.clone()
+    assert m.hp == 11 && m.gold == 3 && m.food == 4 && m.has_potion(.Perception)
+    let c = at(16, "crusader").hero.clone()
+    assert c.hp == 10 && c.armor == 1 && c.food == 4 && c.gold == 0
+}
+
+test "difficulty takes starting stats, never below 0" {
+    let q = kyrie.quest.create(1)
+    assert q.play("start priestess roguelike")
+    assert q.hero.food <= 3 && q.hero.gold <= 4
+    let h = kyrie.hero.create(.Crusader)
+    assert h.gold == 0
+}
+
+test "the bonfire refreshes skills and gives one thing" {
+    let q = at(16, "rogue")
+    assert q.play("choose 1")
+    assert q.hero.food == 4 && q.hero.xp == 0 && q.phase == .Explore
+}
+
+test "the hermit's tunnel swaps two rooms and keeps hidden ones hidden" {
+    let q = at(9, "rogue")
+    let a = q.dungeon.rooms[1]
+    let b = q.dungeon.rooms[7]
+    assert q.play("choose 2") && q.phase == .Tunnel
+    assert !q.play("tunnel 0 3")
+    assert q.play("tunnel 1 7")
+    assert q.dungeon.rooms[1] == b && q.dungeon.rooms[7] == a && !q.dungeon.seen[7]
+}
+
+test "the crow eats, comes along and leaves the deck" {
+    let q = at(12, "rogue")
+    assert q.play("choose 0")
+    assert q.hero.food == 2 && q.hero.item == .Some(.Crow)
+    let before = q.dungeon.rooms[1]
+    assert q.play("skill breeze 1")
+    assert q.dungeon.rooms[1] != before && q.dungeon.seen[1] && q.hero.item == .None
+}
+
+test "the crow only takes food from a hero who has some, and steals gold otherwise" {
+    let q = at(12, "rogue")
+    q.hero.food = 0
+    assert !q.play("choose 0")
+    q.hero.gold = 0
+    assert q.play("choose 1")
+    assert q.hero.hp == 9 && q.hero.item == .None
+}
+
+test "the shelter rests up to 10 HP, never down" {
+    let q = kyrie.quest.create(1)
+    q.hero.hp = 3
+    q.hero.rest_to(10)
+    assert q.hero.hp == 10
+    q.hero.hp = 13
+    q.hero.rest_to(10)
+    assert q.hero.hp == 13
+}
+
+test "a treasure pays more after a monster or a trap" {
+    assert kyrie.cards.treasure_gold(11, false) == 1 && kyrie.cards.treasure_gold(17, false) == 1
+    assert kyrie.cards.treasure_gold(11, true) == 2 && kyrie.cards.treasure_gold(17, true) == 3
+    assert at(17, "rogue").hero.gold == 6
+}
+
+test "prices follow the merchant and the hunter" {
+    let q = at(10, "rogue")
+    q.hero.gold = 10
+    assert !q.play("buy food")
+    assert q.play("buy armor") && q.hero.gold == 5 && q.hero.armor == 1
+    assert q.play("sell armor") && q.hero.gold == 8
+    assert q.play("buy meal") && q.hero.gold == 5 && q.hero.hp == 14
+    assert q.play("buy fire") && q.hero.gold == 0
+    assert q.play("sell fire") && q.hero.gold == 3
+    assert q.play("leave") && q.phase == .Explore
+
+    let k = at(8, "crusader")
+    assert k.play("sell armor") && k.hero.gold == 4
+    k.hero.food = 1
+    k.dungeon.area = 3
+    assert k.play("buy food") && k.hero.gold == 2 && k.hero.food == 2
+}
+
+test "an offering costs 1 gold and never goes past 6" {
+    for seed in 0..40 {
+        let q = at(14, "rogue")
+        q.rng = kyrie.rng.seeded(seed)
+        assert q.play("offer")
+        let .Some(t) = q.throw else { assert false; return }
+        assert q.die == std.num.min(t.dungeon + 1, 6) && q.hero.gold == 4
+    }
+}
+
+test "only a passed tomb check can shift the die, and only by 1" {
+    let shifted: u64 = 0
+    for seed in 0..60 {
+        let q = at(19, "rogue")
+        q.rng = kyrie.rng.seeded(seed)
+        assert q.play("roll")
+        let actions = q.actions()
+        assert actions.contains("minus") == (q.success && q.die > 1)
+        assert actions.contains("plus") == (q.success && q.die < 6)
+        if q.success { shifted += 1 }
+    }
+    assert shifted > 0
+}
+
+test "evasion skips the next room, which still counts as danger" {
+    let q = at(16, "rogue")
+    assert q.play("choose 0")
+    q.dungeon.rooms[1] = 3
+    assert q.play("skill evasion") && q.play("move right")
+    assert q.phase == .Explore && q.dungeon.position == 1 && q.met_danger
+    assert !q.hero.skill_ready
+}
+
+test "clairvoyance reveals up to three rooms, even for a blind mage" {
+    let q = at(16, "mage")
+    assert q.play("choose 0")
+    q.hero.blind = true
+    assert q.play("skill clairvoyance") && q.play("reveal 7") && q.play("reveal 6") && q.play("reveal 5")
+    assert q.phase == .Explore && q.dungeon.seen[7] && !q.dungeon.seen[4]
+}
+
+test "prayer heals 2 HP and lifts a curse" {
+    let q = at(16, "priestess")
+    assert q.play("choose 0")
+    q.hero.cursed = true
+    q.hero.poisoned = true
+    assert q.play("skill prayer")
+    assert q.hero.hp == 15 && !q.hero.cursed && q.hero.poisoned
+}
+
+test "the shield adds 1 armor for the next room only" {
+    let q = at(16, "crusader")
+    assert q.play("choose 0") && q.play("skill shield")
+    q.dungeon.rooms[1] = 9
+    assert q.hero.defense(0) == 2
+    assert q.play("move right") && q.hero.defense(0) == 2
+    assert q.play("choose 1") && q.hero.defense(0) == 1
+}
+
+test "combat skills add to one attack" {
+    let q = at(3, "priestess")
+    assert q.phase == .Fight && q.foe.id == "giant_spider"
+    assert q.play("skill tribute 3")
+    assert q.hero.hp == 10 && !q.play("skill tribute 1")
+    assert q.play("attack")
+    if q.phase == .Fight { assert q.play("strike") }
+    assert q.phase == .Explore && q.hero.xp == 1
+
+    let c = at(3, "crusader")
+    c.hero.armor = 3
+    assert c.play("skill stun") && c.combat.bonus == 6
+}
+
+test "backstab doubles the best die" {
+    let c = kyrie.combat.start(kyrie.combat.Enemy { hp: 50, max_hp: 50, damage: 1 })
+    let h = kyrie.hero.Hero { hp: 10, xp: 6 }
+    c.backstab = true
+    assert c.attack(mut h, kyrie.combat.Throw { dice: [6, 4], dungeon: 1 })
+    assert c.reroll_critical(0, 3)
+    assert c.damage() == 22
+    assert c.strike(mut h) && c.enemy.hp == 28 && !c.backstab
+}
+
+test "the mage's frost stops one attack and leaves the potion for later" {
+    let q = at(6, "mage")
+    q.combat.enemy.hp = 100
+    let _ = q.hero.take_potion(.Fire)
+    assert q.play("skill frost") && q.play("attack")
+    assert q.play("throw fire") && q.play("strike")
+    assert q.hero.hp == 11 && !q.combat.frozen && !q.hero.skill_ready
+}
+
+test "falling in a fight leaves it without a reward" {
+    for seed in 0..200 {
+        let q = at(5, "rogue")
+        q.rng = kyrie.rng.seeded(seed)
+        q.dungeon.area = 3
+        q.combat = kyrie.combat.start(kyrie.cards.monster(5, 2).enemy())
+        q.foe = kyrie.cards.monster(5, 2)
+        let _ = q.play("attack")
+        let hits = if q.throw is .Some(t) { t.dungeon != 1 && q.combat.damage() < 6 } else { false }
+        if !hits { continue }
+        assert q.play("strike")
+        assert q.phase == .Explore && q.dungeon.area == 5 && q.dungeon.room() == .Some(5)
+        assert q.hero.xp == 0 && q.hero.hp == 8 && q.hero.food == 3 && q.met_danger
+        return
+    }
+    assert false
+}
+
+test "a weapon gives free feats and returns to the deck when spent" {
+    let q = at(3, "rogue")
+    q.hero.item = .Some(.Weapon(1))
+    q.dungeon.withdraw(0)
+    q.dungeon.rooms = [3, 19, 18, 17, 16, 15, 14, 13]
+    q.combat.enemy.hp = 100
+    assert q.play("attack") && q.play("feat 0 weapon")
+    assert q.hero.item == .None && q.dungeon.unused.contains(0) && q.hero.hp == 10
+    assert !q.play("feat 0 hp")
+}
+
+test "a full bag can trade a potion for the new one" {
+    let q = at(16, "mage")
+    let _ = q.hero.take_potion(.Fire)
+    q.options = [[.Potion(.Frost)], [.Potion(.Fire)]]
+    assert q.play("choose 0") && q.phase == .Swap
+    assert q.play("discard perception")
+    assert q.hero.has_potion(.Frost) && !q.hero.has_potion(.Perception) && q.phase == .Explore
+}
+
+test "a ghost comes before the rest of the reward" {
+    let q = at(16, "rogue")
+    q.options = [[.Ghost, .Armor(1)], []]
+    assert q.play("choose 0") && q.phase == .Fight && q.hero.armor == 0
+    q.combat.enemy.hp = 1
+    while q.phase == .Fight { assert q.play(if q.combat.phase == .Ready { "attack" } else { "strike" }) }
+    assert q.hero.armor == 1 && q.hero.xp == 2 && q.met_danger
+}
+
+/// Walks a strong hero to the boss of `area`.
+priv fn at_boss(area: u64) -> kyrie.quest.Quest {
+    let q = at(16, "rogue")
+    let _ = q.play("choose 0")
+    q.dungeon.area = area
+    q.dungeon.position = 7
+    q.hero.hp = 20
+    q.hero.food = 4
+    let _ = q.play("move right")
+    q
+}
+
+test "a boss gives XP and a reward, then the hero eats and delves" {
+    let q = at_boss(2)
+    assert q.phase == .Fight && kyrie.cards.BOSS_IDS[q.dungeon.bosses[0]] == q.foe.id
+    q.combat.enemy.hp = 1
+    q.hero.skill_ready = false
+    while q.phase == .Fight { assert q.play(if q.combat.phase == .Ready { "attack" } else { "strike" }) }
+    assert q.phase == .Choose && q.options.len() == 2 && q.hero.gold == 7 && q.hero.xp >= 3
+    assert q.play("choose 1")
+    assert q.dungeon.area == 3 && q.hero.food == 3 && q.hero.skill_ready && q.dungeon.bosses.len() == 3
+}
+
+test "the final boss needs two victories, and damage does not carry over" {
+    let q = at_boss(10)
+    q.dungeon.bosses = [4]
+    q.foe = kyrie.cards.boss(4, 4, 1)
+    q.combat = kyrie.combat.start(q.foe.enemy())
+    assert q.combat.enemy.hp == 25
+    q.combat.enemy_poisoned = true
+    q.combat.bonus = 90
+    assert q.play("attack") && q.play("strike")
+    assert q.phase == .Fight && q.combat.enemy.hp == 20 && q.combat.enemy.damage == 9 && !q.combat.enemy_poisoned
+    q.combat.bonus = 90
+    assert q.play("attack") && q.play("strike")
+    assert q.phase == .Won && q.actions().is_empty()
+}
+
+test "stances move one step per attack and change how dice read" {
+    let q = kyrie.quest.create(1)
+    assert q.actions().contains("start rogue normal stances")
+    let h = kyrie.hero.Hero { hp: 10, xp: 18 }
+    let c = kyrie.combat.start(kyrie.combat.Enemy { hp: 90, max_hp: 90, damage: 3 })
+    c.stance = .Aggressive
+    assert !c.can_stand(.Defensive) && c.can_stand(.Balanced)
+    assert c.attack(mut h, kyrie.combat.Throw { dice: [2, 5, 3], dungeon: 1 })
+    assert c.damage() == 8 && c.reroll_critical(1, 4) && c.damage() == 12
+    assert c.strike(mut h)
+    c.stance = .Defensive
+    assert c.attack(mut h, kyrie.combat.Throw { dice: [1, 6, 2], dungeon: 3 })
+    assert c.damage() == 9 && !c.reroll_critical(1, 6)
+    assert c.strike(mut h) && h.hp == 8
+}
+
+test "bosses have the values of their cards" {
+    for floor in 1..=3 {
+        for id in [0u64, 2, 3] {
+            let f = kyrie.cards.boss(id, floor, 1)
+            assert f.hp == [12u64, 16, 20][floor - 1] && f.damage == [2u64, 4, 6][floor - 1]
+            assert f.reward == [.Xp([2u64, 3, 4][floor - 1]), .Reward]
+        }
+        let g = kyrie.cards.boss(1, floor, 1)
+        assert g.hp == [16u64, 20, 25][floor - 1] && g.damage == [1u64, 2, 4][floor - 1]
+        assert g.effects == [.Weaken, .IgnoreArmor] && g.reward == [.Xp([3u64, 4, 5][floor - 1]), .Reward]
+    }
+    assert kyrie.cards.boss(0, 1, 1).effects == [.Poison]
+    assert kyrie.cards.boss(2, 1, 1).effects == [.Curse]
+    assert kyrie.cards.boss(3, 1, 1).effects == [.IgnoreArmor]
+    let last = kyrie.cards.boss(4, 4, 2)
+    assert last.hp == 20 && last.damage == 9 && last.effects == [.Poison]
+    let first = kyrie.cards.boss(4, 4, 1)
+    assert first.hp == 25 && first.damage == 8 && first.effects == [.Curse]
+}

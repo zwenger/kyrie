@@ -1,0 +1,709 @@
+namespace kyrie.quest
+
+/// What the game is waiting for.
+@derive(Copy, Eq, Show, std.Json)
+pub enum Phase {
+    Setup
+    /// Before dealing an area, with the crow at hand.
+    Prepare
+    Scry
+    Check
+    Offer
+    /// The dice are down: accept, or shift the dungeon die.
+    Result
+    Choose
+    Swap
+    Shop
+    Tunnel
+    Explore
+    Reveal
+    Fight
+    Won
+    Lost
+}
+
+@derive(Copy, Eq, Show)
+priv enum Fight { Room, Ghost, Boss }
+
+pub struct Quest {
+    rng: kyrie.rng.Rng
+    phase: Phase = .Setup
+    hero: kyrie.hero.Hero
+    dungeon: kyrie.dungeon.Dungeon
+    combat: kyrie.combat.Combat
+    foe: kyrie.cards.Foe
+    fight: Fight = .Room
+    boss_part: u64 = 1
+    stances: bool = false
+    /// The last throw, for display.
+    throw: Option<kyrie.combat.Throw> = .None
+    success: bool = false
+    die: u64 = 0
+    shiftable: bool = false
+    /// Icons still to resolve.
+    queue: Vec<kyrie.cards.Op> = []
+    options: Vec<Vec<kyrie.cards.Op>> = []
+    offered_potion: kyrie.hero.Potion = .Fire
+    /// Cards on top of the deck, or rooms left to reveal.
+    scry: Vec<u64> = []
+    reveals: u64 = 0
+    evading: bool = false
+    /// A monster, trap or ghost was resolved in this area.
+    met_danger: bool = false
+    falling: bool = false
+}
+
+pub fn create(seed: u64) -> Quest {
+    let rng = kyrie.rng.seeded(seed)
+    let rooms: Vec<u64> = []
+    for id in 0..kyrie.cards.ROOMS { rooms.push(id) }
+    let dungeon = kyrie.dungeon.start(mut rng, rooms, [0, 1, 2, 3], kyrie.cards.FINAL_BOSS)
+    let foe = kyrie.cards.ghost(1)
+    Quest { rng, hero: kyrie.hero.create(.Rogue), dungeon, combat: kyrie.combat.start(foe.enemy()), foe }
+}
+
+// Words used in commands.
+
+priv const CLASSES: [(str, kyrie.hero.Class); 4] = [
+    ("priestess", .Priestess), ("rogue", .Rogue), ("mage", .Mage), ("crusader", .Crusader)
+]
+priv const LEVELS: [str; 4] = ["normal", "hard", "harder", "roguelike"]
+
+pub fn potion_word(p: kyrie.hero.Potion) -> str {
+    match p {
+        .Fire => "fire"
+        .Frost => "frost"
+        .Poison => "poison"
+        .Healing => "healing"
+        .Holy => "holy"
+        .Perception => "perception"
+    }
+}
+
+priv fn potion_named(word: str) -> kyrie.hero.Potion {
+    for p in kyrie.hero.ALL_POTIONS { if potion_word(p) == word { return p } }
+    .Fire
+}
+
+priv fn number(word: str) -> u64 { std.text.parse_u64(word) ?? 0 }
+
+pub fn Quest.over(q: Quest) -> bool { q.phase == .Won || q.phase == .Lost }
+
+// Every legal command. `play` accepts nothing else.
+
+pub fn Quest.actions(q: Quest) -> Vec<str> {
+    let out: Vec<str> = []
+    match q.phase {
+        .Setup => {
+            for (class, _) in CLASSES {
+                for level in LEVELS {
+                    out.push("start $class $level")
+                    out.push("start $class $level stances")
+                }
+            }
+        }
+        .Prepare => {
+            out.push("continue")
+            out.push("skill foresight")
+        }
+        .Scry => { for place in 0..q.dungeon.unused.len() { out.push("place $place") } }
+        .Check => {
+            out.push("roll")
+            if q.hero.has_potion(.Perception) { out.push("foresee") }
+        }
+        .Offer => {
+            out.push("roll")
+            if q.hero.gold > 0 { out.push("offer") }
+        }
+        .Result => {
+            out.push("accept")
+            if q.shiftable && q.die > 1 { out.push("minus") }
+            if q.shiftable && q.die < 6 { out.push("plus") }
+        }
+        .Choose => {
+            for i in 0..q.options.len() { if q.can_pay(q.options[i]) { out.push("choose $i") } }
+        }
+        .Swap => {
+            out.push("refuse")
+            for p in q.hero.potions { out.push("discard ${potion_word(p)}") }
+        }
+        .Shop => q.shop_actions(mut out)
+        .Tunnel => {
+            for a in 0..kyrie.dungeon.EXIT {
+                for b in a + 1..kyrie.dungeon.EXIT {
+                    if a != q.dungeon.position && b != q.dungeon.position { out.push("tunnel $a $b") }
+                }
+            }
+        }
+        .Explore => q.explore_actions(mut out)
+        .Reveal => {
+            for slot in q.hidden() { out.push("reveal $slot") }
+            out.push("done")
+        }
+        .Fight => q.fight_actions(mut out)
+        .Won | .Lost => {}
+    }
+    if q.phase != .Setup && !q.over() {
+        let h = q.hero
+        if h.has_potion(.Healing) && h.hp < kyrie.hero.MAX_HP { out.push("drink healing") }
+        if h.has_potion(.Holy) && (h.cursed || h.poisoned || h.blind) { out.push("drink holy") }
+        if h.has_potion(.Perception) && h.blind { out.push("drink perception") }
+    }
+    out
+}
+
+/// Feeding the crow needs food. Every other cost can be paid with HP.
+priv fn Quest.can_pay(q: Quest, option: Vec<kyrie.cards.Op>) -> bool {
+    !option.contains(.TakeCrow) || q.hero.food > 0
+}
+
+priv fn Quest.hunter(q: Quest) -> bool {
+    q.dungeon.room() is .Some(id) && kyrie.cards.ROOM_IDS[id] == "hunter"
+}
+
+/// Useless purchases are left out.
+priv fn Quest.shop_actions(q: Quest, mut out: Vec<str>) {
+    out.push("leave")
+    let h = q.hero
+    let hunter = q.hunter()
+    if hunter {
+        if h.gold >= q.dungeon.floor() && h.food < kyrie.hero.MAX_FOOD { out.push("buy food") }
+    } else {
+        if h.gold >= 1 && h.hp < kyrie.hero.MAX_HP { out.push("buy hp") }
+        if h.gold >= 5 && h.armor < kyrie.hero.MAX_ARMOR { out.push("buy armor") }
+    }
+    if h.gold >= 2 && (h.cursed || h.poisoned || h.blind) { out.push("buy blessing") }
+    if h.gold >= 3 && h.hp < kyrie.hero.MAX_HP { out.push("buy meal") }
+    if h.gold >= 5 && h.potions.len() < kyrie.hero.MAX_POTIONS {
+        for p in kyrie.hero.ALL_POTIONS { if !h.has_potion(p) { out.push("buy ${potion_word(p)}") } }
+    }
+    if h.armor > 0 { out.push("sell armor") }
+    for p in h.potions { out.push("sell ${potion_word(p)}") }
+}
+
+/// Rooms still face down.
+priv fn Quest.hidden(q: Quest) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for slot in 0..kyrie.dungeon.EXIT { if !q.dungeon.seen[slot] { out.push(slot) } }
+    out
+}
+
+/// Is there a room, and not only the exit, one step away?
+priv fn Quest.room_ahead(q: Quest) -> bool { q.dungeon.position != 5 && q.dungeon.position != 7 }
+
+priv fn Quest.explore_actions(q: Quest, mut out: Vec<str>) {
+    if q.dungeon.target(.Right) is .Some(_) { out.push("move right") }
+    if q.dungeon.target(.Down) is .Some(_) { out.push("move down") }
+    let h = q.hero
+    if h.skill_ready {
+        match h.class {
+            .Priestess => out.push("skill prayer")
+            .Rogue => { if q.room_ahead() { out.push("skill evasion") } }
+            .Mage => { if !q.hidden().is_empty() { out.push("skill clairvoyance") } }
+            .Crusader => { if q.room_ahead() { out.push("skill shield") } }
+        }
+    }
+    if h.item == .Some(.Crow) {
+        for slot in 0..kyrie.dungeon.EXIT {
+            if q.dungeon.seen[slot] && !q.dungeon.visited[slot] { out.push("skill breeze $slot") }
+        }
+    }
+}
+
+priv fn Quest.fight_actions(q: Quest, mut out: Vec<str>) {
+    let c = q.combat.clone()
+    let h = q.hero.clone()
+    if c.phase == .Ready {
+        out.push("attack")
+        if h.skill_ready && c.bonus == 0 && !c.backstab && !c.charmed {
+            match h.class {
+                .Priestess => { for n in 1..h.hp { out.push("skill tribute $n") } }
+                .Rogue => out.push("skill backstab")
+                .Mage => {
+                    out.push("skill fire")
+                    out.push("skill frost")
+                    if !c.enemy_poisoned { out.push("skill poison") }
+                }
+                .Crusader => { if h.defense(0) > 0 { out.push("skill stun") } }
+            }
+        }
+        if q.stances && !c.stance_moved {
+            if c.can_stand(.Aggressive) { out.push("stance aggressive") }
+            if c.can_stand(.Balanced) { out.push("stance balanced") }
+            if c.can_stand(.Defensive) { out.push("stance defensive") }
+        }
+        return
+    }
+    out.push("strike")
+    for i in 0..c.dice.len() {
+        if c.dice[i].critical { out.push("reroll $i") }
+        if c.can_feat(h, i, .Weapon) { out.push("feat $i weapon") }
+        if c.can_feat(h, i, .Xp) { out.push("feat $i xp") }
+        if c.can_feat(h, i, .Hp) { out.push("feat $i hp") }
+    }
+    if !c.potion_used {
+        if h.has_potion(.Fire) { out.push("throw fire") }
+        if h.has_potion(.Frost) { out.push("throw frost") }
+        if h.has_potion(.Poison) && !c.enemy_poisoned { out.push("throw poison") }
+    }
+}
+
+// Playing a command.
+
+pub fn Quest.play(mut q: Quest, command: str) -> bool {
+    if !q.actions().contains(command) { return false }
+    let words = command.split(" ")
+    let a = if words.len() > 1 { words[1].clone() } else { "" }
+    let b = if words.len() > 2 { words[2].clone() } else { "" }
+    match words[0] {
+        "start" => q.start(a, b, words.len() > 3)
+        "continue" => q.open_area()
+        "place" => q.place(number(a))
+        "roll" => if q.phase == .Offer { q.pray(false) } else { q.check() }
+        "offer" => q.pray(true)
+        "foresee" => {
+            let die = kyrie.rng.d6(mut q.rng)
+            if kyrie.check.foresee(mut q.hero, die) is .Some(c) {
+                q.throw = .Some(kyrie.combat.Throw { dice: [], dungeon: die })
+                q.show(c)
+            }
+        }
+        "minus" => {
+            q.die -= 1
+            q.accept()
+        }
+        "plus" => {
+            q.die += 1
+            q.accept()
+        }
+        "accept" => q.accept()
+        "choose" => {
+            let picked = q.options[number(a)].clone()
+            q.options = []
+            q.resolve(picked)
+        }
+        "refuse" => q.run()
+        "discard" => {
+            let _ = q.hero.drop_potion(potion_named(a))
+            let _ = q.hero.take_potion(q.offered_potion)
+            q.run()
+        }
+        "leave" => q.run()
+        "buy" => q.buy(a)
+        "sell" => q.sell(a)
+        "tunnel" => {
+            q.dungeon.swap(number(a), number(b))
+            q.run()
+        }
+        "move" => q.advance(if a == "right" { .Right } else { .Down })
+        "reveal" => {
+            q.dungeon.seen[number(a)] = true
+            q.reveals -= 1
+            if q.reveals == 0 || q.hidden().is_empty() { q.phase = .Explore }
+        }
+        "done" => { q.phase = .Explore }
+        "skill" => q.use_skill(a, number(b))
+        "stance" => {
+            q.combat.stance_moved = true
+            q.combat.stance = if a == "aggressive" { .Aggressive } else if a == "defensive" { .Defensive } else { .Balanced }
+        }
+        "drink" => {
+            let _ = q.hero.drink(potion_named(a))
+            if q.phase == .Explore { q.dungeon.reveal(q.hero.blind) }
+        }
+        _ => q.fight_on(words[0], a, b)
+    }
+    true
+}
+
+priv fn Quest.start(mut q: Quest, class: str, level: str, stances: bool) {
+    for (word, c) in CLASSES { if word == class { q.hero = kyrie.hero.create(c) } }
+    let (food, hp, gold): (u64, u64, u64) = match level {
+        "hard" => (1, 1, 0)
+        "harder" => (1, 2, 0)
+        "roguelike" => (1, 2, 3)
+        _ => (0, 0, 0)
+    }
+    q.hero.food -= std.num.min(food, q.hero.food)
+    q.hero.gold -= std.num.min(gold, q.hero.gold)
+    q.hero.lose_hp(hp)
+    q.stances = stances
+    q.enter()
+}
+
+/// Resolves the room under the hero.
+priv fn Quest.enter(mut q: Quest) {
+    let .Some(room) = q.dungeon.room() else { return }
+    let floor = q.dungeon.floor()
+    let kind = kyrie.cards.kind(room)
+    q.throw = .None
+    // The card here is in the hero's hands: the room is empty.
+    if q.carried() == .Some(room) {
+        q.evading = false
+        q.explore()
+        return
+    }
+    if kind == .Trap { q.met_danger = true }
+    if q.evading {
+        // An evaded monster still counts as resolved.
+        if kind == .Monster { q.met_danger = true }
+        q.evading = false
+        q.explore()
+        return
+    }
+    match kind {
+        .Monster => q.engage(kyrie.cards.monster(room, floor), .Room)
+        .Trap | .Armory => { q.phase = .Check }
+        .Tomb => {
+            if kyrie.cards.ROOM_IDS[room] == "shelter" { q.hero.rest_to(10) }
+            q.phase = .Check
+        }
+        .Treasure => {
+            q.hero.gain_gold(kyrie.cards.treasure_gold(room, q.met_danger))
+            q.phase = .Check
+        }
+        .Shrine => { q.phase = .Offer }
+        .Merchant => { q.phase = .Shop }
+        .Choice => {
+            if room != kyrie.cards.CROW { q.hero.skill_ready = true }
+            q.ask(kyrie.cards.options(room))
+        }
+    }
+}
+
+priv fn Quest.explore(mut q: Quest) {
+    q.hero.shielded = false
+    q.dungeon.reveal(q.hero.blind)
+    q.phase = .Explore
+}
+
+priv fn Quest.pool(mut q: Quest) -> kyrie.combat.Throw {
+    let dice: Vec<u64> = []
+    for _ in 0..q.hero.level() { dice.push(kyrie.rng.d6(mut q.rng)) }
+    let dungeon = kyrie.rng.d6(mut q.rng)
+    let curse: u64 = if q.hero.cursed { kyrie.rng.d6(mut q.rng) } else { 1 }
+    let poison: u64 = if q.hero.poisoned { kyrie.rng.d6(mut q.rng) } else { 1 }
+    let t = kyrie.combat.Throw { dice, dungeon, curse, poison }
+    q.throw = .Some(t.clone())
+    t
+}
+
+priv fn Quest.check(mut q: Quest) {
+    let t = q.pool()
+    let c = kyrie.check.resolve(mut q.hero, t)
+    if q.hero.is_dead() { q.phase = .Lost } else { q.show(c) }
+}
+
+priv fn Quest.show(mut q: Quest, c: kyrie.check.Check) {
+    q.success = c.success
+    q.die = c.dungeon
+    q.shiftable = c.success && q.dungeon.room() is .Some(room) && kyrie.cards.kind(room) == .Tomb
+    q.phase = .Result
+}
+
+priv fn Quest.pray(mut q: Quest, offering: bool) {
+    let die = kyrie.rng.d6(mut q.rng)
+    q.throw = .Some(kyrie.combat.Throw { dice: [], dungeon: die })
+    if offering {
+        q.hero.lose_gold(1)
+        die = std.num.min(die + 1, 6)
+    }
+    q.show(kyrie.check.Check { success: true, dungeon: die })
+}
+
+priv fn Quest.accept(mut q: Quest) {
+    let .Some(room) = q.dungeon.room() else { return }
+    q.ask(kyrie.cards.outcome(room, q.success, q.die, q.dungeon.floor()))
+}
+
+/// One option resolves at once. Several wait for the player.
+priv fn Quest.ask(mut q: Quest, move options: Vec<Vec<kyrie.cards.Op>>) {
+    if options.len() > 1 {
+        q.options = options
+        q.phase = .Choose
+    } else if options.len() == 1 {
+        q.resolve(options[0].clone())
+    } else {
+        q.run()
+    }
+}
+
+/// Puts icons before the ones already waiting.
+priv fn Quest.resolve(mut q: Quest, move icons: Vec<kyrie.cards.Op>) {
+    for icon in q.queue { icons.push(icon) }
+    q.queue = icons
+    q.run()
+}
+
+/// Resolves icons until one needs the player, then moves the game on.
+priv fn Quest.run(mut q: Quest) {
+    while !q.queue.is_empty() {
+        let icon = q.queue.remove_copy(0) ?? kyrie.cards.Op.Refresh
+        let paused = q.apply(icon)
+        if q.hero.is_dead() {
+            q.phase = .Lost
+            return
+        }
+        if paused { return }
+    }
+    if q.falling {
+        q.fall()
+    } else if q.dungeon.position == kyrie.dungeon.EXIT {
+        q.delve()
+    } else {
+        q.explore()
+    }
+}
+
+/// True when the player has to act before the next icon.
+priv fn Quest.apply(mut q: Quest, icon: kyrie.cards.Op) -> bool {
+    match icon {
+        .Xp(n) => q.hero.gain_xp(n)
+        .Hp(n) => q.hero.gain_hp(n)
+        .Armor(n) => q.hero.gain_armor(n)
+        .Food(n) => q.hero.gain_food(n)
+        .Gold(n) => q.hero.gain_gold(n)
+        .LoseXp(n) => q.hero.lose_xp(n)
+        .LoseHp(n) => q.hero.lose_hp(n)
+        .LoseArmor(n) => q.hero.lose_armor(n)
+        .LoseFood(n) => q.hero.lose_food(n)
+        .LoseGold(n) => q.hero.lose_gold(n)
+        .Potion(kind) => {
+            if !q.hero.take_potion(kind) && !q.hero.has_potion(kind) {
+                q.offered_potion = kind
+                q.phase = .Swap
+                return true
+            }
+        }
+        .Curse => { q.hero.cursed = true }
+        .Poison => { q.hero.poisoned = true }
+        .Blind => { q.hero.blind = true }
+        .Bless => q.hero.bless()
+        .Refresh => { q.hero.skill_ready = true }
+        .Fall => { q.falling = true }
+        .Ghost => {
+            q.engage(kyrie.cards.ghost(q.dungeon.floor()), .Ghost)
+            return true
+        }
+        .Reward => {
+            q.hero.gain_gold(2)
+            let die = kyrie.rng.d6(mut q.rng)
+            q.throw = .Some(kyrie.combat.Throw { dice: [], dungeon: die })
+            q.options = kyrie.cards.reward(die)
+            q.phase = .Choose
+            return true
+        }
+        .Tunnel => {
+            q.phase = .Tunnel
+            return true
+        }
+        .TakeCrow => q.take_item(.Crow)
+        .TakeWeapon(feats) => q.take_item(.Weapon(feats))
+    }
+    false
+}
+
+priv fn Quest.take_item(mut q: Quest, item: kyrie.hero.Item) {
+    q.drop_item()
+    q.hero.item = .Some(item)
+}
+
+priv fn item_card(item: kyrie.hero.Item) -> u64 {
+    if item == .Crow { kyrie.cards.CROW } else { kyrie.cards.ARMORY }
+}
+
+priv fn Quest.drop_item(mut q: Quest) {
+    if q.hero.item is .Some(item) { q.dungeon.give_back(item_card(item)) }
+    q.hero.item = .None
+}
+
+// Moving on.
+
+priv fn Quest.advance(mut q: Quest, step: kyrie.dungeon.Step) {
+    let _ = q.dungeon.walk(step)
+    if q.dungeon.position != kyrie.dungeon.EXIT {
+        q.enter()
+    } else if q.dungeon.has_boss() {
+        q.boss_part = 1
+        q.engage(kyrie.cards.boss(q.dungeon.bosses[0], q.dungeon.floor(), 1), .Boss)
+    } else {
+        q.delve()
+    }
+}
+
+/// The hero carries the item's card, so it must not be dealt.
+priv fn Quest.withdraw_item(mut q: Quest) {
+    if q.hero.item is .Some(item) { q.dungeon.withdraw(item_card(item)) }
+}
+
+priv fn Quest.delve(mut q: Quest) {
+    q.throw = .None
+    let _ = q.dungeon.delve(mut q.hero, mut q.rng)
+    if q.hero.is_dead() {
+        q.phase = .Lost
+        return
+    }
+    q.hero.skill_ready = true
+    q.withdraw_item()
+    if q.hero.item == .Some(.Crow) { q.phase = .Prepare } else { q.open_area() }
+}
+
+priv fn Quest.open_area(mut q: Quest) {
+    q.met_danger = false
+    q.dungeon.deal()
+    q.enter()
+}
+
+priv fn Quest.place(mut q: Quest, place: u64) {
+    let card = q.scry[0]
+    q.dungeon.bury(card, place)
+    let left: Vec<u64> = []
+    for i in 1..q.scry.len() { left.push(q.scry[i]) }
+    q.scry = move left
+    if q.scry.is_empty() { q.open_area() }
+}
+
+/// The room the hero fell from is the start of the new area, already resolved.
+priv fn Quest.fall(mut q: Quest) {
+    q.falling = false
+    if q.dungeon.fall(mut q.rng, q.carried()) {
+        q.met_danger = q.dungeon.room() is .Some(room)
+            && (kyrie.cards.kind(room) == .Trap || kyrie.cards.kind(room) == .Monster)
+    }
+    q.explore()
+}
+
+priv fn Quest.carried(q: Quest) -> Option<u64> {
+    if q.hero.item is .Some(item) { .Some(item_card(item)) } else { .None }
+}
+
+// Trading.
+
+priv fn Quest.buy(mut q: Quest, what: str) {
+    let floor = q.dungeon.floor()
+    let price: u64 = match what {
+        "food" => floor
+        "hp" => 1
+        "blessing" => 2
+        "meal" => 3
+        _ => 5
+    }
+    q.hero.lose_gold(price)
+    match what {
+        "food" => q.hero.gain_food(1)
+        "hp" => q.hero.gain_hp(1)
+        "blessing" => q.hero.bless()
+        "meal" => q.hero.gain_hp(4)
+        "armor" => q.hero.gain_armor(1)
+        _ => { let _ = q.hero.take_potion(potion_named(what)) }
+    }
+}
+
+priv fn Quest.sell(mut q: Quest, what: str) {
+    let hunter = q.hunter()
+    if what == "armor" {
+        q.hero.armor -= 1
+        q.hero.gain_gold(if hunter { 4 } else { 3 })
+    } else {
+        let _ = q.hero.drop_potion(potion_named(what))
+        q.hero.gain_gold(if hunter { 2 } else { 3 })
+    }
+}
+
+// Skills.
+
+priv fn Quest.use_skill(mut q: Quest, name: str, n: u64) {
+    match name {
+        "foresight" => {
+            q.drop_item()
+            // The crow returns to the deck after the look, so it can be dealt again.
+            q.scry = [q.dungeon.unused[0], q.dungeon.unused[1]]
+            q.phase = .Scry
+            return
+        }
+        "breeze" => {
+            q.dungeon.trade(mut q.rng, n, q.hero.blind)
+            q.drop_item()
+            return
+        }
+        _ => { q.hero.skill_ready = false }
+    }
+    match name {
+        "prayer" => {
+            q.hero.gain_hp(2)
+            q.hero.cursed = false
+        }
+        "evasion" => { q.evading = true }
+        "shield" => { q.hero.shielded = true }
+        "clairvoyance" => {
+            q.reveals = 3
+            q.phase = .Reveal
+        }
+        "tribute" => {
+            q.hero.lose_hp(n)
+            q.combat.bonus = 2 * n
+        }
+        "backstab" => { q.combat.backstab = true }
+        "stun" => { q.combat.bonus = 2 * q.hero.defense(0) }
+        _ => q.combat.charm(potion_named(name))
+    }
+}
+
+// Fighting.
+
+priv fn Quest.engage(mut q: Quest, move foe: kyrie.cards.Foe, fight: Fight) {
+    if fight != .Boss { q.met_danger = true }
+    q.combat = kyrie.combat.start(foe.enemy())
+    q.foe = foe
+    q.fight = fight
+    q.phase = .Fight
+}
+
+priv fn Quest.fight_on(mut q: Quest, verb: str, a: str, b: str) {
+    if verb == "attack" {
+        let t = q.pool()
+        let _ = q.combat.attack(mut q.hero, t)
+    } else if verb == "reroll" || verb == "feat" {
+        let face = kyrie.rng.d6(mut q.rng)
+        let price: kyrie.combat.Price = if b == "xp" { .Xp } else if b == "hp" { .Hp } else { .Weapon }
+        let _ = if verb == "reroll" {
+            q.combat.reroll_critical(number(a), face)
+        } else {
+            q.combat.feat(mut q.hero, number(a), price, face)
+        }
+        // A spent weapon goes back to the deck.
+        if q.hero.item == .Some(.Weapon(0)) { q.drop_item() }
+    } else if verb == "throw" {
+        let _ = q.combat.throw_potion(mut q.hero, potion_named(a))
+    } else if verb == "strike" {
+        let _ = q.combat.strike(mut q.hero)
+    }
+    q.after_blow()
+}
+
+priv fn Quest.after_blow(mut q: Quest) {
+    let ended = q.combat.phase
+    let fell = q.combat.fell
+    if ended == .Lost {
+        q.phase = .Lost
+    } else if ended == .Won {
+        q.win()
+    } else if fell && q.fight != .Boss && kyrie.dungeon.area_below(q.dungeon.area) is .Some(_) {
+        // Falling leaves the fight behind, without its reward.
+        q.queue = []
+        q.fall()
+    }
+}
+
+priv fn Quest.win(mut q: Quest) {
+    if q.fight == .Boss && q.dungeon.area == kyrie.dungeon.LAST_AREA {
+        if q.boss_part == 1 {
+            q.boss_part = 2
+            q.engage(kyrie.cards.boss(kyrie.cards.FINAL_BOSS, 4, 2), .Boss)
+        } else {
+            q.phase = .Won
+        }
+        return
+    }
+    q.resolve(q.foe.reward.clone())
+}

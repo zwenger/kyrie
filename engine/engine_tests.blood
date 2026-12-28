@@ -3,16 +3,8 @@ namespace kyrie.tests
 priv fn replay_text(input: str) -> str { kyrie.game.replay_bytes(std.bytes.of_str(input)) }
 
 test "the same log always gives the same state" (seed: u64) {
-    let log = "{\"seed\":${seed},\"commands\":[\"roll\",\"roll\",\"roll\"]}"
+    let log = "{\"seed\":${seed},\"commands\":[\"start rogue normal\"]}"
     assert replay_text(log) == replay_text(log)
-}
-
-test "adding a command keeps earlier results" (seed: u64) {
-    let short = kyrie.game.replay(kyrie.game.Log { seed, commands: ["roll"] })
-    let long = kyrie.game.replay(kyrie.game.Log { seed, commands: ["roll", "roll"] })
-    assert short.rolls.len() == 1
-    assert long.rolls.len() == 2
-    assert long.rolls[0] == short.rolls[0]
 }
 
 test "a die is fair and stays in 1..=6" (seed: u64) {
@@ -33,6 +25,12 @@ test "SplitMix64 matches its reference output for seed 0" {
 }
 
 test "bad input is reported, not trapped" {
-    assert replay_text("nope") == "{\"rolls\":[],\"error\":\"bad_input\"}"
-    assert replay_text("{\"seed\":1,\"commands\":[\"fly\"]}") == "{\"rolls\":[],\"error\":\"unknown_command\"}"
+    assert replay_text("nope").contains("\"error\":\"bad_input\"")
+    assert replay_text("{\"seed\":1,\"commands\":[\"fly\"]}").contains("\"error\":\"illegal_command\"")
+}
+
+test "face-down rooms are never shown" {
+    let s = kyrie.game.replay(kyrie.game.Log { seed: 3, commands: ["start mage normal"] })
+    assert s.rooms[0] != ""
+    for slot in [2u64, 4, 5, 6, 7] { assert s.rooms[slot] == "" }
 }

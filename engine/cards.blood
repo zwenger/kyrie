@@ -1,0 +1,236 @@
+namespace kyrie.cards
+
+/// One icon of a card. Icons resolve from left to right.
+@derive(Copy, Eq, Show, std.Json)
+pub enum Op {
+    Xp { n: u64 }
+    Hp { n: u64 }
+    Armor { n: u64 }
+    Food { n: u64 }
+    Gold { n: u64 }
+    LoseXp { n: u64 }
+    LoseHp { n: u64 }
+    LoseArmor { n: u64 }
+    LoseFood { n: u64 }
+    LoseGold { n: u64 }
+    Potion { kind: kyrie.hero.Potion }
+    Curse
+    Poison
+    Blind
+    Bless
+    Refresh
+    Fall
+    Ghost
+    Reward
+    Tunnel
+    TakeCrow
+    TakeWeapon { feats: u64 }
+}
+
+/// How a room is resolved.
+@derive(Copy, Eq, Show, std.Json)
+pub enum Kind { Monster, Trap, Tomb, Treasure, Armory, Shrine, Merchant, Choice }
+
+pub const ROOMS: u64 = 20
+pub const FINAL_BOSS: u64 = 4
+pub const CROW: u64 = 12
+pub const ARMORY: u64 = 0
+
+/// Ids are also the asset names.
+pub const ROOM_IDS: [str; 20] = [
+    "armory", "bat_cave", "corridor", "goblins", "mushroom_cave"
+    "burrowers", "cursed_guards", "spikes", "hunter", "hermit"
+    "merchant", "treasure", "crow", "shelter", "shrine"
+    "pendulums", "bonfire", "trapped_treasure", "maze", "tomb"
+]
+
+pub const BOSS_IDS: [str; 5] = ["spider_queen", "ghoul", "cursed_dragon", "kings_guard", "og_remains"]
+
+pub fn kind(room: u64) -> Kind {
+    match ROOM_IDS[room] {
+        "goblins" | "burrowers" | "cursed_guards" => .Monster
+        "bat_cave" | "spikes" | "pendulums" | "maze" => .Trap
+        "corridor" | "mushroom_cave" | "shelter" | "tomb" => .Tomb
+        "treasure" | "trapped_treasure" => .Treasure
+        "armory" => .Armory
+        "shrine" => .Shrine
+        "hunter" | "merchant" => .Merchant
+        _ => .Choice
+    }
+}
+
+/// What a die result does. More than one entry means the player picks one.
+pub fn outcome(room: u64, success: bool, die: u64, floor: u64) -> Vec<Vec<Op>> {
+    let pair = (die + 1) / 2
+    match ROOM_IDS[room] {
+        "bat_cave" => match (pair, success) {
+            (1, false) => [[.LoseHp(floor)]]
+            (1, true) => [[.Potion(.Poison)]]
+            (2, false) => [[.LoseArmor(1), .Blind]]
+            (2, true) => [[.Food(2)]]
+            (_, false) => [[.LoseFood(1), .Blind]]
+            (_, true) => [[.Xp(2)]]
+        }
+        "spikes" => match (pair, success) {
+            (1, false) => [[.LoseHp(1), .Poison]]
+            (1, true) => [[.Xp(1)]]
+            (2, false) => [[.LoseHp(floor)]]
+            (2, true) => [[.Xp(2)]]
+            (_, false) => [[.LoseHp(3), .Fall]]
+            (_, true) => [[.Potion(.Perception)]]
+        }
+        "pendulums" => match (pair, success) {
+            (1, false) => [[.LoseFood(floor)]]
+            (1, true) => [[.Potion(.Holy)]]
+            (2, false) => [[.LoseArmor(1)]]
+            (2, true) => [[.Armor(1)]]
+            (_, false) => [[.LoseHp(floor), .Poison]]
+            (_, true) => [[.Potion(.Perception)]]
+        }
+        "maze" => match (pair, success) {
+            (1, false) => []
+            (2, false) => [[.LoseXp(1)]]
+            (_, false) => [[.LoseXp(2)]]
+            (_, true) => [[.Gold(pair + 1)]]
+        }
+        "corridor" => match die {
+            1 | 2 => []
+            3 | 4 => [[.Food(1)]]
+            5 => [[.Fall, .LoseHp(2)]]
+            _ => [[.Ghost]]
+        }
+        "mushroom_cave" => match die {
+            1 => [[.Ghost]]
+            2 | 3 => [[.Food(1)]]
+            4 => [[.LoseFood(1)]]
+            5 => [[.Xp(2)]]
+            _ => [[.Poison]]
+        }
+        "shelter" => match die {
+            1 | 2 => [[.Potion(.Fire)], [.Potion(.Poison)], [.Xp(2)]]
+            3 => [[.LoseXp(1)]]
+            4 => [[.Potion(.Holy)], [.Potion(.Healing)]]
+            5 => [[.LoseHp(3)]]
+            _ => [[.Ghost]]
+        }
+        "tomb" => match die {
+            1 => [[.Potion(.Holy)]]
+            2 => [[.Food(1)]]
+            3 => [[.Gold(1)]]
+            4 => [[.Xp(1)]]
+            5 => [[.LoseFood(1)]]
+            _ => [[.Ghost]]
+        }
+        "shrine" => match die {
+            1 => [[.Poison, .Curse]]
+            2 | 3 => [[.Curse]]
+            4 => [[.Hp(2), .Bless]]
+            5 => [[.Hp(1), .Bless]]
+            _ => [[.Hp(1)]]
+        }
+        "treasure" => if !success { [] } else { match die {
+            1 => [[.Armor(1)], [.Xp(2)]]
+            2 => [[.Xp(1)], [.Gold(1)]]
+            3 => [[.Potion(.Fire)], [.Gold(2)]]
+            4 => [[.Potion(.Poison)], [.Potion(.Perception)]]
+            5 => [[.Potion(.Healing)], [.Xp(2)]]
+            _ => [[.Potion(.Frost)], [.Refresh]]
+        } }
+        "trapped_treasure" => if !success { [] } else { match die {
+            1 => [[.Gold(1)]]
+            2 => [[.Gold(2)]]
+            3 => [[.Hp(5)]]
+            4 => [[.Potion(.Fire)], [.Potion(.Frost)], [.Potion(.Poison)]]
+            5 => [[.Ghost, .Gold(2)]]
+            _ => [[.Ghost, .Armor(1)]]
+        } }
+        // The weapon is optional.
+        "armory" => if !success { [] } else {
+            [[.TakeWeapon(if die <= 3 { 1 } else if die <= 5 { 2 } else { 3 })], []]
+        }
+        _ => []
+    }
+}
+
+/// The rooms where the player just picks an action.
+pub fn options(room: u64) -> Vec<Vec<Op>> {
+    match ROOM_IDS[room] {
+        "hermit" => [[.LoseXp(1), .Gold(3)], [.LoseFood(1), .Hp(3)], [.Tunnel]]
+        "bonfire" => [[.Xp(1)], [.Food(1)], [.Hp(2)]]
+        "crow" => [[.LoseFood(1), .TakeCrow], [.LoseGold(1)]]
+        _ => []
+    }
+}
+
+pub fn treasure_gold(room: u64, met_danger: bool) -> u64 {
+    if !met_danger { 1 } else if ROOM_IDS[room] == "treasure" { 2 } else { 3 }
+}
+
+/// The reference card behind the ghost. It also gives 2 gold.
+pub fn reward(die: u64) -> Vec<Vec<Op>> {
+    match die {
+        1 => [[.Potion(.Fire)], [.Xp(2)]]
+        2 => [[.Potion(.Frost)], [.Gold(2)]]
+        3 => [[.Potion(.Poison)], [.Xp(2)]]
+        4 => [[.Potion(.Healing)], [.Armor(1)]]
+        5 => [[.Potion(.Holy)], [.Gold(2)]]
+        _ => [[.Potion(.Perception)], [.Armor(1)]]
+    }
+}
+
+@derive(Eq, Show, std.Json)
+pub struct Foe { id: str, hp: u64, damage: u64, effects: Vec<kyrie.combat.Effect> = [], reward: Vec<Op> = [] }
+
+pub fn Foe.enemy(f: Foe) -> kyrie.combat.Enemy {
+    kyrie.combat.Enemy { hp: f.hp, max_hp: f.hp, damage: f.damage, effects: f.effects.clone() }
+}
+
+pub fn monster(room: u64, floor: u64) -> Foe {
+    match (ROOM_IDS[room], floor) {
+        ("goblins", 1) => Foe { id: "giant_spider", hp: 6, damage: 2, reward: [.Xp(1)] }
+        ("goblins", 2) => Foe { id: "goblin_warrior", hp: 9, damage: 4, reward: [.Xp(2)] }
+        ("goblins", 3) => Foe { id: "undead_crossbowman", hp: 12, damage: 6, effects: [.Poison], reward: [.Xp(2)] }
+        ("goblins", _) => Foe { id: "royal_guard", hp: 15, damage: 8, effects: [.Poison], reward: [.Xp(3)] }
+        ("burrowers", 1) => Foe { id: "mutant_fly", hp: 4, damage: 2, effects: [.IgnoreArmor], reward: [.Gold(2)] }
+        ("burrowers", 2) => Foe { id: "burrowing_worm", hp: 6, damage: 2, effects: [.Fall], reward: [.Xp(2)] }
+        ("burrowers", 3) => Foe { id: "dire_wolf", hp: 8, damage: 5, effects: [.IgnoreArmor], reward: [.Food(1)] }
+        ("burrowers", _) => Foe { id: "ancestor_spirit", hp: 10, damage: 5, effects: [.Weaken], reward: [.Gold(3)] }
+        (_, 1) => Foe { id: "giant_rat", hp: 6, damage: 2, reward: [.Xp(1)] }
+        (_, 2) => Foe { id: "skeleton_soldier", hp: 9, damage: 4, reward: [.Xp(2)] }
+        (_, 3) => Foe { id: "lesser_wyrm", hp: 12, damage: 6, effects: [.Curse], reward: [.Xp(2)] }
+        _ => Foe { id: "cursed_guard", hp: 15, damage: 8, effects: [.Curse], reward: [.Xp(3)] }
+    }
+}
+
+pub fn ghost(floor: u64) -> Foe {
+    match floor {
+        1 => Foe { id: "spirit", hp: 10, damage: 1, reward: [.Xp(2)] }
+        2 => Foe { id: "ghost", hp: 12, damage: 2, effects: [.Weaken], reward: [.Xp(2)] }
+        3 => Foe { id: "shade", hp: 14, damage: 3, effects: [.Blind], reward: [.Xp(3)] }
+        _ => Foe { id: "wraith", hp: 16, damage: 5, effects: [.IgnoreArmor], reward: [.Xp(3)] }
+    }
+}
+
+/// `part` only matters for the final boss, who has two.
+pub fn boss(id: u64, floor: u64, part: u64) -> Foe {
+    let name = BOSS_IDS[id].clone()
+    if id == FINAL_BOSS {
+        return if part == 1 {
+            Foe { id: name, hp: 25, damage: 8, effects: [.Curse] }
+        } else {
+            Foe { id: name, hp: 20, damage: 9, effects: [.Poison] }
+        }
+    }
+    let reward: Vec<Op> = [.Xp(floor + 1), .Reward]
+    if name == "ghoul" {
+        let hp: u64 = if floor == 1 { 16 } else if floor == 2 { 20 } else { 25 }
+        let damage: u64 = if floor == 1 { 1 } else if floor == 2 { 2 } else { 4 }
+        return Foe { id: name, hp, damage, effects: [.Weaken, .IgnoreArmor], reward: [.Xp(floor + 2), .Reward] }
+    }
+    let effect: kyrie.combat.Effect = match name {
+        "spider_queen" => .Poison
+        "cursed_dragon" => .Curse
+        _ => .IgnoreArmor
+    }
+    Foe { id: name, hp: 8 + 4 * floor, damage: 2 * floor, effects: [effect], reward }
+}

@@ -7,18 +7,22 @@ pub enum Effect { Curse, Poison, Blind, Weaken, IgnoreArmor, Fall, Regenerate { 
 pub struct Enemy { hp: u64, max_hp: u64, damage: u64, effects: Vec<Effect> = [] }
 
 /// The faces of one throw. Curse and poison dice only count while the hero has them.
-@derive(Eq, Show)
+@derive(Eq, Show, std.Json)
 pub struct Throw { dice: Vec<u64>, dungeon: u64, curse: u64 = 1, poison: u64 = 1 }
 
-/// One character die. `last` is the value of its latest roll, where 1 is a miss.
+/// One character die. `total` is 0 after a miss.
 @derive(Copy, Eq, Show, std.Json)
-pub struct Die { total: u64, last: u64, feat_used: bool }
+pub struct Die { total: u64, last: u64, critical: bool, feat_used: bool }
 
 @derive(Copy, Eq, Show, std.Json)
 pub enum Phase { Ready, Rolled, Won, Lost }
 
 @derive(Copy, Eq, Show, std.Json)
-pub enum Price { Xp, Hp }
+pub enum Price { Xp, Hp, Weapon }
+
+/// Optional variant: how the hero reads the dice.
+@derive(Copy, Eq, Show, std.Json)
+pub enum Stance { Aggressive, Balanced, Defensive }
 
 @derive(Eq, Show, std.Json)
 pub struct Combat {
@@ -28,9 +32,16 @@ pub struct Combat {
     dungeon: u64 = 0
     curse_active: bool = false
     potion_used: bool = false
-    fire: bool = false
+    fires: u64 = 0
     frozen: bool = false
     enemy_poisoned: bool = false
+    stance: Stance = .Balanced
+    /// Damage from a combat skill, for this attack only.
+    bonus: u64 = 0
+    backstab: bool = false
+    /// The mage's spell: a potion effect that does not use up the attack's potion.
+    charmed: bool = false
+    stance_moved: bool = false
     /// The last attack made the hero fall to the floor below.
     fell: bool = false
 }
@@ -40,13 +51,21 @@ pub fn start(move enemy: Enemy) -> Combat { Combat { enemy } }
 /// Curse and poison dice show their symbol on 4, 5 and 6.
 pub fn has_symbol(face: u64) -> bool { face >= 4 }
 
-/// A curse takes 1 from the roll, so a 2 becomes a miss.
-priv fn value(c: Combat, face: u64) -> u64 {
-    if c.curse_active && face > 1 { face - 1 } else { face }
+/// Reads a face on top of what the die already has. A curse takes 1 from every roll.
+priv fn Combat.read(c: Combat, face: u64, before: u64, feat_used: bool) -> Die {
+    let value: u64 = if c.curse_active && face > 1 { face - 1 } else { face }
+    let (miss_up_to, critical_from): (u64, u64) = match c.stance {
+        .Aggressive => (2, 5)
+        .Balanced => (1, 6)
+        .Defensive => (0, 7)
+    }
+    let total: u64 = if value <= miss_up_to { 0 } else { before + value }
+    Die { total, last: value, critical: value >= critical_from, feat_used }
 }
 
-priv fn fresh(v: u64, feat_used: bool) -> Die {
-    Die { total: if v == 1 { 0 } else { v }, last: v, feat_used }
+/// The stance moves one step at a time, before the attack.
+pub fn Combat.can_stand(c: Combat, stance: Stance) -> bool {
+    c.phase == .Ready && c.stance != stance && (c.stance == .Balanced || stance == .Balanced)
 }
 
 /// Starts the hero's attack. Needs one face per level.
@@ -54,12 +73,10 @@ pub fn Combat.attack(mut c: Combat, mut h: kyrie.hero.Hero, t: Throw) -> bool {
     if c.phase != .Ready || t.dice.len() != h.level() { return false }
     c.curse_active = h.cursed && has_symbol(t.curse)
     let dice: Vec<Die> = []
-    for face in t.dice { dice.push(fresh(value(c, face), false)) }
+    for face in t.dice { dice.push(c.read(face, 0, false)) }
     c.dice = move dice
     c.dungeon = t.dungeon
     c.potion_used = false
-    c.fire = false
-    c.frozen = false
     c.fell = false
     if h.poisoned && has_symbol(t.poison) { h.lose_hp(1) }
     c.phase = if h.is_dead() { .Lost } else { .Rolled }
@@ -70,26 +87,41 @@ pub fn Combat.attack(mut c: Combat, mut h: kyrie.hero.Hero, t: Throw) -> bool {
 pub fn Combat.reroll_critical(mut c: Combat, index: u64, face: u64) -> bool {
     if c.phase != .Rolled || index >= c.dice.len() { return false }
     let die = c.dice[index]
-    if die.last != 6 { return false }
-    let v = value(c, face)
-    c.dice[index] = Die { total: if v == 1 { 0 } else { die.total + v }, last: v, feat_used: die.feat_used }
+    if !die.critical { return false }
+    c.dice[index] = c.read(face, die.total, die.feat_used)
     true
 }
 
 pub fn Combat.can_feat(c: Combat, h: kyrie.hero.Hero, index: u64, price: Price) -> bool {
     if c.phase != .Rolled || index >= c.dice.len() || c.dice[index].feat_used { return false }
-    match price { .Xp => h.xp >= 1, .Hp => h.hp > 2 }
+    match price {
+        .Xp => h.xp >= 1
+        .Hp => h.hp > 2
+        .Weapon => match h.item { .Some(.Weapon(feats)) => feats > 0, _ => false }
+    }
 }
 
-/// Replaces a whole die, once per die and attack, for 1 XP or 2 HP.
+/// Replaces a whole die, once per die and attack, for 1 XP, 2 HP or a use of the weapon.
 pub fn Combat.feat(mut c: Combat, mut h: kyrie.hero.Hero, index: u64, price: Price, face: u64) -> bool {
     if !c.can_feat(h, index, price) { return false }
     match price {
         .Xp => h.lose_xp(1)
         .Hp => h.lose_hp(2)
+        .Weapon => { if h.item is .Some(.Weapon(feats)) { h.item = .Some(.Weapon(feats - 1)) } }
     }
-    c.dice[index] = fresh(value(c, face), true)
+    c.dice[index] = c.read(face, 0, true)
     true
+}
+
+priv fn Combat.cast(mut c: Combat, p: kyrie.hero.Potion) {
+    if p == .Fire { c.fires += 1 }
+    if p == .Frost { c.frozen = true }
+    if p == .Poison { c.enemy_poisoned = true }
+}
+
+pub fn Combat.charm(mut c: Combat, p: kyrie.hero.Potion) {
+    c.charmed = true
+    c.cast(p)
 }
 
 /// Fire, Frost and Poison: one per attack.
@@ -99,16 +131,20 @@ pub fn Combat.throw_potion(mut c: Combat, mut h: kyrie.hero.Hero, p: kyrie.hero.
     if p == .Poison && c.enemy_poisoned { return false }
     if !h.drop_potion(p) { return false }
     c.potion_used = true
-    if p == .Fire { c.fire = true }
-    if p == .Frost { c.frozen = true }
-    if p == .Poison { c.enemy_poisoned = true }
+    c.cast(p)
     true
 }
 
 pub fn Combat.damage(c: Combat) -> u64 {
     let sum: u64 = 0
-    for die in c.dice { sum += die.total }
-    if c.fire { sum += 7 }
+    let best: u64 = 0
+    for die in c.dice {
+        sum += die.total
+        best = std.num.max(best, die.total)
+    }
+    if c.backstab { sum += best }
+    sum += c.bonus
+    sum += 7 * c.fires
     if c.enemy_poisoned { sum += 4 }
     sum
 }
@@ -117,6 +153,13 @@ pub fn Combat.damage(c: Combat) -> u64 {
 pub fn Combat.strike(mut c: Combat, mut h: kyrie.hero.Hero) -> bool {
     if c.phase != .Rolled { return false }
     let dealt = c.damage()
+    c.bonus = 0
+    c.backstab = false
+    c.charmed = false
+    c.stance_moved = false
+    c.fires = 0
+    let frozen = c.frozen
+    c.frozen = false
     if dealt >= c.enemy.hp {
         c.enemy.hp = 0
         c.phase = .Won
@@ -124,10 +167,10 @@ pub fn Combat.strike(mut c: Combat, mut h: kyrie.hero.Hero) -> bool {
     }
     c.enemy.hp -= dealt
     c.phase = .Ready
-    if c.frozen || c.dungeon == 1 { return true }
+    if frozen || c.dungeon == 1 { return true }
 
     let pierces = c.dungeon == 6 || c.enemy.effects.contains(.IgnoreArmor)
-    let armor: u64 = if pierces { 0 } else { h.armor }
+    let armor: u64 = if pierces { 0 } else { h.defense(if c.stance == .Defensive { 1 } else { 0 }) }
     // Without lost HP, no effect applies.
     if c.enemy.damage <= armor { return true }
     h.lose_hp(c.enemy.damage - armor)

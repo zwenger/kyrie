@@ -14,8 +14,9 @@ pub fn resolve(mut h: kyrie.hero.Hero, t: kyrie.combat.Throw) -> Check {
     Check { success, dungeon: t.dungeon }
 }
 
-/// A Perception potion replaces the roll: only the dungeon die is thrown.
+/// A Perception potion replaces the roll: only the dungeon die is thrown. It cures Blindness too.
 pub fn foresee(mut h: kyrie.hero.Hero, dungeon: u64) -> Option<Check> {
     if !h.drop_potion(.Perception) { return .None }
+    h.blind = false
     .Some(Check { success: true, dungeon })
 }
