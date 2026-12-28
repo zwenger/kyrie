@@ -1,7 +1,7 @@
-"""python3 cards.py FOLDER writes one SVG per card and prints which card ids use each one."""
+"""python3 cards.py FOLDER writes one SVG per drawing and prints which ids use each one."""
 import json, sys
 from pathlib import Path
-import bosses, heroes, monsters, outcomes, rooms
+import boards, bosses, emblems, heroes, monsters, outcomes, rooms
 
 CARDS = {
     heroes: ['crusader', 'priestess', 'rogue', 'mage'],
@@ -19,6 +19,11 @@ CARDS = {
                'warriors_shelter', 'mages_trap', 'place_of_prayer', 'rogues_trap', 'adventurers_ghost',
                'misfortune', 'evil_eye', 'guardian_spirit', 'black_heart', 'little_faith',
                'holy_potion', 'tomb_food', 'gold_pieces', 'manuscript', 'tomb_rats', 'tomb_ghost'],
+    boards: ['dungeon', 'tower', 'dungeon_board', 'tower_board', 'hero_board', 'campaign_sheet'],
+    emblems: ['agile_1', 'agile_2', 'intuition', 'perfect_sight', 'charisma',
+              'endurance', 'hunting', 'good_health', 'insight', 'morale',
+              'resolve_1', 'resolve_2', 'sword_mastery', 'sturdy_1', 'sturdy_2',
+              'ernazar_bone', 'pilgrim_flesh', 'constantine_eye', 'og_blood', 'progress'],
 }
 # The printed deck has four monster cards: these three rooms and the ghost.
 ROOMS = {'goblins': 'goblin_warrior', 'burrowers': 'burrowing_worm', 'cursed_guards': 'skeleton_soldier'}

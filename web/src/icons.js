@@ -41,6 +41,8 @@ const ICONS = {
   check: `<rect x="2" y="2" width="20" height="20" rx="3" fill="none" stroke="#2a2023" stroke-width="2.200"/>${star('#2a2023', 4.8)}<circle cx="12" cy="12" r="3.800" fill="#f3e8cc"/>`,
   dungeon: tile('#1b1517', `${star('#f3e8cc')}<circle cx="12" cy="12" r="3" fill="#1b1517"/>`),
   trade: '<path fill="#2a2023" d="M15 3l7 5-7 5V9.500H3v-3h12zM9 11.500V15h12v3H9v3.500L2 16.500z"/>',
+  'no-fall': '<path fill="#2a2023" d="M10 2h4v9h4l-6 6.500L6 11h4z"/><path fill="none" stroke="#2a2023" stroke-width="2.600" d="M2.500 14c0 9.500 19 9.500 19 0"/><path stroke="#a8242b" stroke-width="2.600" d="M3 21L21 3"/>',
+  progress: '<path fill="#3b3140" d="M12 1l8 11-8 11-8-11z"/><path fill="#f3e8cc" d="M12 5l5 7-5 7-5-7z"/><circle cx="12" cy="12" r="2.600" fill="#3b3140"/>',
   gives: '<path fill="#2a2023" d="M13 5l9 7-9 7v-5H2v-4h11z"/>',
   bag: '<path fill="#7b4425" d="M8 2h8l-1.500 4C19 9 21 12.500 21 16c0 4-3 6-9 6s-9-2-9-6c0-3.500 2-7 6.500-10z"/><path stroke="#3f2114" stroke-width="2" d="M7.500 7h9"/>',
   nothing: '<path stroke="#2a2023" stroke-width="4" stroke-linecap="round" d="M5 5l14 14M19 5L5 19"/>',
@@ -65,8 +67,11 @@ const svg = (box, body) => {
   return holder.content.firstChild
 }
 export const icon = (name) => svg(24, ICONS[name])
-export function seal(kind, gilded = false) {
+/** What scripts/art.mjs needs to print the same symbols on the boards. */
+export const symbols = () => ({ ...Object.fromEntries(Object.entries(ICONS).map(([name, body]) => [`i-${name}`, [24, body]])), 's-boss': [40, sealBody('monster', true)] })
+export const seal = (kind, gilded = false) => svg(40, sealBody(kind, gilded))
+function sealBody(kind, gilded) {
   const [wax, light, symbol] = SEALS[kind]
   const ink = gilded ? '#e0a93a' : light === '#d3a63a' || kind === 'loot' ? '#f7dc8c' : '#00000066'
-  return svg(40, `<path fill="${wax}" d="${EDGE}"/><circle cx="20" cy="20" r="13.500" fill="${light}"/><g transform="translate(9.200 9.200) scale(.9)">${symbol(ink, light)}</g>`)
+  return `<path fill="${wax}" d="${EDGE}"/><circle cx="20" cy="20" r="13.500" fill="${light}"/><g transform="translate(9.200 9.200) scale(.9)">${symbol(ink, light)}</g>`
 }
