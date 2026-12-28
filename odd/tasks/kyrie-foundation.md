@@ -14,11 +14,11 @@ Delivery: `ask-on-risk`, local commits only. Engine: Blood 0.0.25 (pinned). Test
 
 ## Tasks
 - [x] T1 (S2, S3, S5, S6, S8) Technical spike: a die rolled in Blood, from the mouse or a phone. Inline.
-- [ ] T2 (S1, S3, S8) Rules engine with tests: turn, movement, skill checks, combat, effects, potions, delving. Inline.
-- [ ] T3 (S1) Card data. Blocked: needs scans of the user's physical cards. The public demo (v3.2.1) lacks 9 rooms, 1 boss and 2 characters, and some values differ from the final cards.
-- [ ] T4 (S8) Command-line player: step through a game, or run many automatic games looking for stuck or impossible states.
-- [ ] T5 (S4, S6) Single-device game with the asset manifest. The saved game survives a reload.
-- [ ] T6 (S5) Phones as controllers for the full game, including co-op. The table keeps its invite after a reload.
+- [x] T2 (S1, S3, S8) Rules engine with tests: turn, movement, skill checks, combat, effects, potions, delving. Inline.
+- [x] T3 (S1) Card data, read from the user's photos of the physical cards. Inline.
+- [x] T4 (S8) Command-line player: step through a game, or run many automatic games looking for stuck or impossible states.
+- [x] T5 (S4, S6) Single-device game with the asset manifest. The saved game survives a reload.
+- [ ] T6 (S5) Co-op for two heroes, one per phone. Phones already control the solo game. The table keeps its invite after a reload.
 - [x] T7 (S7) Analytics: anonymous usage and errors in PostHog EU, cookieless. Add the floor reached and the game result with T2 and T5. Inline.
 - [ ] T8 (S2) GitHub Pages deployment. Needs the user's approval to publish.
 
@@ -36,3 +36,9 @@ Delivery: `ask-on-risk`, local commits only. Engine: Blood 0.0.25 (pinned). Test
 - Assumptions T2, not stated in the rules: Weaken at 0 XP costs 1 HP, like any missing resource. A feat cannot be paid with the hero's last 2 HP. A fall at the exit, where there is no room card, deals a whole new area.
 - Progress T2: hero, combat, skill check and dungeon rules are done, but no game command uses them yet. Left: the turn loop, resolving rooms, character skills, items and the final boss's two phases. The turn loop waits for the shape of the cards (T3).
 - Evidence T2: 39 engine tests and 6 browser tests pass. Six deliberate rule errors were each caught by a test. The native review assessment is high risk and that review has not been run.
+- 2026-12-28, user, with photos of every card: "ahi tenes todas las cartas que tengo, el tesoro que esta solo en una foto es el reverso del fantasma". 20 rooms, 5 bosses, 4 characters, the ghost and rewards card, and 2 combat stance cards.
+- Decision: the engine lists every legal command in `actions` and accepts nothing else. Buttons, phones and automatic players all use that list.
+- Assumptions T2, not stated in the rules: a fall during a fight ends it without a reward. After a fall, a trap or monster under the hero still counts for treasures. A room swapped by the crow lands face up unless the hero is blind. The crusader's shield cannot pass the limit of 4 armor, and it absorbs the first point of armor lost. Backstab always doubles the best die. The mage's spell does not use up the attack's one potion.
+- Combat stances are an optional checkbox. The Tower side of the mat is not included.
+- Evidence T2 to T5: 67 engine tests, 2 card tests and 8 browser tests pass. Card values were transcribed twice from the photos and match. 2000 automatic games ended without a crash or a dead end; a simple automatic player won 56 of them. They found one crash, between two areas with the crow in hand, now fixed and tested.
+- Not tested: real phones, a TV, separate networks, a human playing a whole game.
