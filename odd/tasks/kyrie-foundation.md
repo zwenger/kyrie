@@ -30,7 +30,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [ ] T15 A playable tutorial.
 - [x] T16 (S1, S5, S6) A quick cheat sheet: what each symbol means and how the game loop goes. Inline.
 - [ ] T17 (S4) A nice icon for the browser tab, on the table and the phones. Today both pages have an empty one.
-- [ ] T18 (S6) The help must be easy to find on the computer. The table only has a small `?` button; the phones say "Ayuda".
+- [x] T18 (S6) The help was missing on the computer. No change needed: the browser had the old page in its cache.
 
 ## Log
 - L1 2026-12-28, original request: "Mirá, la idea de este repositorio de Kirie es hacer una réplica del juego MiniROG, exactamente con sus mecánicas. Que preferentemente se pueda desplegar en GitHub Pages sin un back-end. Veamos posibilidades de eso. Además, me gustaría hacerlo en el nuevo lenguaje de programación para agentes, Blood."
@@ -101,3 +101,4 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - 2026-12-28, user, choosing how to throw: "anota que para los dados vamos a hacer esto que sugeris " vamos con el gesto (sacudir el teléfono, o arrastrar y soltar con el mouse) y los dados frenando de a uno"". T14 no longer waits for an answer. Also part of the proposal, not quoted by the user: the decisive die stops last, a button stays for whoever cannot or does not want to use the gesture, a tap skips the animation, and the engine still decides the result, so saved and shared games do not change.
 - 2026-12-28, user, on T14: "ademas de darle un efecto mientras tenemos agarrados los dados y los sacudimos  o los movemos". Added to T14.
 - 2026-12-28, user: "anota que la ayuda no se puede ver desde la computadora, ahora solo la puedo ver desde los celulares". Noted as T18. Checked on the published page in Chrome at 1280, 1440, 1920 and 2560 px, before and during a game: the `?` button is visible and opens the guide. Probable causes, not confirmed: the button is not recognised as help, or the user's tab was open since before the publication. The word "Ayuda" was shortened to `?` in T16 to keep the header on one line at 1440 px.
+- 2026-12-28, user, on T18: "ya aparece, era la cache del navegador". Closed without changes. GitHub Pages lets browsers keep a page for 10 minutes, so after publishing a reload may be needed.
