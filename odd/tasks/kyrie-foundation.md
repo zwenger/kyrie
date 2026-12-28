@@ -36,6 +36,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [ ] T21 (S5) Several versions of the background music, to listen to and choose one.
 - [x] T22 (S1) The tower mode ("modo torre"). Rules in `docs/RULES.md`. The boss of floor 2 is in area 5, as printed. Inline.
 - [ ] T23 (S1) The campaign mode ("modo campaña"): chapters, talents and relics. Needs T22. Rules and open questions in `docs/RULES.md`.
+- [ ] T24 (S5) The table never scrolls: everything fits in 100% of the screen, because nobody can scroll the big screen while playing from a phone. The user suggests moving the chronicle to a tab of its own.
 
 ## Log
 - L1 2026-12-28, original request: "Mirá, la idea de este repositorio de Kirie es hacer una réplica del juego MiniROG, exactamente con sus mecánicas. Que preferentemente se pueda desplegar en GitHub Pages sin un back-end. Veamos posibilidades de eso. Además, me gustaría hacerlo en el nuevo lenguaje de programación para agentes, Blood."
@@ -133,3 +134,4 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - Evidence T22: 7 new engine tests, seen failing first (85 pass), and 5 new browser tests, of which only the one for the header was seen failing first. The whole browser suite passed before the last change, a header rule for the Tower; after it, the Tower, table, chronicle, guide and tutorial suites passed. 400 games in the Dungeon gave the same 25296 states as the published engine. 1000 automatic games in the Tower ended without a crash or a dead end; alone, the automatic player won 38 of 600 there and 14 of 600 in the Dungeon. Not tested: the Tower from real phones.
 - Known gap: at 1280 px the buttons of the header go to a second line, in the Dungeon too, from before this change.
 - Risk: none. Adds an option; the engine keeps every existing command and state. Not published. Left: T21, then T23.
+- 2026-12-28, user, after T22: "publicalo, ademas anota wue hay un scroll feo en la parte derecha… no puede haber scroll ahi si estoy jugando con el celular porque basicamente nadie va a poder scrollear, las cosas tienen que entrar en el 100% de la pantalla siempre. podemos hacer lugar moviendo el log a una pestania aparte". Noted as T24, not started. T22 is approved for publishing.
