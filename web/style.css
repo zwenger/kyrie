@@ -211,7 +211,12 @@ button.room { border-color: var(--bone); cursor: pointer; }
 html:has(#coach) { scroll-padding-top: 9rem; }
 #coach { display: grid; gap: .15rem; padding: .6rem 1rem; border-left: 3px solid var(--gold); border-radius: .25rem; background: var(--stone); box-shadow: 0 .5rem 1rem #0008; }
 .lesson-text { text-wrap: pretty; }
-@media (min-width: 60.01rem) { body:has(#coach) #board { --h: min(calc((100dvh - 15.5rem) / 3), calc((100vw - 28.5rem) / 4.35), 24rem); } }
+@media (min-width: 60.01rem) { body:has(#coach) #board { --h: min(calc((100dvh - 15.5rem) / 3), calc((100vw - 28.5rem) / 4.35), 24rem); }
+  body:has(#coach) .foe { grid-template-columns: 4.5rem minmax(0, 1fr); padding: .5rem .75rem; }
+  body:has(#coach) .hero .portrait { width: 3.75rem; height: 3.75rem; }
+  body:has(#coach) .foe > div { gap: .15rem; }
+  body:has(#coach) :is(#hero, #actions) { gap: .5rem; }
+}
 .first-time { color: var(--dim); }
 .foe { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: center; gap: 1rem; padding: .75rem; border: 1px solid var(--blood); border-radius: .5rem; background: #1b1013; }
 .foe .art { width: 100%; border-radius: .25rem; }

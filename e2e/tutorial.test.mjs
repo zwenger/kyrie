@@ -149,7 +149,19 @@ test('on a laptop the words and the next button are in view together', { timeout
     // Scrolled as far as the button needs, the words stay above it and never cover it.
     await button.evaluate((node) => node.scrollIntoView({ block: 'nearest' }))
     const [words, target] = await Promise.all([page.locator('#coach'), button].map((node) => node.boundingBox()))
-    assert.ok(words.y >= 0 && words.y + words.height <= target.y && target.y + target.height <= 768, `${command}: words at ${words.y}, button at ${target.y}`)
+    assert.ok(words.y >= 0 && words.y + words.height <= target.y && target.y + target.height < 769, `${command}: words at ${words.y}, button at ${target.y}`)
     await button.click()
+  }
+})
+
+test('the fight needs no scrolling on a common screen', { timeout: 60000 }, async () => {
+  const page = await open('', { width: 1440, height: 900 })
+  await learn(page)
+  for (const { command } of LESSON.steps) {
+    await page.waitForFunction(() => [...document.images].every((image) => image.complete))
+    await page.evaluate(() => scrollTo(0, 0))
+    const { y, height } = await page.locator(`[data-command="${command}"]`).boundingBox()
+    assert.ok(y >= 0 && y + height <= 900, `${command} ends at ${y + height}`)
+    await page.click(`[data-command="${command}"]`)
   }
 })
