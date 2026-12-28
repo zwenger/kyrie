@@ -1,7 +1,7 @@
 """python3 cards.py FOLDER writes one SVG per card and prints which card ids use each one."""
 import json, sys
 from pathlib import Path
-import bosses, heroes, monsters
+import bosses, heroes, monsters, rooms
 
 CARDS = {
     heroes: ['crusader', 'priestess', 'rogue', 'mage'],
@@ -10,9 +10,12 @@ CARDS = {
                'giant_rat', 'skeleton_soldier', 'lesser_wyrm', 'cursed_guard',
                'spirit', 'ghost', 'shade', 'wraith'],
     bosses: ['spider_queen', 'ghoul', 'cursed_dragon', 'kings_guard', 'og_remains'],
+    rooms: ['armory', 'crow', 'bat_cave', 'spikes', 'pendulums', 'maze',
+            'treasure', 'trapped_treasure', 'rewards', 'merchant', 'hunter', 'hermit', 'bonfire',
+            'corridor', 'mushroom_cave', 'shelter', 'shrine', 'tomb', 'stances', 'room_back', 'exit'],
 }
-# A monster room shows one of its monsters, like the original card.
-ROOMS = {'goblins': 'goblin_warrior', 'burrowers': 'burrowing_worm', 'cursed_guards': 'cursed_guard'}
+# The printed deck has four monster cards: these three rooms and the ghost.
+ROOMS = {'goblins': 'goblin_warrior', 'burrowers': 'burrowing_worm', 'cursed_guards': 'skeleton_soldier'}
 
 if __name__ == '__main__':
     folder = Path(sys.argv[1])

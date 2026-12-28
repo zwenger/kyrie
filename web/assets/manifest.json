@@ -28,7 +28,27 @@
     "og_remains": "og_remains.jpg",
     "goblins": "goblin_warrior.jpg",
     "burrowers": "burrowing_worm.jpg",
-    "cursed_guards": "cursed_guard.jpg"
+    "cursed_guards": "skeleton_soldier.jpg",
+    "armory": "armory.jpg",
+    "crow": "crow.jpg",
+    "bat_cave": "bat_cave.jpg",
+    "spikes": "spikes.jpg",
+    "pendulums": "pendulums.jpg",
+    "maze": "maze.jpg",
+    "treasure": "treasure.jpg",
+    "trapped_treasure": "trapped_treasure.jpg",
+    "rewards": "rewards.jpg",
+    "merchant": "merchant.jpg",
+    "hunter": "hunter.jpg",
+    "hermit": "hermit.jpg",
+    "bonfire": "bonfire.jpg",
+    "corridor": "corridor.jpg",
+    "mushroom_cave": "mushroom_cave.jpg",
+    "shelter": "shelter.jpg",
+    "tomb": "tomb.jpg",
+    "stances": "stances.jpg",
+    "room_back": "room_back.jpg",
+    "exit": "exit.jpg"
   },
   "sounds": {}
 }

@@ -10,7 +10,7 @@ Every card is drawn in code, in `art/draw`. `npm run art` draws them all and add
 4. Put one large subject in the centre, on a dark background of one colour, with a soft glow and light grain.
 5. Leave the bottom fifth dark for the text.
 6. Give each card one strange detail of its own, and do not repeat it on another card.
-7. Fire and wax belong to the heroes. No monster uses them.
+7. Fire and wax belong to the heroes. No monster uses them. A place uses fire only when the original card has it.
 8. Show no crosses, crescents, Virgin Mary or other real religious images.
 
 ## Strange details in use
@@ -42,7 +42,43 @@ Every card is drawn in code, in `art/draw`. `npm run art` draws them all and add
 | `cursed_dragon` | bare ribs with a violet light inside |
 | `kings_guard` | swords left in its back |
 | `og_remains` | a gem beats inside open ribs |
+| `armory` | the shield is split by a blow |
+| `crow` | works as a messenger, with a satchel and a key |
+| `bat_cave` | the big bat sleeps with one eye open |
+| `spikes` | one boot, still standing |
+| `pendulums` | a torn red scarf on the blade |
+| `maze` | a red thread goes in, and it is cut |
+| `treasure` | a black cat asleep on the gold |
+| `trapped_treasure` | offers a coin on its tongue |
+| `rewards` | the crown comes with its skull |
+| `merchant` | four arms |
+| `hunter` | the eyes of the wolf pelt are open |
+| `hermit` | he looks out of his own crystal ball |
+| `bonfire` | small spirits warm their hands |
+| `corridor` | somebody waits at the far end |
+| `mushroom_cave` | somebody lives in the tall one |
+| `shelter` | the shadow inside has antlers |
+| `shrine` | a wax hand whose fingers are the candles |
+| `tomb` | fingers under the lid, a rat in the skull |
+| `exit` | every footprint goes down |
 
-## Still to draw
+## The printed deck
 
-The rooms: `armory`, `bat_cave`, `corridor`, `mushroom_cave`, `spikes`, `hunter`, `hermit`, `merchant`, `treasure`, `trapped_treasure`, `crow`, `shelter`, `shrine`, `pendulums`, `bonfire`, `maze`, `tomb`, `room_back` and `exit`. The `shrine` in the game is an older picture from an image generator.
+The 32 cards in the original box, and the drawing each one uses. The back is `room_back`, and `exit` marks the way down; neither copies a printed card.
+
+| Type | Drawings |
+| --- | --- |
+| Heroes (4) | `priestess`, `rogue`, `mage`, `crusader` |
+| Bosses (5) | `spider_queen`, `ghoul`, `cursed_dragon`, `og_remains`, `kings_guard` |
+| Monster (3) | `goblin_warrior`, `burrowing_worm`, `skeleton_soldier` |
+| Ghost, with Rewards on its other side (1) | `ghost`, `rewards` |
+| Trap (4) | `bat_cave`, `spikes`, `pendulums`, `maze` |
+| Treasure (2) | `treasure`, `trapped_treasure` |
+| Armory and Crow (2) | `armory`, `crow` |
+| Merchant and Hunter (2) | `merchant`, `hunter` |
+| Corridor, Damp Cave, Shelter, Altar and Tomb (5) | `corridor`, `mushroom_cave`, `shelter`, `shrine`, `tomb` |
+| Hermit and Bonfire (2) | `hermit`, `bonfire` |
+| Combat Stances, twice (2) | `stances` |
+
+Each monster card and the ghost list four enemies, one per floor. The other 12 enemy drawings are not cards: they are portraits, shown only in the fight.
+

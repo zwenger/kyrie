@@ -99,7 +99,7 @@ function setupForm(state, play, refresh, phones) {
     el('div', { className: 'options' },
       !second && el('label', {}, two, ' Two heroes'),
       !pairing && el('label', {}, 'Difficulty ', level),
-      !pairing && el('label', {}, stances, ' Combat stances')),
+      !pairing && el('label', {}, stances, ' Combat stances', imageOf('stances') && art('stances'))),
   ]
 }
 
@@ -204,9 +204,10 @@ export function board(state, play, reference) {
   })
   const cells = Array.from({ length: 9 }, (_, slot) => {
     const exit = slot === 8
-    const id = exit ? state.boss || 'exit' : state.rooms[slot] ?? ''
+    const rewards = exit && state.position === 8 && state.phase === 'Choose'
+    const id = rewards ? 'rewards' : exit ? state.boss || 'exit' : state.rooms[slot] ?? ''
     const command = shortcut(slot)
-    const label = exit ? (state.boss ? nameOf(state.boss) : 'Way down') : id ? nameOf(id) : ''
+    const label = rewards ? 'Rewards' : exit ? (state.boss ? nameOf(state.boss) : 'Way down') : id ? nameOf(id) : ''
     const cell = el(command ? 'button' : 'div', { className: 'room' }, id ? art(id) : art('room_back'), el('span', { className: 'room-name' }, label))
     if (command) {
       cell.type = 'button'

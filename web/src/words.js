@@ -1,10 +1,11 @@
 // Names and sentences for engine ids. The engine knows no display text.
+// Rooms carry the title printed on the original card, so several share one.
 const NAMES = {
-  armory: 'Armory', bat_cave: 'Bat Cave', corridor: 'Corridor', goblins: 'Goblins',
-  mushroom_cave: 'Damp Cave', burrowers: 'Burrowers', cursed_guards: 'Cursed Guards', spikes: 'Spikes',
+  armory: 'Armory', bat_cave: 'Trap', corridor: 'Corridor', goblins: 'Monster',
+  mushroom_cave: 'Damp Cave', burrowers: 'Monster', cursed_guards: 'Monster', spikes: 'Trap',
   hunter: 'Hunter', hermit: 'Hermit', merchant: 'Merchant', treasure: 'Treasure', crow: 'Crow',
-  shelter: 'Shelter', shrine: 'Altar', pendulums: 'Pendulum Axes', bonfire: 'Bonfire',
-  trapped_treasure: 'Trapped Treasure', maze: 'Maze', tomb: 'Tomb',
+  shelter: 'Shelter', shrine: 'Altar', pendulums: 'Trap', bonfire: 'Bonfire',
+  trapped_treasure: 'Treasure', maze: 'Trap', tomb: 'Tomb',
   spider_queen: 'The Spider Queen', ghoul: 'The Ghoul', cursed_dragon: 'The Cursed Dragon',
   kings_guard: "The King's Guard", og_remains: "Og's Remains",
   giant_spider: 'Giant Spider', goblin_warrior: 'Goblin Warrior', undead_crossbowman: 'Undead Crossbowman', royal_guard: 'Royal Guard',
