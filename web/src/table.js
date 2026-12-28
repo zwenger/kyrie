@@ -5,7 +5,8 @@ import { createSession } from './session.js'
 import { loadGame, loadPairing, saveGame, savePairing } from './save.js'
 import { log, onLog, readLog } from './log.js'
 import { startTelemetry } from './telemetry.js'
-import { actionPanel, board, cardsAtHand, el, party } from './view.js'
+import { actionPanel, board, cardsAtHand, el } from './view.js'
+import { party, track } from './status.js'
 
 const $ = (id) => document.getElementById(id)
 // Seeds stay below 2^53 so JSON keeps them exact.
@@ -31,7 +32,7 @@ let phones = 0
 function render(state = session.state) {
   const over = state.phase === 'Won' || state.phase === 'Lost'
   document.body.dataset.phase = state.phase
-  $('place').textContent = state.phase === 'Setup' ? '' : `Piso ${state.floor}, Zona ${state.area} de 10`
+  $('place').replaceChildren(...track(state))
   $('board').replaceChildren(...board(state, play, floors))
   $('cards').replaceChildren(...cardsAtHand(state, floors[state.floor - 1]))
   $('hero').replaceChildren(...party(state))

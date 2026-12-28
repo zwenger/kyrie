@@ -74,7 +74,7 @@ test('the board shows what each card does without a hover', { timeout: 60000 }, 
   await page.setViewportSize({ width: 1600, height: 900 })
   await ready(page)
   await page.evaluate(() => kyrie.play('start mage normal'))
-  const traps = { bat_cave: ['−1 de armadura', 'poción de veneno'], spikes: ['−3 de vida', 'poción de percepción'], pendulums: ['−1 de armadura', 'poción sagrada'], maze: ['−2 XP', '+4 de oro'] }
+  const traps = { bat_cave: ['−1 de armadura', 'poción de veneno'], spikes: ['−3 PV', 'poción de percepción'], pendulums: ['−1 de armadura', 'poción sagrada'], maze: ['−2 PX', '+4 de oro'] }
   let slot = -1
   for (let i = 0; i < 400 && slot < 0; i++) {
     const { rooms, actions } = await state(page)
@@ -87,6 +87,31 @@ test('the board shows what each card does without a hover', { timeout: 60000 }, 
   assert.ok(await card.locator('.banner').getByLabel('prueba de habilidad').isVisible())
   assert.ok(await card.locator('.fail').getByLabel(fail).first().isVisible())
   assert.ok(await card.locator('.pass').getByLabel(pass).first().isVisible())
+})
+
+test('the gauges follow the game: area, hero and enemy', { timeout: 60000 }, async () => {
+  const page = await open(`${site.url}?seed=5`)
+  await ready(page)
+  assert.equal(await page.locator('.track').count(), 0)
+  await page.evaluate(() => kyrie.play('start crusader normal'))
+  let hurt = false
+  for (let i = 0; i < 300; i++) {
+    const { actions, floor, area, hero, phase, combat } = await state(page)
+    if (!actions.length) break
+    await page.locator(`.track[aria-label^="Piso ${floor}: "][aria-label$="Zona ${area} de 10"]`).waitFor()
+    assert.equal(await page.locator('.slab.now').evaluate((node) => node.firstChild.data), String(area))
+    for (const [label, value, max] of [['PV', hero.hp, 20], ['PX', hero.xp, 23], ['Oro', hero.gold, 10], ['Comida', hero.food, 4], ['Armadura', hero.armor + (hero.shielded ? 1 : 0), 4]]) {
+      assert.equal(await page.locator(`#hero [aria-label="${label}: ${value} de ${max}"]`).count(), 1, `${label} ${value}`)
+    }
+    if (phase === 'Fight') {
+      const { hp, max_hp: max } = combat.enemy
+      assert.equal(await page.locator(`.foe [aria-label="PV del enemigo: ${hp} de ${max}"]`).count(), 1)
+      if (hp < max && await page.locator('.foe .delta.loss').count()) hurt = true
+    }
+    await page.evaluate((command) => kyrie.play(command), actions[0])
+  }
+  assert.ok(hurt, 'a hit shows how much the enemy lost')
+  assert.deepEqual(page.problems, [])
 })
 
 test('a reload keeps the game, and a new game asks first', { timeout: 30000 }, async () => {
@@ -131,7 +156,7 @@ test('two phones control the big screen, and one can come back', { timeout: 9000
   await one.click(command('pair crusader'))
   await waits(one)
   await two.click(command('start mage'))
-  await one.locator('#hero .stats').waitFor()
+  await one.locator('#hero .gauges').waitFor()
   assert.match(await one.textContent('#hero h2'), /^Cruzado/)
   assert.match(await two.textContent('#hero h2'), /^Mago/)
 

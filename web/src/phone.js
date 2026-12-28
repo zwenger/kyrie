@@ -2,7 +2,8 @@ import { loadAssets } from './assets.js'
 import { inviteFromHash, openPhone } from './link.js'
 import { log, onLog, readLog } from './log.js'
 import { startTelemetry } from './telemetry.js'
-import { actionPanel, heroPanel, waitingPanel } from './view.js'
+import { heroPanel } from './status.js'
+import { actionPanel, waitingPanel } from './view.js'
 
 startTelemetry({ device: 'phone', onLog })
 

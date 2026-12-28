@@ -92,7 +92,7 @@ function sheet(card, floors, { floor, die, pair }) {
     case 'Armory': return [band('', 'Proezas gratuitas'), ...single(id, card.passed, die, ([option]) => icons(option))]
     case 'Tomb': return [
       band('', 'Resultado'),
-      id === 'shelter' && note('Descansa hasta ', sign('10 de vida', '10', icon('hp'))),
+      id === 'shelter' && note('Descansa hasta ', sign('10 PV', '10', icon('hp'))),
       ...single(id, card.passed, die),
     ]
     case 'Shrine': return [band('', 'Resultado'), ...single(id, card.passed, die)]

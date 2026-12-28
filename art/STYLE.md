@@ -93,7 +93,7 @@ Each monster card and the ghost list four enemies, one per floor. The other 12 e
 
 On the Tower the boss seal of floor 2 is on area 5, as printed, although area 6 is the last one of the floor.
 
-The game does not show the boards or emblems yet: they are in the manifest, ready to use.
+The game does not show the boards as printed. A screen needs no grid of numbers to move a cube on, so `web/src/status.js` turns them into live gauges: the ten areas in the header, the hero board as parchment with bars and symbols, and the enemy's bar. `dungeon` is the background of the start screen. The Tower and the campaign are drawn but cannot be played yet.
 
 ## Die results
 

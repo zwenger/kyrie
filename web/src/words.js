@@ -48,16 +48,20 @@ const KINDS = {
 export const kindOf = (kind) => KINDS[kind]
 
 const POTION = { Fire: 'Poción de fuego', Frost: 'Poción de hielo', Poison: 'Poción de veneno', Healing: 'Poción de curación', Holy: 'Poción sagrada', Perception: 'Poción de percepción', Any: 'Cualquier poción' }
+/** The two sides of the board name their floors differently; this is the Dungeon. */
+export const FLOORS = [{ name: 'Las Cloacas', areas: 2 }, { name: 'El Calabozo', areas: 2 }, { name: 'Las Catacumbas', areas: 3 }, { name: 'La Fortaleza Hundida', areas: 3 }]
+const POTION_SHORT = { Fire: 'Fuego', Frost: 'Hielo', Poison: 'Veneno', Healing: 'Curación', Holy: 'Sagrada', Perception: 'Percepción' }
+export const potionName = (kind) => POTION_SHORT[kind]
 const POTION_USE = {
   Fire: '7 de daño', Frost: 'el enemigo pierde su turno', Poison: '4 de daño en cada ataque',
-  Healing: '+6 de vida', Holy: 'cura todos los estados', Perception: 'supera una prueba, cura la ceguera',
+  Healing: '+6 PV', Holy: 'cura todos los estados', Perception: 'supera una prueba, cura la ceguera',
 }
 export const potionText = (kind) => `${POTION[kind]} (${POTION_USE[kind]})`
 const aPotion = (kind) => potionText(kind).replace('Poción', 'poción')
 
 const OPS = {
-  Xp: ({ n }) => `+${n} XP`, Hp: ({ n }) => `+${n} de vida`, Armor: ({ n }) => `+${n} de armadura`, Food: ({ n }) => `+${n} de comida`, Gold: ({ n }) => `+${n} de oro`,
-  LoseXp: ({ n }) => `−${n} XP`, LoseHp: ({ n }) => `−${n} de vida`, LoseArmor: ({ n }) => `−${n} de armadura`, LoseFood: ({ n }) => `−${n} de comida`, LoseGold: ({ n }) => `−${n} de oro`,
+  Xp: ({ n }) => `+${n} PX`, Hp: ({ n }) => `+${n} PV`, Armor: ({ n }) => `+${n} de armadura`, Food: ({ n }) => `+${n} de comida`, Gold: ({ n }) => `+${n} de oro`,
+  LoseXp: ({ n }) => `−${n} PX`, LoseHp: ({ n }) => `−${n} PV`, LoseArmor: ({ n }) => `−${n} de armadura`, LoseFood: ({ n }) => `−${n} de comida`, LoseGold: ({ n }) => `−${n} de oro`,
   Potion: ({ kind }) => POTION[kind].toLowerCase(), Curse: () => 'maldición', Poison: () => 'veneno', Blind: () => 'ceguera', Bless: () => 'cura todos los estados',
   Refresh: () => 'recuperas tu habilidad', Fall: () => 'caes al piso de abajo', Ghost: () => 'luchas contra un fantasma', Reward: () => 'cofre de recompensas',
   Tunnel: () => 'intercambia 2 salas de la Zona', TakeCrow: () => 'el cuervo te acompaña', TakeWeapon: ({ feats }) => `arma con ${featsText(feats)}`,
@@ -92,7 +96,7 @@ export const CHOICES = {
   bonfire: ['Afilar tu arma', 'Buscar comida', 'Descansar'],
 }
 
-const EFFECTS = { Curse: 'maldice', Poison: 'envenena', Blind: 'ciega', Weaken: '−1 XP', IgnoreArmor: 'ignora la armadura', Fall: 'te hace caer un piso', Regenerate: 'se regenera' }
+const EFFECTS = { Curse: 'maldice', Poison: 'envenena', Blind: 'ciega', Weaken: '−1 PX', IgnoreArmor: 'ignora la armadura', Fall: 'te hace caer un piso', Regenerate: 'se regenera' }
 export const effectsText = (effects) => effects.map((effect) => EFFECTS[tagOf(effect)[0]]).join(', ')
 
 export const itemText = (item) => {
@@ -101,15 +105,15 @@ export const itemText = (item) => {
 }
 
 export const CLASSES = {
-  priestess: { stats: '13 de vida, 2 de oro, 3 de comida, poción sagrada', skills: 'Tributo divino: pierde vida e inflige el doble. Plegaria: +2 de vida y cura la maldición.' },
-  rogue: { stats: '10 de vida, 5 de oro, 3 de comida', skills: 'Puñalada: duplica el daño de tu mejor dado. Evasión: sáltate una sala.' },
-  mage: { stats: '11 de vida, 3 de oro, 4 de comida, poción de percepción', skills: 'Conjuro: efecto gratis de fuego, hielo o veneno. Clarividencia: revela 3 salas.' },
-  crusader: { stats: '10 de vida, 1 de armadura, 4 de comida', skills: 'Aturdir: inflige el doble de tu armadura. Escudo: +1 de armadura en la siguiente sala.' },
+  priestess: { stats: '13 PV, 2 de oro, 3 de comida, poción sagrada', skills: 'Tributo divino: pierde PV e inflige el doble. Plegaria: +2 PV y cura la maldición.' },
+  rogue: { stats: '10 PV, 5 de oro, 3 de comida', skills: 'Puñalada: duplica el daño de tu mejor dado. Evasión: sáltate una sala.' },
+  mage: { stats: '11 PV, 3 de oro, 4 de comida, poción de percepción', skills: 'Conjuro: efecto gratis de fuego, hielo o veneno. Clarividencia: revela 3 salas.' },
+  crusader: { stats: '10 PV, 1 de armadura, 4 de comida', skills: 'Aturdir: inflige el doble de tu armadura. Escudo: +1 de armadura en la siguiente sala.' },
 }
-export const LEVELS = { normal: 'Normal', hard: 'Difícil: −1 comida, −1 vida', harder: 'Muy difícil: −1 comida, −2 vida', roguelike: 'Roguelike: −1 comida, −2 vida, −3 oro' }
+export const LEVELS = { normal: 'Normal', hard: 'Difícil: −1 comida, −1 PV', harder: 'Muy difícil: −1 comida, −2 PV', roguelike: 'Roguelike: −1 comida, −2 PV, −3 oro' }
 
 const SKILLS = {
-  prayer: 'Plegaria: +2 de vida, cura la maldición', evasion: 'Evasión: sáltate la siguiente sala', clairvoyance: 'Clarividencia: revela hasta 3 salas',
+  prayer: 'Plegaria: +2 PV, cura la maldición', evasion: 'Evasión: sáltate la siguiente sala', clairvoyance: 'Clarividencia: revela hasta 3 salas',
   shield: 'Escudo: +1 de armadura en la siguiente sala', backstab: 'Puñalada: duplica tu mejor dado', stun: 'Aturdir: inflige el doble de tu armadura',
   foresight: 'Vista de pájaro: mira las 2 cartas siguientes', fire: 'Conjuro de fuego: 7 de daño', frost: 'Conjuro de hielo: el enemigo pierde su turno', poison: 'Conjuro de veneno: 4 de daño en cada ataque',
 }
@@ -149,8 +153,8 @@ export function actionText(command, state) {
     case 'discard': return `Descartar la ${potion()}`
     case 'leave': return 'Irse'
     case 'buy': return {
-      food: `Comprar 1 de comida (${state.floor} de oro)`, hp: 'Comprar 1 de vida (1 de oro)', armor: 'Comprar 1 de armadura (5 de oro)',
-      blessing: 'Comprar una bendición (2 de oro)', meal: 'Comprar 4 de vida (3 de oro)',
+      food: `Comprar 1 de comida (${state.floor} de oro)`, hp: 'Comprar 1 PV (1 de oro)', armor: 'Comprar 1 de armadura (5 de oro)',
+      blessing: 'Comprar una bendición (2 de oro)', meal: 'Comprar 4 PV (3 de oro)',
     }[a] ?? `Comprar ${aPotion(potionNamed(a))}: 5 de oro`
     case 'sell': return a === 'armor' ? `Vender 1 de armadura (+${hunter ? 4 : 3} de oro)` : `Vender la ${potion()} (+${hunter ? 2 : 3} de oro)`
     case 'tunnel': return `${roomAt(state, a)} con ${roomAt(state, b)}`
@@ -166,14 +170,14 @@ export function actionText(command, state) {
     case 'attack': return 'Atacar'
     case 'strike': return `Golpear: ${state.damage} de daño`
     case 'reroll': return `¡Golpe crítico! Volver a tirar el dado ${Number(a) + 1}`
-    case 'feat': return `Proeza en el dado ${Number(a) + 1} (${{ xp: '1 XP', hp: '2 de vida', weapon: 'arma' }[b]})`
+    case 'feat': return `Proeza en el dado ${Number(a) + 1} (${{ xp: '1 PX', hp: '2 PV', weapon: 'arma' }[b]})`
     case 'throw': return `Lanzar ${aPotion(potionNamed(a))}`
     case 'drink': return `Beber ${aPotion(potionNamed(a))}`
     case 'stance': return `Estilo ${STANCES[a]}`
     case 'skill':
-      if (a === 'tribute') return `Tributo divino: pierde ${b} de vida, inflige ${b * 2} de daño`
+      if (a === 'tribute') return `Tributo divino: pierde ${b} PV, inflige ${b * 2} de daño`
       if (a === 'breeze') return `Brisa: cambiar ${roomAt(state, b)}`
-      if (b === 'mate') return `Plegaria para ${theHero(mateOf(state))}: +2 de vida, cura la maldición`
+      if (b === 'mate') return `Plegaria para ${theHero(mateOf(state))}: +2 PV, cura la maldición`
       return SKILLS[a]
     default: return command
   }
