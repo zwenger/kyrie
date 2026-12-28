@@ -31,4 +31,4 @@ Delivery: `ask-on-risk`, local commits only. Engine: Blood 0.0.25 (pinned). Test
 - Evidence T1: 5 engine tests and 3 browser tests pass. The phone test passed 7 of 7 runs, connecting in about 1 s, with all browsers on one computer. Not tested: real phones, a TV, separate networks.
 - Known gaps from T1: reloading the table loses the game and its invite (T5, T6). Phones need HTTPS, so a real phone cannot use the local server.
 - Decision T7: events are `game_started`, `phone_connected`, `game_left` and errors with the seed and commands. Invites are always removed. Local games send nothing without `?telemetry`, and automated or local runs carry `environment: test`.
-- Evidence T7: 3 more browser tests pass with PostHog's answers simulated. Pending: confirm that PostHog keeps the events, which needs read access or the user's check.
+- Evidence T7: 3 more browser tests pass with PostHog's answers simulated. The user confirmed that PostHog stores `game_started`, `game_left` and exceptions as cookieless events. One `game_left` from a quickly closed browser was not visible yet.
