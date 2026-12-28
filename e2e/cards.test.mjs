@@ -86,8 +86,8 @@ test('every die result with a name on the card has its own drawing', async () =>
   const named = ['bat_cave', 'spikes', 'pendulums', 'maze', 'armory', 'corridor', 'mushroom_cave', 'shelter', 'shrine', 'tomb']
   for (const id of named) for (const found of faces(id)) assert.ok(images[found.art], `${id}: ${found.art}`)
   assert.equal(new Set(named.flatMap((id) => faces(id).map(({ art }) => art))).size, 41)
-  assert.deepEqual(faces('spikes').map(({ name }) => name), pairs('Poison spikes', 'Stake trap', 'Pit'))
-  assert.deepEqual(faces('shrine').map(({ name }) => name), ['Misfortune!', 'Evil eye', 'Evil eye', 'Guardian spirit', 'Black heart', 'Of little faith'])
+  assert.deepEqual(faces('spikes').map(({ name }) => name), pairs('Púas venenosas', 'Trampa de estacas', 'Foso'))
+  assert.deepEqual(faces('shrine').map(({ name }) => name), ['¡Desgracia!', 'Mal de ojo', 'Mal de ojo', 'Espíritu guardián', 'Corazón negro', 'Ser de poca fe'])
   // Treasures and monsters have no named results.
   assert.equal(turnUp('treasure', 3), null)
   assert.equal(turnUp('tomb', 0), null)

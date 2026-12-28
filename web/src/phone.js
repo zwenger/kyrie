@@ -11,7 +11,7 @@ const status = (text) => { $('status').textContent = text }
 const invite = inviteFromHash(location.hash)
 
 if (!invite) {
-  status('Scan the code on the big screen to join.')
+  status('Escanea el código de la pantalla grande para unirte.')
 } else {
   let current = null
   await loadAssets(log)
@@ -28,7 +28,7 @@ if (!invite) {
     invite,
     log,
     onState: (message) => {
-      $('seat').textContent = `Penitent ${message.seat + 1}`
+      $('seat').textContent = `Penitente ${message.seat + 1}`
       current = message
       render()
     },
@@ -36,7 +36,7 @@ if (!invite) {
       const connected = value === 'connected'
       document.body.dataset.connected = connected
       $('actions').inert = !connected
-      status(connected ? 'Connected' : 'The table is gone. Waiting for it…')
+      status(connected ? 'Conectado' : 'Se perdió la mesa. Esperando que vuelva…')
     },
   })
 }

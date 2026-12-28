@@ -1,31 +1,31 @@
 // Names and sentences for engine ids. The engine knows no display text.
-// Rooms carry the title printed on the original card, so several share one.
+// The player reads Spanish, with the titles printed in the Spanish edition. Several rooms share one.
 const NAMES = {
-  armory: 'Armory', bat_cave: 'Trap', corridor: 'Corridor', goblins: 'Monster',
-  mushroom_cave: 'Damp Cave', burrowers: 'Monster', cursed_guards: 'Monster', spikes: 'Trap',
-  hunter: 'Hunter', hermit: 'Hermit', merchant: 'Merchant', treasure: 'Treasure', crow: 'Crow',
-  shelter: 'Shelter', shrine: 'Altar', pendulums: 'Trap', bonfire: 'Bonfire',
-  trapped_treasure: 'Treasure', maze: 'Trap', tomb: 'Tomb',
-  spider_queen: 'The Spider Queen', ghoul: 'The Ghoul', cursed_dragon: 'The Cursed Dragon',
-  kings_guard: "The King's Guard", og_remains: "Og's Remains",
-  giant_spider: 'Giant Spider', goblin_warrior: 'Goblin Warrior', undead_crossbowman: 'Undead Crossbowman', royal_guard: 'Royal Guard',
-  mutant_fly: 'Mutant Fly', burrowing_worm: 'Burrowing Worm', dire_wolf: 'Dire Wolf', ancestor_spirit: 'Ancestor Spirit',
-  giant_rat: 'Giant Rat', skeleton_soldier: 'Skeleton Soldier', lesser_wyrm: 'Lesser Wyrm', cursed_guard: 'Cursed Guard',
-  spirit: 'Spirit', ghost: 'Ghost', shade: 'Shade', wraith: 'Wraith',
-  priestess: 'Priestess', rogue: 'Rogue', mage: 'Mage', crusader: 'Crusader', '': 'Unknown room',
+  armory: 'Arsenal', bat_cave: 'Trampa', corridor: 'Pasillo', goblins: 'Monstruo',
+  mushroom_cave: 'Cueva húmeda', burrowers: 'Monstruo', cursed_guards: 'Monstruo', spikes: 'Trampa',
+  hunter: 'Cazador', hermit: 'Ermitaño', merchant: 'Mercader', treasure: 'Tesoro', crow: 'Cuervo',
+  shelter: 'Refugio', shrine: 'Altar', pendulums: 'Trampa', bonfire: 'Hoguera',
+  trapped_treasure: 'Tesoro', maze: 'Trampa', tomb: 'Tumba', rewards: 'Recompensas', exit: 'Descenso',
+  spider_queen: 'La Reina Araña', ghoul: 'El Necrófago', cursed_dragon: 'El Dragón Maldito',
+  kings_guard: 'El Protector del Rey', og_remains: 'Cadáver de Og',
+  giant_spider: 'Araña gigante', goblin_warrior: 'Guerrero trasgo', undead_crossbowman: 'Ballestero muerto', royal_guard: 'Guarda real',
+  mutant_fly: 'Mosca mutante', burrowing_worm: 'Gusano de tierra', dire_wolf: 'Lobo huargo', ancestor_spirit: 'Espíritu ancestral',
+  giant_rat: 'Rata gigante', skeleton_soldier: 'Soldado esqueleto', lesser_wyrm: 'Sierpe menor', cursed_guard: 'Guardia maldito',
+  spirit: 'Espíritu', ghost: 'Fantasma', shade: 'Sombra', wraith: 'Espectro',
+  priestess: 'Sacerdotisa', rogue: 'Pícara', mage: 'Mago', crusader: 'Cruzado', '': 'Sala desconocida',
 }
 // What each die result of a room is called on the original card, from 1 to 6: [drawing, name].
 const OUTCOMES = {
-  bat_cave: [['brambles', 'Brambles', 2], ['web', 'Web', 2], ['bat_cave', 'Bats', 2]],
-  spikes: [['poison_spikes', 'Poison spikes', 2], ['spikes', 'Stake trap', 2], ['pit', 'Pit', 2]],
-  pendulums: [['rats', 'Rats', 2], ['acid_mist', 'Acid mist', 2], ['pendulums', 'Pendulum axes', 2]],
-  maze: [['burrow', 'Burrow', 2], ['catacombs', 'Maze', 2], ['maze', 'Labyrinth', 2]],
-  armory: [['rusty_dagger', 'Rusty dagger', 3], ['long_sword', 'Long sword', 2], ['battle_axe', 'Battle axe', 1]],
-  corridor: [['corridor', 'Nothing happens', 2], ['is_that_edible', 'Is that edible?', 2], ['rickety_planks', 'Rickety planks', 1], ['ambush', 'Ambush!', 1]],
-  mushroom_cave: [['hallucinogenic', 'Hallucinogenic', 1], ['chanterelle', 'Chanterelle', 1], ['porcini', 'Porcini', 1], ['violet_webcap', 'Violet webcap', 1], ['milk_cap', 'Milk cap', 1], ['amanita', 'Amanita', 1]],
-  shelter: [['warriors_shelter', "Warrior's shelter", 2], ['mages_trap', "Mage's trap", 1], ['place_of_prayer', 'Place of prayer', 1], ['rogues_trap', "Rogue's trap", 1], ['adventurers_ghost', "Adventurer's ghost", 1]],
-  shrine: [['misfortune', 'Misfortune!', 1], ['evil_eye', 'Evil eye', 2], ['guardian_spirit', 'Guardian spirit', 1], ['black_heart', 'Black heart', 1], ['little_faith', 'Of little faith', 1]],
-  tomb: [['holy_potion', 'Holy potion', 1], ['tomb_food', 'Food', 1], ['gold_pieces', 'Gold pieces', 1], ['manuscript', 'Manuscript', 1], ['tomb_rats', 'Rats', 1], ['tomb_ghost', 'Ghost', 1]],
+  bat_cave: [['brambles', 'Zarzas', 2], ['web', 'Telaraña', 2], ['bat_cave', 'Murciélagos', 2]],
+  spikes: [['poison_spikes', 'Púas venenosas', 2], ['spikes', 'Trampa de estacas', 2], ['pit', 'Foso', 2]],
+  pendulums: [['rats', 'Ratas', 2], ['acid_mist', 'Niebla ácida', 2], ['pendulums', 'Hachas pendulares', 2]],
+  maze: [['burrow', 'Madriguera', 2], ['catacombs', 'Dédalo', 2], ['maze', 'Laberinto', 2]],
+  armory: [['rusty_dagger', 'Daga oxidada', 3], ['long_sword', 'Espada larga', 2], ['battle_axe', 'Hacha de batalla', 1]],
+  corridor: [['corridor', 'No ocurre nada', 2], ['is_that_edible', '¿Eso se come?', 2], ['rickety_planks', 'Tablones destartalados', 1], ['ambush', '¡Emboscada!', 1]],
+  mushroom_cave: [['hallucinogenic', 'Alucinógena', 1], ['chanterelle', 'Rebozuelo', 1], ['porcini', 'Boletus', 1], ['violet_webcap', 'Nazarena', 1], ['milk_cap', 'Níscalo', 1], ['amanita', 'Amanita', 1]],
+  shelter: [['warriors_shelter', 'Refugio del guerrero', 2], ['mages_trap', 'Trampa del mago', 1], ['place_of_prayer', 'Lugar de oración', 1], ['rogues_trap', 'Trampa del pícaro', 1], ['adventurers_ghost', 'Fantasma del aventurero', 1]],
+  shrine: [['misfortune', '¡Desgracia!', 1], ['evil_eye', 'Mal de ojo', 2], ['guardian_spirit', 'Espíritu guardián', 1], ['black_heart', 'Corazón negro', 1], ['little_faith', 'Ser de poca fe', 1]],
+  tomb: [['holy_potion', 'Poción sagrada', 1], ['tomb_food', 'Comida', 1], ['gold_pieces', 'Piezas de oro', 1], ['manuscript', 'Manuscrito', 1], ['tomb_rats', 'Ratas', 1], ['tomb_ghost', 'Fantasma', 1]],
 }
 /** What a die result turns up in a room, if the card names it. */
 export function turnUp(room, die) {
@@ -35,27 +35,34 @@ export function turnUp(room, die) {
 }
 export const nameOf = (id) => NAMES[id] ?? id
 
+/** The engine writes a hero as `Mage`. */
+export const heroName = (hero) => nameOf(hero.toLowerCase())
+const theHero = (hero) => `${['Priestess', 'Rogue'].includes(hero) ? 'la' : 'el'} ${heroName(hero)}`
+const ofThe = (hero) => `de ${theHero(hero)}`.replace('de el ', 'del ')
+const toThe = (hero) => `a ${theHero(hero)}`.replace('a el ', 'al ')
+
 const KINDS = {
-  Monster: 'Fight', Trap: 'Trap: skill check', Tomb: 'Skill check, ±1 on a pass', Treasure: 'Treasure: skill check',
-  Armory: 'Weapon: skill check', Shrine: 'Altar: 1 gold adds 1 to the die', Merchant: 'Trade', Choice: 'Choose one',
+  Monster: 'Combate', Trap: 'Trampa: prueba de habilidad', Tomb: 'Prueba de habilidad, ±1 con éxito', Treasure: 'Tesoro: prueba de habilidad',
+  Armory: 'Arma: prueba de habilidad', Shrine: 'Altar: 1 de oro suma 1 al dado', Merchant: 'Comercio', Choice: 'Elige una opción',
 }
 export const kindOf = (kind) => KINDS[kind]
 
-const POTION = { Fire: 'Fire potion', Frost: 'Frost potion', Poison: 'Poison potion', Healing: 'Healing potion', Holy: 'Holy potion', Perception: 'Perception potion' }
-POTION.Any = 'Any potion'
+const POTION = { Fire: 'Poción de fuego', Frost: 'Poción de hielo', Poison: 'Poción de veneno', Healing: 'Poción de curación', Holy: 'Poción sagrada', Perception: 'Poción de percepción', Any: 'Cualquier poción' }
 const POTION_USE = {
-  Fire: '7 damage', Frost: 'the enemy misses its turn', Poison: '4 damage every attack',
-  Healing: '+6 HP', Holy: 'cures every affliction', Perception: 'passes a check, cures blindness',
+  Fire: '7 de daño', Frost: 'el enemigo pierde su turno', Poison: '4 de daño en cada ataque',
+  Healing: '+6 de vida', Holy: 'cura todos los estados', Perception: 'supera una prueba, cura la ceguera',
 }
 export const potionText = (kind) => `${POTION[kind]} (${POTION_USE[kind]})`
+const aPotion = (kind) => potionText(kind).replace('Poción', 'poción')
 
 const OPS = {
-  Xp: ({ n }) => `+${n} XP`, Hp: ({ n }) => `+${n} HP`, Armor: ({ n }) => `+${n} armor`, Food: ({ n }) => `+${n} food`, Gold: ({ n }) => `+${n} gold`,
-  LoseXp: ({ n }) => `−${n} XP`, LoseHp: ({ n }) => `−${n} HP`, LoseArmor: ({ n }) => `−${n} armor`, LoseFood: ({ n }) => `−${n} food`, LoseGold: ({ n }) => `−${n} gold`,
-  Potion: ({ kind }) => POTION[kind], Curse: () => 'cursed', Poison: () => 'poisoned', Blind: () => 'blinded', Bless: () => 'cure every affliction',
-  Refresh: () => 'skills refreshed', Fall: () => 'fall to the floor below', Ghost: () => 'fight a ghost', Reward: () => 'reward chest',
-  Tunnel: () => 'swap two rooms', TakeCrow: () => 'the crow joins you', TakeWeapon: ({ feats }) => `weapon with ${feats} free feat${feats > 1 ? 's' : ''}`,
+  Xp: ({ n }) => `+${n} XP`, Hp: ({ n }) => `+${n} de vida`, Armor: ({ n }) => `+${n} de armadura`, Food: ({ n }) => `+${n} de comida`, Gold: ({ n }) => `+${n} de oro`,
+  LoseXp: ({ n }) => `−${n} XP`, LoseHp: ({ n }) => `−${n} de vida`, LoseArmor: ({ n }) => `−${n} de armadura`, LoseFood: ({ n }) => `−${n} de comida`, LoseGold: ({ n }) => `−${n} de oro`,
+  Potion: ({ kind }) => POTION[kind].toLowerCase(), Curse: () => 'maldición', Poison: () => 'veneno', Blind: () => 'ceguera', Bless: () => 'cura todos los estados',
+  Refresh: () => 'recuperas tu habilidad', Fall: () => 'caes al piso de abajo', Ghost: () => 'luchas contra un fantasma', Reward: () => 'cofre de recompensas',
+  Tunnel: () => 'intercambia 2 salas de la Zona', TakeCrow: () => 'el cuervo te acompaña', TakeWeapon: ({ feats }) => `arma con ${featsText(feats)}`,
 }
+const featsText = (n) => (n > 1 ? `${n} proezas gratuitas` : '1 proeza gratuita')
 // The engine writes a plain name, or { Name: fields }.
 export const tagOf = (value) => (typeof value === 'string' ? [value, {}] : Object.entries(value)[0])
 export const opText = (op) => { const [name, fields] = tagOf(op); return OPS[name](fields) }
@@ -72,132 +79,138 @@ export function pricesOf(id, floor) {
 }
 export function tradeText(id, floor) {
   const { buy, sell } = pricesOf(id, floor)
-  const goods = (op) => (op === 'Bless' ? 'Blessing' : opText(op).replace('+', ''))
-  return [...buy.map(([cost, op]) => `${goods(op)}: ${cost} gold`), ...sell.map(([op, pay]) => `Sell ${op.Potion ? 'a potion' : 'armor'}: +${pay} gold`)]
+  const goods = (op) => (op === 'Bless' ? 'Bendición' : op.Potion ? POTION.Any : opText(op))
+  return [...buy.map(([cost, op]) => `${goods(op)}: ${cost} de oro`), ...sell.map(([op, pay]) => `Vender ${op.Potion ? 'una poción' : '1 de armadura'}: +${pay} de oro`)]
 }
 
-export const iconsText = (icons) => (icons.length ? icons.map(opText).join(', ') : 'nothing')
-export const outcomeText = (choices) => (choices.length ? choices.map(iconsText).join(' or ') : 'nothing happens')
+export const iconsText = (icons) => (icons.length ? icons.map(opText).join(', ') : 'nada')
+export const outcomeText = (choices) => (choices.length ? choices.map(iconsText).join(' o ') : 'no ocurre nada')
 
 /** The titles of the choices printed on a card, in the engine's order. */
 export const CHOICES = {
-  hermit: ['Ask for help', 'Share food', 'Cross the tunnel'],
-  bonfire: ['Hone your weapon', 'Search for food', 'Rest'],
+  hermit: ['Pedir ayuda', 'Compartir comida', 'Atravesar el túnel'],
+  bonfire: ['Afilar tu arma', 'Buscar comida', 'Descansar'],
 }
 
-const EFFECTS = { Curse: 'curses', Poison: 'poisons', Blind: 'blinds', Weaken: '−1 XP', IgnoreArmor: 'ignores armor', Fall: 'throws you a floor down', Regenerate: 'regenerates' }
+const EFFECTS = { Curse: 'maldice', Poison: 'envenena', Blind: 'ciega', Weaken: '−1 XP', IgnoreArmor: 'ignora la armadura', Fall: 'te hace caer un piso', Regenerate: 'se regenera' }
 export const effectsText = (effects) => effects.map((effect) => EFFECTS[tagOf(effect)[0]]).join(', ')
 
 export const itemText = (item) => {
   const [name, fields] = tagOf(item)
-  return name === 'Crow' ? 'Crow' : `Weapon (${fields.feats} free feats)`
+  return name === 'Crow' ? 'Cuervo' : `Arma (${featsText(fields.feats)})`
 }
 
 export const CLASSES = {
-  priestess: { stats: '13 HP, 2 gold, 3 food, holy potion', skills: 'Tribute: lose HP, deal double. Prayer: +2 HP and cure a curse.' },
-  rogue: { stats: '10 HP, 5 gold, 3 food', skills: 'Backstab: double your best die. Evasion: skip a room.' },
-  mage: { stats: '11 HP, 3 gold, 4 food, perception potion', skills: 'Conjure: a free fire, frost or poison. Clairvoyance: reveal 3 rooms.' },
-  crusader: { stats: '10 HP, 1 armor, 4 food', skills: 'Stun: deal double your armor. Shield: +1 armor in the next room.' },
+  priestess: { stats: '13 de vida, 2 de oro, 3 de comida, poción sagrada', skills: 'Tributo divino: pierde vida e inflige el doble. Plegaria: +2 de vida y cura la maldición.' },
+  rogue: { stats: '10 de vida, 5 de oro, 3 de comida', skills: 'Puñalada: duplica el daño de tu mejor dado. Evasión: sáltate una sala.' },
+  mage: { stats: '11 de vida, 3 de oro, 4 de comida, poción de percepción', skills: 'Conjuro: efecto gratis de fuego, hielo o veneno. Clarividencia: revela 3 salas.' },
+  crusader: { stats: '10 de vida, 1 de armadura, 4 de comida', skills: 'Aturdir: inflige el doble de tu armadura. Escudo: +1 de armadura en la siguiente sala.' },
 }
-export const LEVELS = { normal: 'Normal', hard: 'Hard: −1 food, −1 HP', harder: 'Harder: −1 food, −2 HP', roguelike: 'Roguelike: −1 food, −2 HP, −3 gold' }
+export const LEVELS = { normal: 'Normal', hard: 'Difícil: −1 comida, −1 vida', harder: 'Muy difícil: −1 comida, −2 vida', roguelike: 'Roguelike: −1 comida, −2 vida, −3 oro' }
 
 const SKILLS = {
-  prayer: 'Prayer: +2 HP, cure a curse', evasion: 'Evasion: skip the next room', clairvoyance: 'Clairvoyance: reveal up to 3 rooms',
-  shield: 'Shield: +1 armor in the next room', backstab: 'Backstab: double your best die', stun: 'Stun: deal double your armor',
-  foresight: 'Send the crow: see the next 2 cards', fire: 'Conjure fire: 7 damage', frost: 'Conjure frost: the enemy misses its turn', poison: 'Conjure poison: 4 damage every attack',
+  prayer: 'Plegaria: +2 de vida, cura la maldición', evasion: 'Evasión: sáltate la siguiente sala', clairvoyance: 'Clarividencia: revela hasta 3 salas',
+  shield: 'Escudo: +1 de armadura en la siguiente sala', backstab: 'Puñalada: duplica tu mejor dado', stun: 'Aturdir: inflige el doble de tu armadura',
+  foresight: 'Vista de pájaro: mira las 2 cartas siguientes', fire: 'Conjuro de fuego: 7 de daño', frost: 'Conjuro de hielo: el enemigo pierde su turno', poison: 'Conjuro de veneno: 4 de daño en cada ataque',
 }
+const STANCES = { aggressive: 'agresivo', balanced: 'equilibrado', defensive: 'defensivo' }
 const potionNamed = (word) => word[0].toUpperCase() + word.slice(1)
 const roomAt = (state, slot) => `${nameOf(state.rooms[slot])} (${Number(slot) + 1})`
 
 /** The other hero of a pair. */
 const mateOf = (state) => state.heroes[1 - state.active].class
-const GIFTS = { gold: '1 gold', food: '1 food', armor: '1 armor' }
+const GIFTS = { gold: '1 de oro', food: '1 de comida', armor: '1 de armadura' }
 function giftText({ hero, heroes, active }) {
   const theirs = heroes[1 - active].item
-  return `your ${itemText(hero.item)}${theirs ? ` for their ${itemText(theirs)}` : ''}`
+  return `tu ${itemText(hero.item).toLowerCase()}${theirs ? ` a cambio de su ${itemText(theirs).toLowerCase()}` : ''}`
 }
 
 function shiftText({ rooms, position }, die, outcome) {
   const found = turnUp(rooms[position], die)
-  return `Shift to ${die}${found ? `, ${found.name}` : ''}: ${outcomeText(outcome)}`
+  return `Mover a ${die}${found ? `, ${found.name}` : ''}: ${outcomeText(outcome)}`
 }
 
 /** What a command does, in words. */
 export function actionText(command, state) {
   const [verb, a, b] = command.split(' ')
   const hunter = state.rooms[state.position] === 'hunter'
+  const potion = () => POTION[potionNamed(a)].toLowerCase()
   switch (verb) {
-    case 'continue': return 'Enter the next area'
-    case 'place': return Number(a) < 8 ? `As room ${Number(a) + 1}` : `Out of this area (${Number(a) + 1})`
-    case 'roll': return state.phase === 'Offer' ? 'Roll without an offering' : 'Roll the dice'
-    case 'offer': return 'Offer 1 gold: +1 to the die'
-    case 'foresee': return 'Drink perception: pass the check'
-    case 'accept': return `Accept: ${outcomeText(state.outcome)}`
+    case 'continue': return 'Entrar en la siguiente Zona'
+    case 'place': return Number(a) < 8 ? `Como sala ${Number(a) + 1}` : `Fuera de esta Zona (${Number(a) + 1})`
+    case 'roll': return state.phase === 'Offer' ? 'Tirar sin ofrenda' : 'Tirar los dados'
+    case 'offer': return 'Ofrecer 1 de oro: +1 al dado'
+    case 'foresee': return 'Beber percepción: superar la prueba'
+    case 'accept': return `Aceptar: ${outcomeText(state.outcome)}`
     case 'minus': return shiftText(state, state.die - 1, state.outcome_minus)
     case 'plus': return shiftText(state, state.die + 1, state.outcome_plus)
     case 'choose': return iconsText(state.options[a])
-    case 'refuse': return `Leave the ${POTION[state.offered_potion].toLowerCase()}`
-    case 'discard': return `Discard the ${POTION[potionNamed(a)].toLowerCase()}`
-    case 'leave': return 'Leave'
+    case 'refuse': return `Dejar la ${POTION[state.offered_potion].toLowerCase()}`
+    case 'discard': return `Descartar la ${potion()}`
+    case 'leave': return 'Irse'
     case 'buy': return {
-      food: `Buy 1 food (${state.floor} gold)`, hp: 'Buy 1 HP (1 gold)', armor: 'Buy 1 armor (5 gold)',
-      blessing: 'Buy a blessing (2 gold)', meal: 'Buy 4 HP (3 gold)',
-    }[a] ?? `Buy ${potionText(potionNamed(a))} (5 gold)`
-    case 'sell': return a === 'armor' ? `Sell 1 armor (+${hunter ? 4 : 3} gold)` : `Sell the ${a} potion (+${hunter ? 2 : 3} gold)`
-    case 'tunnel': return `${roomAt(state, a)} with ${roomAt(state, b)}`
+      food: `Comprar 1 de comida (${state.floor} de oro)`, hp: 'Comprar 1 de vida (1 de oro)', armor: 'Comprar 1 de armadura (5 de oro)',
+      blessing: 'Comprar una bendición (2 de oro)', meal: 'Comprar 4 de vida (3 de oro)',
+    }[a] ?? `Comprar ${aPotion(potionNamed(a))}: 5 de oro`
+    case 'sell': return a === 'armor' ? `Vender 1 de armadura (+${hunter ? 4 : 3} de oro)` : `Vender la ${potion()} (+${hunter ? 2 : 3} de oro)`
+    case 'tunnel': return `${roomAt(state, a)} con ${roomAt(state, b)}`
     case 'move': {
       const slot = state.position + (a === 'right' ? 1 : 3)
-      const to = slot < 8 ? nameOf(state.rooms[slot]) : state.boss ? nameOf(state.boss) : 'the exit'
-      return `Go ${a}: ${to}`
+      const to = slot < 8 ? nameOf(state.rooms[slot]) : state.boss ? nameOf(state.boss) : 'la salida'
+      return `${a === 'right' ? 'Ir a la derecha' : 'Ir abajo'}: ${to}`
     }
-    case 'reveal': return `Reveal room ${Number(a) + 1}`
-    case 'done': return state.phase === 'Regroup' ? 'Ready to descend' : 'Enough'
-    case 'give': return `Give the ${mateOf(state)} ${a === 'item' ? giftText(state) : GIFTS[a] ?? `a ${a} potion`}`
-    case 'aid': return `Use the ${mateOf(state)}'s ${potionText(potionNamed(a))} on the ${state.hero.class}`
-    case 'attack': return 'Attack'
-    case 'strike': return `Strike for ${state.damage}`
-    case 'reroll': return `Critical! Roll die ${Number(a) + 1} again`
-    case 'feat': return `Feat on die ${Number(a) + 1} (${{ xp: '1 XP', hp: '2 HP', weapon: 'weapon' }[b]})`
-    case 'throw': return `Throw ${potionText(potionNamed(a))}`
-    case 'drink': return `Drink ${potionText(potionNamed(a))}`
-    case 'stance': return `${potionNamed(a)} stance`
+    case 'reveal': return `Revelar la sala ${Number(a) + 1}`
+    case 'done': return state.phase === 'Regroup' ? 'Listos para descender' : 'Es suficiente'
+    case 'give': return `Dar ${toThe(mateOf(state))} ${a === 'item' ? giftText(state) : GIFTS[a] ?? `una ${potion()}`}`
+    case 'aid': return `Usar ${aPotion(potionNamed(a))} ${ofThe(mateOf(state))} en ${theHero(state.hero.class)}`
+    case 'attack': return 'Atacar'
+    case 'strike': return `Golpear: ${state.damage} de daño`
+    case 'reroll': return `¡Golpe crítico! Volver a tirar el dado ${Number(a) + 1}`
+    case 'feat': return `Proeza en el dado ${Number(a) + 1} (${{ xp: '1 XP', hp: '2 de vida', weapon: 'arma' }[b]})`
+    case 'throw': return `Lanzar ${aPotion(potionNamed(a))}`
+    case 'drink': return `Beber ${aPotion(potionNamed(a))}`
+    case 'stance': return `Estilo ${STANCES[a]}`
     case 'skill':
-      if (a === 'tribute') return `Tribute: lose ${b} HP, deal ${b * 2}`
-      if (a === 'breeze') return `Send the crow: replace ${roomAt(state, b)}`
-      if (b === 'mate') return `Prayer for the ${mateOf(state)}: +2 HP, cure a curse`
+      if (a === 'tribute') return `Tributo divino: pierde ${b} de vida, inflige ${b * 2} de daño`
+      if (a === 'breeze') return `Brisa: cambiar ${roomAt(state, b)}`
+      if (b === 'mate') return `Plegaria para ${theHero(mateOf(state))}: +2 de vida, cura la maldición`
       return SKILLS[a]
     default: return command
   }
 }
 
+/** A potion the hero who waits can offer to the one who acts. */
+export const aidText = (command, state) => `Dar ${toThe(state.hero.class)} tu ${aPotion(potionNamed(command.split(' ')[1]))}`
+export const waitingText = (state) => `Esperando ${state.phase === 'Setup' ? 'al otro penitente' : toThe(state.hero.class)}`
+
 /** What the game is waiting for, in words. With two heroes it says who acts. */
 export function promptText(state) {
   const text = phaseText(state)
-  if (state.phase === 'Setup' && state.heroes.length === 2) return `Who descends with the ${mateOf(state)}?`
-  return state.heroes.length === 2 && state.actions.length ? `${state.hero.class}. ${text}` : text
+  if (state.phase === 'Setup' && state.heroes.length === 2) return `¿Quién desciende con ${theHero(mateOf(state))}?`
+  return state.heroes.length === 2 && state.actions.length ? `${heroName(state.hero.class)}. ${text}` : text
 }
 
 function phaseText(state) {
   const here = nameOf(state.rooms[state.position] ?? '')
   switch (state.phase) {
-    case 'Setup': return 'Who descends?'
-    case 'Prepare': return 'The crow can scout the next area'
-    case 'Scry': return `Where does ${nameOf(state.scry[0])} go?`
-    case 'Check': return `${here}: a skill check. You need a 5 or a 6`
-    case 'Offer': return `${here}: will you make an offering?`
+    case 'Setup': return '¿Quién desciende?'
+    case 'Prepare': return 'El cuervo puede explorar la siguiente Zona'
+    case 'Scry': return `¿Dónde va la carta ${nameOf(state.scry[0])}?`
+    case 'Check': return `${here}: prueba de habilidad. Necesitas un 5 o un 6`
+    case 'Offer': return `${here}: ¿harás una ofrenda?`
     case 'Result': return state.throw.dice.length
-      ? `${state.success ? 'Passed' : 'Failed'}, and the dungeon die shows ${state.die}`
-      : `The dungeon die counts as ${state.die}`
-    case 'Choose': return state.position === 8 ? 'Choose your reward' : `${here}: choose one`
-    case 'Swap': return `Your bag is full. Make room for the ${POTION[state.offered_potion].toLowerCase()}?`
-    case 'Shop': return `${here}: buy and sell as you wish`
-    case 'Tunnel': return 'Which two rooms trade places?'
-    case 'Explore': return 'Where to?'
-    case 'Reveal': return 'Reveal a room'
-    case 'Regroup': return 'Trade what you need before the next area'
-    case 'Fight': return `${nameOf(state.foe)} stands before ${state.joint ? 'you both' : 'you'}`
-    case 'Won': return 'The blood of the king is yours. You have won.'
-    case 'Lost': return `Your penance ends on floor ${state.floor}, area ${state.area}.`
+      ? `${state.success ? 'Éxito' : 'Fallo'}: el dado de mazmorra muestra ${state.die}`
+      : `El dado de mazmorra cuenta como ${state.die}`
+    case 'Choose': return state.position === 8 ? 'Elige tu recompensa' : `${here}: elige una opción`
+    case 'Swap': return `Tu bolsa está llena. ¿Haces lugar para la ${POTION[state.offered_potion].toLowerCase()}?`
+    case 'Shop': return `${here}: compra y vende lo que quieras`
+    case 'Tunnel': return '¿Qué dos salas intercambias?'
+    case 'Explore': return '¿Hacia dónde?'
+    case 'Reveal': return 'Revela una sala'
+    case 'Regroup': return 'Intercambien lo que necesiten antes de la siguiente Zona'
+    case 'Fight': return `${nameOf(state.foe)}: ¡a luchar${state.joint ? ' juntos' : ''}!`
+    case 'Won': return 'La Sangre de Og es tuya. Has ganado.'
+    case 'Lost': return `Tu penitencia termina en el piso ${state.floor}, Zona ${state.area}.`
     default: return ''
   }
 }

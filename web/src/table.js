@@ -31,13 +31,13 @@ let phones = 0
 function render(state = session.state) {
   const over = state.phase === 'Won' || state.phase === 'Lost'
   document.body.dataset.phase = state.phase
-  $('place').textContent = state.phase === 'Setup' ? '' : `Floor ${state.floor}, area ${state.area} of 10`
+  $('place').textContent = state.phase === 'Setup' ? '' : `Piso ${state.floor}, Zona ${state.area} de 10`
   $('board').replaceChildren(...board(state, play, floors))
   $('cards').replaceChildren(...cardsAtHand(state, floors[state.floor - 1]))
   $('hero').replaceChildren(...party(state))
-  $('actions').replaceChildren(...actionPanel(state, play, () => render(), { phones, after: over ? [el('button', { type: 'button', onclick: restart }, 'Descend again')] : [] }))
+  $('actions').replaceChildren(...actionPanel(state, play, () => render(), { phones, after: over ? [el('button', { type: 'button', onclick: restart }, 'Descender de nuevo')] : [] }))
   confirming = false
-  $('restart').textContent = 'New game'
+  $('restart').textContent = 'Nueva partida'
   $('restart').hidden = state.phase === 'Setup' || over
 }
 session.onChange((state) => {
@@ -49,7 +49,7 @@ render()
 $('restart').addEventListener('click', () => {
   if (confirming) return restart()
   confirming = true
-  $('restart').textContent = 'Abandon this game?'
+  $('restart').textContent = '¿Abandonar esta partida?'
 })
 
 // With two phones each one plays its own hero. A single phone, like the mouse, plays them all.
@@ -80,7 +80,7 @@ function openPairing() {
       onSeats: (known, present) => {
         savePairing({ invite, seats: known })
         phones = present.filter(Boolean).length
-        $('seats').textContent = present.map((on, i) => `Penitent ${i + 1}: ${on ? 'present' : 'absent'}`).join(', ')
+        $('seats').textContent = present.map((on, i) => `Penitente ${i + 1}: ${on ? 'presente' : 'ausente'}`).join(', ')
         if (session.state.phase === 'Setup') render()
       },
     })

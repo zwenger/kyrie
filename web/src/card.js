@@ -21,25 +21,25 @@ function op(value) {
   const loss = name.startsWith('Lose')
   return sign(label, n === undefined ? '' : `${loss ? '−' : '+'}${n}`, icon(ICON[loss ? name.slice(4) : name]))
 }
-const nothing = () => sign('nothing', icon('nothing'))
+const nothing = () => sign('nada', icon('nothing'))
 const icons = (list) => (list.length ? list.map(op) : [nothing()])
 const choices = (list) => (list.length ? list.flatMap((option, i) => [i > 0 && el('i', {}, '/'), ...icons(option)]) : [nothing()])
 
 const effectSign = (effect) => sign(effectsText([effect]), icon(ICON[tagOf(effect)[0]]))
-const gold = (n) => sign(`${n} gold`, String(n), icon('gold'))
+const gold = (n) => sign(`${n} de oro`, String(n), icon('gold'))
 
 /** What the card asks for, printed to the right of its title. */
 function requirements({ id, kind }) {
-  const check = () => sign('skill check', icon('check'))
-  if (id === 'crow') return [op({ LoseFood: { n: 1 } }), sign('it joins you', icon('item')), el('i', {}, '/'), op({ LoseGold: { n: 1 } })]
-  if (id === 'rewards') return [sign('dungeon die', icon('dungeon'))]
+  const check = () => sign('prueba de habilidad', icon('check'))
+  if (id === 'crow') return [op({ LoseFood: { n: 1 } }), sign('te acompaña', icon('item')), el('i', {}, '/'), op({ LoseGold: { n: 1 } })]
+  if (id === 'rewards') return [sign('dado de mazmorra', icon('dungeon'))]
   switch (kind) {
     case 'Trap': case 'Treasure': return [check()]
-    case 'Armory': return [check(), sign('you keep the item', icon('item'))]
-    case 'Tomb': return [check(), sign('move the die by 1 on a pass', '±1')]
-    case 'Shrine': return [sign('1 gold is optional', '(', icon('gold'), ')'), sign('dungeon die', icon('dungeon'))]
-    case 'Merchant': return [sign('trade gold for goods', icon('gold'), icon('trade'), icon('bag'))]
-    case 'Choice': return [sign('skills refreshed', icon('refresh'))]
+    case 'Armory': return [check(), sign('te quedas el objeto', icon('item'))]
+    case 'Tomb': return [check(), sign('con éxito puedes mover el dado en 1', '±1')]
+    case 'Shrine': return [sign('1 de oro es opcional', '(', icon('gold'), ')'), sign('dado de mazmorra', icon('dungeon'))]
+    case 'Merchant': return [sign('compra y vende', icon('gold'), icon('trade'), icon('bag'))]
+    case 'Choice': return [sign('recuperas tu habilidad', icon('refresh'))]
     default: return []
   }
 }
@@ -70,12 +70,12 @@ const single = (id, table, die, content = choices) => results(id, [table]).map((
 function foes(lines, current, pair, final = false) {
   const kind = final ? 'foe-row parts' : 'foe-row'
   return [
-    band(kind, final ? 'Part' : icon('floor'), icon('hp'), 'Damage', 'Reward'),
+    band(kind, final ? 'Parte' : icon('floor'), icon('hp'), 'Daño', 'Recomp.'),
     ...lines.map(({ label, foe, name }) => row(`${kind}${label === current ? ' now' : ''}`,
       name && cell('what', name),
       cell('', String(label)), cell('', pair ? `${foe.hp}/${foe.hp * 2}` : String(foe.hp)),
-      cell('gain', sign(`${foe.damage} damage`, `−${foe.damage}`, icon('hp')), ...foe.effects.map(effectSign)),
-      foe.reward.length ? cell('gain', ...foe.reward.map(op)) : cell('', label === 2 ? "Og's Blood" : '–'))),
+      cell('gain', sign(`${foe.damage} de daño`, `−${foe.damage}`, icon('hp')), ...foe.effects.map(effectSign)),
+      foe.reward.length ? cell('gain', ...foe.reward.map(op)) : cell('', label === 2 ? 'Sangre de Og' : '–'))),
   ]
 }
 
@@ -85,31 +85,31 @@ function sheet(card, floors, { floor, die, pair }) {
     case 'Monster': return foes(floors.map(({ rooms }, i) => ({ label: i + 1, foe: rooms.find((room) => room.id === id).foe }))
       .map((line) => ({ ...line, name: nameOf(line.foe.id) })), floor, pair)
     case 'Trap': return [
-      band('trap-row', '', 'Fail', 'Pass'),
+      band('trap-row', '', 'Fallo', 'Éxito'),
       ...results(id, [card.failed, card.passed]).map(({ dice, name, cells: [failed, passed] }) => row(`trap-row${dice.includes(die) ? ' now' : ''}`,
         cell('faces', ...dice.map(face)), cell('what', name), cell('gain fail', ...choices(failed)), cell('gain pass', ...choices(passed)))),
     ]
-    case 'Armory': return [band('', 'Free feats'), ...single(id, card.passed, die, ([option]) => icons(option))]
+    case 'Armory': return [band('', 'Proezas gratuitas'), ...single(id, card.passed, die, ([option]) => icons(option))]
     case 'Tomb': return [
-      band('', 'Result'),
-      id === 'shelter' && note('Rest up to ', sign('10 HP', '10', icon('hp'))),
+      band('', 'Resultado'),
+      id === 'shelter' && note('Descansa hasta ', sign('10 de vida', '10', icon('hp'))),
       ...single(id, card.passed, die),
     ]
-    case 'Shrine': return [band('', 'Result'), ...single(id, card.passed, die)]
+    case 'Shrine': return [band('', 'Resultado'), ...single(id, card.passed, die)]
     case 'Treasure': return [
-      band('', 'Pass'),
-      note(op({ Gold: { n: id === 'treasure' ? 2 : 3 } }), ' after a monster or trap here, or else ', op({ Gold: { n: 1 } })),
+      band('', 'Éxito'),
+      note(op({ Gold: { n: id === 'treasure' ? 2 : 3 } }), ' si resolviste un monstruo o trampa en esta Zona. Si no, ', op({ Gold: { n: 1 } })),
       ...single(id, card.passed, die),
     ]
     case 'Merchant': {
       const { buy, sell } = pricesOf(id, floor)
       return [
-        band('', 'Buy'), ...buy.map(([cost, goods]) => row('trade-row', gold(cost), icon('gives'), op(goods))),
-        band('', 'Sell'), ...sell.map(([goods, pay]) => row('trade-row', goods.Potion ? sign('1 potion', '−1', icon('Any')) : op(goods), icon('gives'), op({ Gold: { n: pay } }))),
+        band('', 'Comprar'), ...buy.map(([cost, goods]) => row('trade-row', gold(cost), icon('gives'), op(goods))),
+        band('', 'Vender'), ...sell.map(([goods, pay]) => row('trade-row', goods.Potion ? sign('−1 poción', '−1', icon('Any')) : op(goods), icon('gives'), op({ Gold: { n: pay } }))),
       ]
     }
     default: return id === 'crow'
-      ? [note(el('strong', {}, 'Breeze'), ' Trade a room you see for one from the deck.'), note(el('strong', {}, "Bird's-eye view"), ' See the next 2 cards and place them.')]
+      ? [note(el('strong', {}, 'Brisa'), ' Intercambia una sala revelada sin visitar por otra del mazo.'), note(el('strong', {}, 'Vista de pájaro'), ' Mira las 2 cartas siguientes y devuélvelas donde quieras.')]
       : card.options.map((option, i) => el('div', { className: 'plaque' }, el('span', {}, CHOICES[id][i]), cell('gain', ...icons(option))))
   }
 }
@@ -121,10 +121,10 @@ const parchment = (...content) => el('div', { className: 'sheet' }, ...content)
 /** The frame around the drawing. `now` has the floor, the die being resolved here and whether two heroes play. */
 export function printed(id, floors, now) {
   if (!id) return []
-  if (id === 'exit') return [banner('Way down')]
+  if (id === 'exit') return [banner(nameOf(id))]
   if (id === 'rewards') {
-    return [banner('Rewards', 'treasure', false, requirements({ id })), parchment(
-      band('', 'Choose one'), note(op({ Gold: { n: 2 } })), ...single(id, floors[0].rewards, now.die))]
+    return [banner(nameOf(id), 'treasure', false, requirements({ id })), parchment(
+      band('', 'Elige una opción'), note(op({ Gold: { n: 2 } })), ...single(id, floors[0].rewards, now.die))]
   }
   const card = floors[now.floor - 1].rooms.find((room) => room.id === id)
   if (card) {

@@ -94,3 +94,5 @@ Ten cards name what the dungeon die turns up, such as Brambles, Web or Bats. Eac
 The back and the way down have no table, so they also have a wide drawing, `room_back_wide` and `exit_wide`, that fills the whole card.
 
 The banner covers the top 113 units of a drawing on the board, so nothing important goes there. In `hermit` and `bonfire` each band is level with its option in the table.
+
+The player reads Spanish, with the titles printed in the Spanish edition. All of it is in `web/src/words.js`, `web/src/card.js`, `web/src/view.js` and the two HTML pages.

@@ -2,7 +2,7 @@
 import { imageOf } from './assets.js'
 import { printed } from './card.js'
 import { el } from './dom.js'
-import { CLASSES, LEVELS, actionText, effectsText, iconsText, itemText, kindOf, nameOf, outcomeText, potionText, promptText, tradeText, turnUp } from './words.js'
+import { CLASSES, LEVELS, actionText, aidText, effectsText, heroName, iconsText, itemText, kindOf, nameOf, outcomeText, potionText, promptText, tradeText, turnUp, waitingText } from './words.js'
 
 export { el }
 
@@ -17,7 +17,7 @@ const wideArt = (id) => {
   return file ? el('picture', {}, el('source', { srcset: imageOf(id), media: '(max-width: 60rem)' }), el('img', { src: file, alt: '', className: 'art' })) : art(id)
 }
 
-const meter = (label, value, max) => el('div', { className: `stat stat-${label.toLowerCase()}` },
+const meter = (label, value, max) => el('div', { className: `stat${label === 'Vida' ? ' stat-hp' : ''}` },
   el('dt', {}, label), el('dd', {}, String(value), max ? el('small', {}, `/${max}`) : null))
 
 /** One hero. `seat` picks which one when there are two. */
@@ -25,17 +25,17 @@ export function heroPanel(state, seat = state.active) {
   if (state.phase === 'Setup') return []
   const hero = state.heroes[seat]
   const level = state.levels[seat]
-  const afflictions = [hero.cursed && 'Cursed', hero.poisoned && 'Poisoned', hero.blind && 'Blind'].filter(Boolean)
+  const afflictions = [hero.cursed && 'Maldición', hero.poisoned && 'Veneno', hero.blind && 'Ceguera'].filter(Boolean)
   return [
-    el('h2', {}, `${hero.class}, level ${level}${state.heroes.length === 2 && seat === state.leader ? ', leader' : ''}`),
+    el('h2', {}, `${heroName(hero.class)}, nivel ${level}${state.heroes.length === 2 && seat === state.leader ? ', líder' : ''}`),
     el('dl', { className: 'stats' },
-      meter('HP', hero.hp, 20), meter('XP', hero.xp, level === 1 ? 6 : level === 2 ? 18 : 23),
-      meter('Armor', hero.armor + (hero.shielded ? 1 : 0), 4), meter('Food', hero.food, 4), meter('Gold', hero.gold, 10)),
+      meter('Vida', hero.hp, 20), meter('XP', hero.xp, level === 1 ? 6 : level === 2 ? 18 : 23),
+      meter('Armadura', hero.armor + (hero.shielded ? 1 : 0), 4), meter('Comida', hero.food, 4), meter('Oro', hero.gold, 10)),
     el('ul', { className: 'bag' },
       ...afflictions.map((text) => el('li', { className: 'bad' }, text)),
       ...hero.potions.map((kind) => el('li', {}, potionText(kind))),
       hero.item && el('li', {}, itemText(hero.item)),
-      el('li', {}, hero.skill_ready ? 'Skill ready' : 'Skill spent')),
+      el('li', {}, hero.skill_ready ? 'Habilidad lista' : 'Habilidad usada')),
   ]
 }
 
@@ -45,30 +45,30 @@ function dice(state) {
   const { throw: cast, combat, phase } = state
   if (phase === 'Fight' && combat.phase === 'Rolled') {
     return el('div', { className: 'dice' },
-      ...combat.dice.map((die, i) => face(die.total || '✕', die.critical ? 'critical' : die.total ? '' : 'miss', `Die ${i + 1}`)),
-      face(combat.dungeon === 1 ? '✕' : combat.dungeon, 'dungeon', 'Dungeon die'))
+      ...combat.dice.map((die, i) => face(die.total || '✕', die.critical ? 'critical' : die.total ? '' : 'miss', `Dado ${i + 1}`)),
+      face(combat.dungeon === 1 ? '✕' : combat.dungeon, 'dungeon', 'Dado de mazmorra'))
   }
   if (!cast) return null
   return el('div', { className: 'dice' },
-    ...cast.dice.map((value, i) => face(value === 1 ? '✕' : value, value === 6 ? 'critical' : value === 1 ? 'miss' : '', `Die ${i + 1}`)),
-    face(cast.dungeon, 'dungeon', 'Dungeon die'),
-    cast.curse >= 4 && face('☠', 'curse', 'Curse die'),
-    cast.poison >= 4 && face('☣', 'poison', 'Poison die'))
+    ...cast.dice.map((value, i) => face(value === 1 ? '✕' : value, value === 6 ? 'critical' : value === 1 ? 'miss' : '', `Dado ${i + 1}`)),
+    face(cast.dungeon, 'dungeon', 'Dado de mazmorra'),
+    cast.curse >= 4 && face('☠', 'curse', 'Dado de maldición'),
+    cast.poison >= 4 && face('☣', 'poison', 'Dado de veneno'))
 }
 
 function foePanel({ phase, combat, foe, foe_reward: reward }) {
   if (phase !== 'Fight') return null
   const { enemy } = combat
   const threat = combat.phase !== 'Rolled' ? null
-    : combat.frozen ? 'It is frozen and will not strike.'
-      : combat.dungeon === 1 ? 'Its next blow will miss.'
-        : combat.dungeon === 6 ? 'Its next blow will pierce your armor.' : 'Its next blow will land.'
+    : combat.frozen ? 'Está congelado y no atacará.'
+      : combat.dungeon === 1 ? 'Su próximo golpe fallará.'
+        : combat.dungeon === 6 ? 'Su próximo golpe atravesará tu armadura.' : 'Su próximo golpe acertará.'
   return el('div', { className: 'foe' },
     art(foe),
     el('div', {},
-      el('meter', { min: 0, max: enemy.max_hp, value: enemy.hp, ariaLabel: 'Enemy HP' }),
-      el('p', {}, `${enemy.hp} of ${enemy.max_hp} HP. Hits for ${enemy.damage}${enemy.effects.length ? `, ${effectsText(enemy.effects)}` : ''}.`),
-      reward.length > 0 && el('p', { className: 'quiet-text' }, `Reward: ${iconsText(reward)}`),
+      el('meter', { min: 0, max: enemy.max_hp, value: enemy.hp, ariaLabel: 'Vida del enemigo' }),
+      el('p', {}, `${enemy.hp} de ${enemy.max_hp} de vida. Daño: ${enemy.damage}${enemy.effects.length ? `, ${effectsText(enemy.effects)}` : ''}.`),
+      reward.length > 0 && el('p', { className: 'quiet-text' }, `Recompensa: ${iconsText(reward)}`),
       threat && el('p', { className: 'quiet-text' }, threat)))
 }
 
@@ -111,9 +111,9 @@ function setupForm(state, play, refresh, phones) {
       return start
     })),
     el('div', { className: 'options' },
-      !second && el('label', {}, two, ' Two heroes'),
-      !pairing && el('label', {}, 'Difficulty ', level),
-      !pairing && el('label', {}, stances, ' Combat stances', imageOf('stances') && art('stances'))),
+      !second && el('label', {}, two, ' Dos héroes'),
+      !pairing && el('label', {}, 'Dificultad ', level),
+      !pairing && el('label', {}, stances, ' Estilos de combate', imageOf('stances') && art('stances'))),
   ]
 }
 
@@ -133,15 +133,15 @@ function actionButtons(state, play, refresh) {
   }
   const swaps = state.actions.filter((command) => command.startsWith('tunnel')).map((command) => command.split(' ').slice(1))
   const others = state.actions.filter((command) => !command.startsWith('tunnel')).map(make)
-  const label = (slot) => `${nameOf(state.rooms[slot])} (room ${Number(slot) + 1})`
+  const label = (slot) => `${nameOf(state.rooms[slot])} (sala ${Number(slot) + 1})`
   if (tunnelFrom === null) {
     const slots = [...new Set(swaps.flat())].sort()
     return [...slots.map((slot) => button(label(slot), () => { tunnelFrom = slot; refresh() })), ...others]
   }
   const partners = swaps.filter((pair) => pair.includes(tunnelFrom))
   return [
-    ...partners.map((pair) => button(`${label(tunnelFrom)} with ${label(pair.find((slot) => slot !== tunnelFrom))}`, () => play(`tunnel ${pair.join(' ')}`))),
-    button('Pick another', () => { tunnelFrom = null; refresh() }, { className: 'quiet' }),
+    ...partners.map((pair) => button(`${label(tunnelFrom)} con ${label(pair.find((slot) => slot !== tunnelFrom))}`, () => play(`tunnel ${pair.join(' ')}`))),
+    button('Elegir otra', () => { tunnelFrom = null; refresh() }, { className: 'quiet' }),
     ...others,
   ]
 }
@@ -159,14 +159,13 @@ export function actionPanel(state, play, refresh, { after = [], phones = 0 } = {
 
 /** What a phone shows while the other hero acts. It can still offer its potions. */
 export function waitingPanel(state, play) {
-  const acting = state.phase === 'Setup' ? 'the other penitent' : `the ${state.hero.class}`
   const aids = state.actions.filter((command) => command.startsWith('aid')).map((command) => {
-    const node = button(`Give the ${state.hero.class} your ${actionText(command.replace('aid', 'drink'), state).slice(6)}`, () => play(command), { className: 'quiet' })
+    const node = button(aidText(command, state), () => play(command), { className: 'quiet' })
     node.dataset.command = command
     return node
   })
   return [
-    el('h2', { id: 'prompt' }, `Waiting for ${acting}`),
+    el('h2', { id: 'prompt' }, waitingText(state)),
     foePanel(state),
     turnUpPanel(state),
     dice(state),
@@ -187,15 +186,15 @@ function cardText(card, reference, floor) {
     })
     return lines.map(({ dice: faces, text, name }) => el('li', {}, el('b', {}, faces.join(' ')), ` ${name ? `${name}: ` : ''}${text}`))
   }
-  const foe = (f) => `${nameOf(f.id)}: ${f.hp} HP, hits for ${f.damage}${f.effects.length ? `, ${effectsText(f.effects)}` : ''}. Reward: ${iconsText(f.reward)}.`
+  const foe = (f) => `${nameOf(f.id)}: ${f.hp} de vida, daño ${f.damage}${f.effects.length ? `, ${effectsText(f.effects)}` : ''}. Recompensa: ${iconsText(f.reward)}.`
   const parts = [el('h3', {}, nameOf(card.id)), el('p', { className: 'quiet-text' }, kindOf(card.kind))]
   if (card.foe) parts.push(el('p', {}, foe(card.foe)))
   if (card.options.length) parts.push(el('ul', {}, ...card.options.map((icons) => el('li', {}, iconsText(icons)))))
   if (card.kind === 'Merchant') parts.push(el('ul', {}, ...tradeText(card.id, floor).map((line) => el('li', {}, line))))
-  if (card.kind === 'Treasure') parts.push(el('p', {}, `1 gold at once, or ${card.id === 'treasure' ? 2 : 3} after a monster or trap here. On a pass:`))
-  if (card.id === 'shelter') parts.push(el('p', {}, 'Rest up to 10 HP first.'))
-  if (card.kind === 'Trap') parts.push(el('p', {}, 'Pass:'), el('ul', {}, ...rows(card.passed)), el('p', {}, 'Fail:'), el('ul', {}, ...rows(card.failed)))
-  else if (card.kind === 'Armory') parts.push(el('p', {}, 'On a pass, the higher the die the more free feats (1 to 3).'))
+  if (card.kind === 'Treasure') parts.push(el('p', {}, `+${card.id === 'treasure' ? 2 : 3} de oro si resolviste un monstruo o trampa en esta Zona. De lo contrario, +1. Con éxito:`))
+  if (card.id === 'shelter') parts.push(el('p', {}, 'Primero descansas hasta tener 10 de vida.'))
+  if (card.kind === 'Trap') parts.push(el('p', {}, 'Éxito:'), el('ul', {}, ...rows(card.passed)), el('p', {}, 'Fallo:'), el('ul', {}, ...rows(card.failed)))
+  else if (card.kind === 'Armory') parts.push(el('p', {}, 'Con éxito, un dado más alto da más proezas gratuitas (de 1 a 3).'))
   else if (['Tomb', 'Treasure', 'Shrine'].includes(card.kind)) parts.push(el('ul', {}, ...rows(card.passed)))
   if (JSON.stringify(card.passed).includes('Ghost')) parts.push(el('p', { className: 'quiet-text' }, foe(reference.ghost)))
   return parts
@@ -240,7 +239,7 @@ export function board(state, play, floors) {
     if (state.heroes.length === 2) {
       const here = state.heroes.filter((_, seat) => state.positions[seat] === slot)
       cell.classList.toggle('occupied', here.length > 0)
-      if (here.length) cell.append(el('span', { className: 'tokens' }, ...here.map((hero) => el('b', { className: hero.class === state.hero.class ? 'acting' : '' }, hero.class))))
+      if (here.length) cell.append(el('span', { className: 'tokens' }, ...here.map((hero) => el('b', { className: hero.class === state.hero.class ? 'acting' : '' }, heroName(hero.class)))))
     }
     cell.classList.toggle('boss', exit && Boolean(state.boss))
     const card = reference.rooms.find((room) => room.id === id)

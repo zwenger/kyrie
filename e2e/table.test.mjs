@@ -50,7 +50,7 @@ test('one device: the mouse plays whole games', { timeout: 120000 }, async () =>
     assert.equal(log.filter((entry) => entry.event === 'game.finished').length, 1)
     assert.ok(!(await page.textContent('body')).match(/undefined|\[object|NaN/))
     assert.deepEqual(page.problems, [])
-    await page.getByText('Descend again').click()
+    await page.getByText('Descender de nuevo').click()
     assert.equal((await state(page)).phase, 'Setup')
   }))
 })
@@ -74,7 +74,7 @@ test('the board shows what each card does without a hover', { timeout: 60000 }, 
   await page.setViewportSize({ width: 1600, height: 900 })
   await ready(page)
   await page.evaluate(() => kyrie.play('start mage normal'))
-  const traps = { bat_cave: ['−1 HP', 'Poison potion'], spikes: ['−3 HP', 'Perception potion'], pendulums: ['−1 armor', 'Holy potion'], maze: ['−2 XP', '+4 gold'] }
+  const traps = { bat_cave: ['−1 de armadura', 'poción de veneno'], spikes: ['−3 de vida', 'poción de percepción'], pendulums: ['−1 de armadura', 'poción sagrada'], maze: ['−2 XP', '+4 de oro'] }
   let slot = -1
   for (let i = 0; i < 400 && slot < 0; i++) {
     const { rooms, actions } = await state(page)
@@ -83,8 +83,8 @@ test('the board shows what each card does without a hover', { timeout: 60000 }, 
   }
   const card = page.locator('.room').nth(slot)
   const [fail, pass] = traps[(await state(page)).rooms[slot]]
-  for (const text of ['Trap', 'Fail', 'Pass']) assert.ok(await card.locator('.banner, .sheet').getByText(text, { exact: true }).isVisible(), text)
-  assert.ok(await card.locator('.banner').getByLabel('skill check').isVisible())
+  for (const text of ['Trampa', 'Fallo', 'Éxito']) assert.ok(await card.locator('.banner, .sheet').getByText(text, { exact: true }).isVisible(), text)
+  assert.ok(await card.locator('.banner').getByLabel('prueba de habilidad').isVisible())
   assert.ok(await card.locator('.fail').getByLabel(fail).first().isVisible())
   assert.ok(await card.locator('.pass').getByLabel(pass).first().isVisible())
 })
@@ -125,15 +125,15 @@ test('two phones control the big screen, and one can come back', { timeout: 9000
 
   // Each phone picks its own hero, in seat order.
   const seats = await Promise.all(phones.map((page) => page.textContent('#seat')))
-  const [one, two] = seats[0] === 'Penitent 1' ? phones : [phones[1], phones[0]]
-  const waits = (page) => page.getByText(/^Waiting for/).waitFor()
+  const [one, two] = seats[0] === 'Penitente 1' ? phones : [phones[1], phones[0]]
+  const waits = (page) => page.getByText(/^Esperando a/).waitFor()
   await waits(two)
   await one.click(command('pair crusader'))
   await waits(one)
   await two.click(command('start mage'))
   await one.locator('#hero .stats').waitFor()
-  assert.match(await one.textContent('#hero h2'), /^Crusader/)
-  assert.match(await two.textContent('#hero h2'), /^Mage/)
+  assert.match(await one.textContent('#hero h2'), /^Cruzado/)
+  assert.match(await two.textContent('#hero h2'), /^Mago/)
 
   // Only the phone whose hero acts has a turn.
   for (let i = 0; i < 12 && (await state(table)).actions.length; i++) {
@@ -151,10 +151,10 @@ test('two phones control the big screen, and one can come back', { timeout: 9000
   // A phone and then the table reload. Everyone keeps their seat without scanning again.
   await one.reload()
   await connected(one)
-  assert.equal(await one.textContent('#seat'), 'Penitent 1')
+  assert.equal(await one.textContent('#seat'), 'Penitente 1')
   await table.reload()
   await ready(table)
-  await table.waitForFunction(() => document.getElementById('seats').textContent === 'Penitent 1: present, Penitent 2: present', null, { timeout: 40000 })
+  await table.waitForFunction(() => document.getElementById('seats').textContent === 'Penitente 1: presente, Penitente 2: presente', null, { timeout: 40000 })
   await two.locator('body[data-connected=true]').waitFor()
   await one.click(command('pair rogue'))
   await waits(one)
