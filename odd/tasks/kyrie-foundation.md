@@ -19,7 +19,7 @@ Delivery: `ask-on-risk`, local commits only. Engine: Blood 0.0.25 (pinned). Test
 - [ ] T4 (S8) Command-line player: step through a game, or run many automatic games looking for stuck or impossible states.
 - [ ] T5 (S4, S6) Single-device game with the asset manifest. The saved game survives a reload.
 - [ ] T6 (S5) Phones as controllers for the full game, including co-op. The table keeps its invite after a reload.
-- [ ] T7 (S7) Analytics. Blocked: needs the user's PostHog project key.
+- [x] T7 (S7) Analytics: anonymous usage and errors in PostHog EU, cookieless. Add the floor reached and the game result with T2 and T5. Inline.
 - [ ] T8 (S2) GitHub Pages deployment. Needs the user's approval to publish.
 
 ## Log
@@ -30,3 +30,5 @@ Delivery: `ask-on-risk`, local commits only. Engine: Blood 0.0.25 (pinned). Test
 - Decision: original art, text and name. Mini Rogue's are protected.
 - Evidence T1: 5 engine tests and 3 browser tests pass. The phone test passed 7 of 7 runs, connecting in about 1 s, with all browsers on one computer. Not tested: real phones, a TV, separate networks.
 - Known gaps from T1: reloading the table loses the game and its invite (T5, T6). Phones need HTTPS, so a real phone cannot use the local server.
+- Decision T7: events are `game_started`, `phone_connected`, `game_left` and errors with the seed and commands. Invites are always removed. Local games send nothing without `?telemetry`, and automated or local runs carry `environment: test`.
+- Evidence T7: 3 more browser tests pass with PostHog's answers simulated. Pending: confirm that PostHog keeps the events, which needs read access or the user's check.

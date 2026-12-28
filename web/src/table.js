@@ -1,8 +1,9 @@
 import QRCode from 'qrcode'
 import { loadEngine } from './engine.js'
 import { createSession } from './session.js'
-import { log, readLog } from './log.js'
+import { log, onLog, readLog } from './log.js'
 import { renderDie } from './die.js'
+import { startTelemetry } from './telemetry.js'
 
 const $ = (id) => document.getElementById(id)
 const requestedSeed = new URLSearchParams(location.search).get('seed')
@@ -11,8 +12,11 @@ const seed = /^\d{1,15}$/.test(requestedSeed ?? '')
   ? Number(requestedSeed)
   : crypto.getRandomValues(new Uint32Array(1))[0]
 
+let session = null
+startTelemetry({ device: 'table', onLog, game: () => session?.gameLog })
+
 const replay = await loadEngine(fetch('kyrie.wasm'))
-const session = createSession({ replay, seed, log })
+session = createSession({ replay, seed, log })
 
 const render = (state) => {
   renderDie($('die'), state.rolls.at(-1))

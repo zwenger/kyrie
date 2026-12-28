@@ -10,6 +10,7 @@
     "test:e2e": "node --test e2e/*.test.mjs"
   },
   "dependencies": {
+    "posthog-js": "1.467.13",
     "qrcode": "1.5.4",
     "trystero": "0.27.0"
   },

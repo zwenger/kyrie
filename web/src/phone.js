@@ -1,6 +1,9 @@
 import { inviteFromHash, openPhone } from './link.js'
-import { log, readLog } from './log.js'
+import { log, onLog, readLog } from './log.js'
 import { renderDie } from './die.js'
+import { startTelemetry } from './telemetry.js'
+
+startTelemetry({ device: 'phone', onLog })
 
 const $ = (id) => document.getElementById(id)
 const status = (text) => { $('status').textContent = text }
