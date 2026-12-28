@@ -1,6 +1,6 @@
 # Kyrie foundation
 Objective: a faithful, browser-only replica of Mini Rogue's mechanics with its own dark liturgical theme.
-Delivery: `ask-on-risk`, local commits only. Engine: Blood 0.0.25 (pinned). Tests: `npm run test:engine`, `npm run build && npm run test:e2e`.
+Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at https://zwenger.github.io/kyrie/. Engine: Blood 0.0.25 (pinned). Tests: `npm run test:engine`, `npm run build && npm run test:e2e`.
 
 ## Specs
 - S1: "hacer una réplica del juego MiniROG, exactamente con sus mecánicas".
@@ -20,7 +20,7 @@ Delivery: `ask-on-risk`, local commits only. Engine: Blood 0.0.25 (pinned). Test
 - [x] T5 (S4, S6) Single-device game with the asset manifest. The saved game survives a reload.
 - [ ] T6 (S5) Co-op for two heroes, one per phone. Phones already control the solo game. The table keeps its invite after a reload.
 - [x] T7 (S7) Analytics: anonymous usage and errors in PostHog EU, cookieless. Add the floor reached and the game result with T2 and T5. Inline.
-- [ ] T8 (S2) GitHub Pages deployment. Needs the user's approval to publish.
+- [x] T8 (S2) GitHub Pages deployment with `npm run deploy`. Inline.
 
 ## Log
 - L1 2026-12-28, original request: "Mirá, la idea de este repositorio de Kirie es hacer una réplica del juego MiniROG, exactamente con sus mecánicas. Que preferentemente se pueda desplegar en GitHub Pages sin un back-end. Veamos posibilidades de eso. Además, me gustaría hacerlo en el nuevo lenguaje de programación para agentes, Blood."
@@ -42,3 +42,4 @@ Delivery: `ask-on-risk`, local commits only. Engine: Blood 0.0.25 (pinned). Test
 - Combat stances are an optional checkbox. The Tower side of the mat is not included.
 - Evidence T2 to T5: 67 engine tests, 2 card tests and 8 browser tests pass. Card values were transcribed twice from the photos and match. 2000 automatic games ended without a crash or a dead end; a simple automatic player won 56 of them. They found one crash, between two areas with the crow in hand, now fixed and tested.
 - Not tested: real phones, a TV, separate networks, a human playing a whole game.
+- 2026-12-28, user: "si zwenger es mio, te autorizo a publicar ahi." Only the game branch (as `main`) and the built page (`gh-pages`) are pushed.
