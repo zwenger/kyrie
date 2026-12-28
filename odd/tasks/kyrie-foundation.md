@@ -1,0 +1,32 @@
+# Kyrie foundation
+Objective: a faithful, browser-only replica of Mini Rogue's mechanics with its own dark liturgical theme.
+Delivery: `ask-on-risk`, local commits only. Engine: Blood 0.0.25 (pinned). Tests: `npm run test:engine`, `npm run build && npm run test:e2e`.
+
+## Specs
+- S1: "hacer una réplica del juego MiniROG, exactamente con sus mecánicas".
+- S2: "que preferentemente se pueda desplegar en GitHub Pages sin un back-end".
+- S3: "me gustaría hacerlo en el nuevo lenguaje de programación para agentes, Blood". The rules live in Blood; HTML, CSS and a thin JS shell do the rest.
+- S4: "Por ahora programemos todo pensando que van a existir assets, los que vamos a generar con otra IA." Code asks for assets by id. Theme: "a lo blasphemous".
+- S5: one or two people play with the "telephone cellular as a controller" and see the board on "una pantalla grande que está in otro dispositivo".
+- S6: "El juego además tiene que poder ser jugable desde un dispositivo", with the mouse and no phone.
+- S7: "solo quiero saber si se usa". Usage and errors only, no personal data. Waits for the user's own PostHog project.
+- S8: the agent can "correr y jugar partidas para probarlos" and has "la mayor visibilidad possible de los logs".
+
+## Tasks
+- [x] T1 (S2, S3, S5, S6, S8) Technical spike: a die rolled in Blood, from the mouse or a phone. Inline.
+- [ ] T2 (S1, S3, S8) Rules engine with tests: turn, movement, skill checks, combat, effects, potions, delving. Inline.
+- [ ] T3 (S1) Card data. Blocked: needs scans of the user's physical cards. The public demo (v3.2.1) lacks 9 rooms, 1 boss and 2 characters, and some values differ from the final cards.
+- [ ] T4 (S8) Command-line player: step through a game, or run many automatic games looking for stuck or impossible states.
+- [ ] T5 (S4, S6) Single-device game with the asset manifest. The saved game survives a reload.
+- [ ] T6 (S5) Phones as controllers for the full game, including co-op. The table keeps its invite after a reload.
+- [ ] T7 (S7) Analytics. Blocked: needs the user's PostHog project key.
+- [ ] T8 (S2) GitHub Pages deployment. Needs the user's approval to publish.
+
+## Log
+- L1 2026-12-28, original request: "Mirá, la idea de este repositorio de Kirie es hacer una réplica del juego MiniROG, exactamente con sus mecánicas. Que preferentemente se pueda desplegar en GitHub Pages sin un back-end. Veamos posibilidades de eso. Además, me gustaría hacerlo en el nuevo lenguaje de programación para agentes, Blood."
+- Decision: a game is its seed plus its command list, and state is always replayed from them. Saves, bug reports and tests share that format.
+- Decision: the table runs the engine and owns the game. Phones send commands and show state (Trystero, WebRTC).
+- Decision: SIMD is off in the WebAssembly build so older TV browsers can load it.
+- Decision: original art, text and name. Mini Rogue's are protected.
+- Evidence T1: 5 engine tests and 3 browser tests pass. The phone test passed 7 of 7 runs, connecting in about 1 s, with all browsers on one computer. Not tested: real phones, a TV, separate networks.
+- Known gaps from T1: reloading the table loses the game and its invite (T5, T6). Phones need HTTPS, so a real phone cannot use the local server.

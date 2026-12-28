@@ -1,0 +1,8 @@
+/// Kyrie rules engine. Pure: no host capabilities, no imports.
+Package {
+    name: "kyrie"
+    src: "."
+    entry: "kyrie.root"
+    caps: []
+    ffi: Ffi { symbols: ["kyrie_*"] }
+}

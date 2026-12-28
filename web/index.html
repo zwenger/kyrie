@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Kyrie</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="table.js"></script>
+</head>
+<body>
+<h1>KYRIE</h1>
+<div id="die" class="die" role="img"></div>
+<p id="history"></p>
+<button id="roll" disabled>Roll the die</button>
+<button id="connect" class="quiet">Use phones as controllers</button>
+<section id="pairing" hidden>
+<canvas id="qr" role="img" aria-label="Code to join from a phone"></canvas>
+<a id="invite" target="_blank" rel="noopener">Open a controller here</a>
+<p id="seats" role="status">Waiting for phones…</p>
+</section>
+</body>
+</html>

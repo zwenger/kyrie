@@ -1,0 +1,25 @@
+namespace kyrie.rng
+
+/// SplitMix64. The whole game draws from one stream, so a seed replays exactly.
+@derive(Copy, Eq, Show)
+pub struct Rng { state: u64 }
+
+pub fn seeded(seed: u64) -> Rng { Rng { state: seed } }
+
+@overflow(wrap)
+pub fn next(mut r: Rng) -> u64 {
+    r.state += 0x9e3779b97f4a7c15
+    let z: u64 = r.state
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+    z ^ (z >> 31)
+}
+
+/// Uniform in 1..=6. Draws that would bias the result are rejected.
+pub fn d6(mut r: Rng) -> u64 {
+    // Largest multiple of 6 that fits in a u64.
+    let limit: u64 = 18446744073709551612
+    let v: u64 = next(mut r)
+    while v >= limit { v = next(mut r) }
+    v % 6 + 1
+}

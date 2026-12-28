@@ -1,0 +1,38 @@
+namespace kyrie.tests
+
+priv fn replay_text(input: str) -> str { kyrie.game.replay_bytes(std.bytes.of_str(input)) }
+
+test "the same log always gives the same state" (seed: u64) {
+    let log = "{\"seed\":${seed},\"commands\":[\"roll\",\"roll\",\"roll\"]}"
+    assert replay_text(log) == replay_text(log)
+}
+
+test "adding a command keeps earlier results" (seed: u64) {
+    let short = kyrie.game.replay(kyrie.game.Log { seed, commands: ["roll"] })
+    let long = kyrie.game.replay(kyrie.game.Log { seed, commands: ["roll", "roll"] })
+    assert short.rolls.len() == 1
+    assert long.rolls.len() == 2
+    assert long.rolls[0] == short.rolls[0]
+}
+
+test "a die is fair and stays in 1..=6" (seed: u64) {
+    let r = kyrie.rng.seeded(seed)
+    let counts: Vec<u64> = Vec.filled<u64>(7, 0)
+    for _ in 0..6000 {
+        let v = kyrie.rng.d6(mut r)
+        assert v >= 1 && v <= 6
+        counts[v] += 1
+    }
+    for face in 1..=6 { assert counts[face] > 850 && counts[face] < 1150 }
+}
+
+test "SplitMix64 matches its reference output for seed 0" {
+    let r = kyrie.rng.seeded(0)
+    assert kyrie.rng.next(mut r) == 0xe220a8397b1dcdaf
+    assert kyrie.rng.next(mut r) == 0x6e789e6aa1b965f4
+}
+
+test "bad input is reported, not trapped" {
+    assert replay_text("nope") == "{\"rolls\":[],\"error\":\"bad_input\"}"
+    assert replay_text("{\"seed\":1,\"commands\":[\"fly\"]}") == "{\"rolls\":[],\"error\":\"unknown_command\"}"
+}

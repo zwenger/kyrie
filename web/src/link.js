@@ -1,0 +1,80 @@
+// Pairs a table with up to two phones over WebRTC. Nothing here knows the rules.
+import { joinRoom } from 'trystero'
+
+const APP_ID = 'kyrie-liturgy-of-dice-9d41c7'
+const SEATS = 2
+
+const randomHex = (bytes) =>
+  Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, '0')).join('')
+
+export const newInvite = () => ({ room: randomHex(8), secret: randomHex(16) })
+export const inviteToHash = ({ room, secret }) => `#${room}.${secret}`
+export function inviteFromHash(hash) {
+  const match = /^#([0-9a-f]{16})\.([0-9a-f]{32})$/.exec(hash)
+  return match && { room: match[1], secret: match[2] }
+}
+
+const join = ({ room, secret }, log) => {
+  const joined = joinRoom({ appId: APP_ID, password: secret, maxUsers: SEATS + 1 }, room)
+  joined.onError((error) => log('link.error', { code: error.code, message: error.message }))
+  return joined
+}
+
+export function openTable({ invite, session, onSeats, log }) {
+  const room = join(invite, log)
+  const command = room.makeAction('command')
+  const state = room.makeAction('state')
+  const seats = [] // userId per seat, kept after a disconnect so a phone can come back
+  const online = new Set()
+
+  const sendTo = (userId) =>
+    state.send({ seat: seats.indexOf(userId), state: session.state }, { target: userId })
+      .catch((error) => log('link.error', { message: String(error) }))
+  const report = () => onSeats(seats.map((userId) => online.has(userId)))
+
+  room.onUserJoin(({ userId }) => {
+    if (!seats.includes(userId)) {
+      const free = seats.length < SEATS ? seats.length : seats.findIndex((id) => !online.has(id))
+      if (free === -1) return log('seat.refused', {})
+      seats[free] = userId
+    }
+    online.add(userId)
+    log('seat.joined', { seat: seats.indexOf(userId) })
+    report()
+    sendTo(userId)
+  })
+  room.onUserLeave(({ userId }) => {
+    if (!online.delete(userId)) return
+    log('seat.left', { seat: seats.indexOf(userId) })
+    report()
+  })
+  command.onMessage((name, { userId }) => {
+    if (online.has(userId)) session.play(name, `phone-${seats.indexOf(userId) + 1}`)
+  })
+  session.onChange(() => { for (const userId of online) sendTo(userId) })
+}
+
+export function openPhone({ invite, onState, onStatus, log }) {
+  const room = join(invite, log)
+  const command = room.makeAction('command')
+  const state = room.makeAction('state')
+  let table = null
+
+  // The table is the only one that sends state, so the first sender is the table.
+  state.onMessage((message, { userId }) => {
+    table ??= userId
+    if (userId !== table) return
+    log('state.received', message)
+    onStatus('connected')
+    onState(message)
+  })
+  room.onUserLeave(({ userId }) => { if (userId === table) onStatus('disconnected') })
+
+  return {
+    send(name) {
+      if (!table) return
+      log('command.sent', { command: name })
+      command.send(name, { target: table }).catch((error) => log('link.error', { message: String(error) }))
+    },
+  }
+}

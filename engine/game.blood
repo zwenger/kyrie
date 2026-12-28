@@ -1,0 +1,31 @@
+namespace kyrie.game
+
+/// A game is its seed plus every command played so far.
+@derive(std.Json)
+pub struct Log { seed: u64, commands: Vec<str> }
+
+@derive(std.Json)
+pub struct State { rolls: Vec<u64>, error: str }
+
+/// State is always rebuilt from the log. Replay stops at the first invalid command.
+pub fn replay(log: Log) -> State {
+    let r = kyrie.rng.seeded(log.seed)
+    let rolls: Vec<u64> = []
+    for command in log.commands {
+        if command == "roll" {
+            rolls.push(kyrie.rng.d6(mut r))
+        } else {
+            return State { rolls, error: "unknown_command" }
+        }
+    }
+    State { rolls, error: "" }
+}
+
+pub fn replay_bytes(input: [u8]) -> str {
+    let state = try {
+        replay(std.json.decode<Log>(std.text.from_utf8_slice(input)?)?)
+    } catch {
+        std.json.Bad { .. } | std.Malformed { .. } => State { rolls: [], error: "bad_input" }
+    }
+    std.json.encode(state)
+}
