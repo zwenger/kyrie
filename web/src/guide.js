@@ -20,6 +20,7 @@ const loop = () => [
   el('p', {}, 'Tiras un dado blanco por nivel y el dado negro de mazmorra. Con un 5 o un 6 en cualquier dado blanco tienes éxito. El dado de mazmorra dice qué fila de la carta se aplica.'),
   el('h3', {}, 'Conviene recordar'),
   facts(
+    ['Tirar los dados:', 'arrástralos y suéltalos, sacude el teléfono o usa el botón. Un toque mientras ruedan salta la espera.'],
     ['Nivel:', 'subes al 2 con 6 PX y al 3 con 18 PX. Cada nivel es un dado más, y si pierdes PX puedes bajar.'],
     ['Si te falta algo que debes pagar,', 'pierdes 1 PV por cada unidad.'],
     ['Habilidades:', 'tienes dos, una de combate y una de exploración, pero usar una gasta las dos.'],

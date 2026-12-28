@@ -11,7 +11,7 @@ before(async () => {
 after(async () => { await browser?.close(); site?.close() })
 
 async function open(url) {
-  const context = await browser.newContext()
+  const context = await browser.newContext({ reducedMotion: 'reduce' })
   const page = await context.newPage()
   page.problems = []
   page.on('pageerror', (error) => page.problems.push(String(error)))

@@ -75,7 +75,7 @@ before(async () => {
 after(async () => { await browser?.close(); site?.close() })
 
 test('the table shows the chronicle, newest first, and rebuilds it after a reload', { timeout: 60000 }, async () => {
-  const page = await (await browser.newContext()).newPage()
+  const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage()
   const problems = []
   page.on('pageerror', (error) => problems.push(String(error)))
   const ready = () => page.waitForSelector('body[data-ready]')

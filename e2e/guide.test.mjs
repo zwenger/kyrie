@@ -12,7 +12,7 @@ before(async () => {
 after(async () => { await browser?.close(); site?.close() })
 
 async function open(path = '', viewport = { width: 1440, height: 900 }) {
-  const page = await (await browser.newContext({ viewport })).newPage()
+  const page = await (await browser.newContext({ viewport, reducedMotion: 'reduce' })).newPage()
   page.problems = []
   page.on('pageerror', (error) => page.problems.push(String(error)))
   await page.goto(site.url + path)

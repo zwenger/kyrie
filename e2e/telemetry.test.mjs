@@ -13,7 +13,7 @@ after(async () => { await browser?.close(); site?.close() })
 
 // Every PostHog request is answered here, so nothing reaches the real project.
 async function open(path) {
-  const context = await browser.newContext()
+  const context = await browser.newContext({ reducedMotion: 'reduce' })
   const requests = []
   await context.route(/posthog\.com/, async (route) => {
     requests.push(decodeURIComponent(`${route.request().url()} ${route.request().postData() ?? ''}`))

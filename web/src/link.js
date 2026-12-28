@@ -23,15 +23,16 @@ const join = ({ room, secret }, log) => {
 /**
  * `seats` are the known phones, by user id. `mayPlay(command, seat, online)` decides whose turn it is.
  */
-export function openTable({ invite, seats = [], session, mayPlay, onSeats, log }) {
+export function openTable({ invite, seats = [], session, mayPlay, onSeats, onHold, log }) {
   const room = join(invite, log)
   const command = room.makeAction('command')
   const state = room.makeAction('state')
+  const hold = room.makeAction('hold')
   const online = new Set()
 
   const sendTo = (userId) => {
     const seat = seats.indexOf(userId)
-    return state.send({ seat, phones: online.size, turn: mayPlay('', seat, online.size), state: session.state }, { target: userId })
+    return state.send({ seat, phones: online.size, turn: mayPlay('', seat, online.size), ...session.moment }, { target: userId })
       .catch((error) => log('link.error', { message: String(error) }))
   }
   const sendAll = () => { for (const userId of online) sendTo(userId) }
@@ -62,6 +63,10 @@ export function openTable({ invite, seats = [], session, mayPlay, onSeats, log }
     if (mayPlay(name, seat, online.size)) session.play(name, `phone-${seat + 1}`)
     else log('command.rejected', { from: `phone-${seat + 1}`, command: String(name).slice(0, 64), reason: 'not your turn' })
   })
+  // Only for show: the big screen moves the dice that a phone holds.
+  hold.onMessage((held, { userId }) => {
+    if (online.has(userId) && mayPlay('', seats.indexOf(userId), online.size)) onHold(held === true)
+  })
   session.onChange(sendAll)
 }
 
@@ -69,6 +74,7 @@ export function openPhone({ invite, onState, onStatus, log }) {
   const room = join(invite, log)
   const command = room.makeAction('command')
   const state = room.makeAction('state')
+  const hold = room.makeAction('hold')
   let table = null
 
   // The table is the only one that sends state, so the first sender is the table.
@@ -82,6 +88,9 @@ export function openPhone({ invite, onState, onStatus, log }) {
   room.onUserLeave(({ userId }) => { if (userId === table) onStatus('disconnected') })
 
   return {
+    hold(held) {
+      if (table) hold.send(held, { target: table }).catch((error) => log('link.error', { message: String(error) }))
+    },
     send(name) {
       if (!table) return
       log('command.sent', { command: name })

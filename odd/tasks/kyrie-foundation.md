@@ -26,10 +26,10 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [x] T11 (S2) Share or save an exact moment: link, QR code and JSON file, on any device. Inline.
 - [x] T12 (S1) A visible log of everything that happens in the game: the chronicle, on the table. Inline.
 - [ ] T13 (S5) Music, with volume controls. Only the table plays sound; the phones stay silent.
-- [ ] T14 (S1, S5, S6) Throw the dice with a gesture: shake the phone, or drag and release with the mouse. The held dice have an effect while they are shaken or moved. The dice stop one by one.
+- [x] T14 (S1, S5, S6) Throw the dice with a gesture: shake the phone, or drag and release with the mouse. The held dice have an effect while they are shaken or moved. The dice stop one by one. Inline.
 - [ ] T15 A playable tutorial.
 - [x] T16 (S1, S5, S6) A quick cheat sheet: what each symbol means and how the game loop goes. Inline.
-- [ ] T17 (S4) A nice icon for the browser tab, on the table and the phones. Today both pages have an empty one.
+- [x] T17 (S4) A nice icon for the browser tab, on the table and the phones. Inline.
 - [x] T18 (S6) The help was missing on the computer. No change needed: the browser had the old page in its cache.
 
 ## Log
@@ -102,3 +102,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - 2026-12-28, user, on T14: "ademas de darle un efecto mientras tenemos agarrados los dados y los sacudimos  o los movemos". Added to T14.
 - 2026-12-28, user: "anota que la ayuda no se puede ver desde la computadora, ahora solo la puedo ver desde los celulares". Noted as T18. Checked on the published page in Chrome at 1280, 1440, 1920 and 2560 px, before and during a game: the `?` button is visible and opens the guide. Probable causes, not confirmed: the button is not recognised as help, or the user's tab was open since before the publication. The word "Ayuda" was shortened to `?` in T16 to keep the header on one line at 1440 px.
 - 2026-12-28, user, on T18: "ya aparece, era la cache del navegador". Closed without changes. GitHub Pages lets browsers keep a page for 10 minutes, so after publishing a reload may be needed.
+- 2026-12-28, user: "continuamos donde quedamos con el juego". T14 and T17 are done. `web/src/throw.js` says which dice a command threw and in which order they stop, `dice.js` moves them, and `shake.js` recognises a shake. The page, the chronicle and the buttons wait for the last die, and a tap skips the wait. In a fight the white dice stop last, elsewhere the dungeon die. The saved game never waits.
+- Decisions T14: a critical or a feat keeps its button and only that die rolls, because the player also has to choose which one. The big screen also moves the dice a phone holds. With reduced motion the result is there at once. iPhones, and any browser that asks for permission, show a button to allow shaking until the phone tells how it moves.
+- Evidence T14 and T17: 7 new browser tests, seen failing first. The engine did not change. Not tested: a real phone. The shake strength (12 m/s²) comes from simulated movement and may need tuning. Risk: none, only display code. Not published.
+- Order of what is left: T15, now that throwing is settled, and T13, which waits for the choice of music.

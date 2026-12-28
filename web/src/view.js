@@ -1,8 +1,10 @@
 // Draws an engine state. The table and the phones share everything here except the board.
 import { imageOf } from './assets.js'
 import { printed } from './card.js'
+import { tray } from './dice.js'
 import { el } from './dom.js'
 import { forget, gauge } from './status.js'
+import { throwCommand } from './throw.js'
 import { CLASSES, FLOORS, LEVELS, actionText, aidText, effectsText, heroName, iconsText, kindOf, nameOf, outcomeText, promptText, tradeText, turnUp, waitingText } from './words.js'
 
 export { el }
@@ -21,7 +23,9 @@ const wideArt = (id) => {
 const face = (value, className, label, caption) => el('span', { className: 'cast' },
   el('span', { className: `die ${className}`, role: 'img', ariaLabel: `${label}: ${value}` }, String(value)), el('small', { ariaHidden: 'true' }, caption))
 
-function dice(state) {
+/** The dice of the last throw, or the ones in the hand when a throw comes next. */
+function dice(state, holding) {
+  if (throwCommand(state)) return tray(state, holding)
   const { throw: cast, combat, phase } = state
   if (phase === 'Fight' && combat.phase === 'Rolled') {
     return el('div', { className: 'dice' },
@@ -121,19 +125,22 @@ function actionButtons(state, play, refresh) {
 }
 
 /** The prompt, the dice, the enemy and every legal action. */
-export function actionPanel(state, play, refresh, { after = [], phones = 0, remote = false } = {}) {
+export function actionPanel(state, play, refresh, { after = [], phones = 0, remote = false, onHold } = {}) {
   // `remote`: every player has the buttons on a phone, so the big screen only tells what happens.
   const buttons = remote ? [] : actionButtons(state, play, refresh)
   return [
     el('h2', { id: 'prompt' }, promptText(state)),
     foePanel(state),
     turnUpPanel(state),
-    dice(state),
+    dice(state, remote ? {} : { play, onHold }),
     ...(state.phase === 'Setup' ? setupForm(state, play, refresh, phones) : [
       remote && state.actions.length > 0 && el('p', { className: 'quiet-text' }, 'Elige en tu teléfono.'),
       el('div', { className: 'actions' }, ...buttons, ...after)]),
   ].filter(Boolean)
 }
+
+/** What a screen shows while the dice roll. `state` is the one before the throw, so nothing gives the result away. */
+export const rollingPanel = (state, rolling) => [el('h2', { id: 'prompt' }, 'Los dados ruedan…'), foePanel(state), rolling].filter(Boolean)
 
 /** What a phone shows while the other hero acts. It can still offer its potions. */
 export function waitingPanel(state, play) {

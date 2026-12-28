@@ -1,13 +1,14 @@
 import QRCode from 'qrcode'
 import { loadAssets, startMusic } from './assets.js'
 import { createChronicle } from './chronicle.js'
+import { createRoller, mirrorHold, throwByShaking } from './dice.js'
 import { loadEngine } from './engine.js'
 import { setUpGuide } from './guide.js'
 import { createSession } from './session.js'
 import { loadGame, loadPairing, saveGame, savePairing } from './save.js'
 import { log, onLog, readLog } from './log.js'
 import { startTelemetry } from './telemetry.js'
-import { actionPanel, board, cardsAtHand, chronicleList, el } from './view.js'
+import { actionPanel, board, cardsAtHand, chronicleList, el, rollingPanel } from './view.js'
 import { isShared, encodeGame, linkTo, readGame } from './share.js'
 import { describe } from './words.js'
 import { party, track } from './status.js'
@@ -38,15 +39,19 @@ const restart = () => session.restart(newSeed())
 let confirming = false
 let phones = 0
 
-function render(state = session.state) {
+function render() {
+  // The end of the throw paints the page.
+  if (roller.rolling) return
+  const { state } = session
+  $('board').inert = $('hero').inert = false
   const over = state.phase === 'Won' || state.phase === 'Lost'
   document.body.dataset.phase = state.phase
   $('place').replaceChildren(...track(state))
   $('board').replaceChildren(...board(state, play, floors))
   $('cards').replaceChildren(...cardsAtHand(state, floors[state.floor - 1]))
   const remote = phones === 2
-  $('hero').replaceChildren(...party(state, remote ? {} : { play, refresh: () => render() }))
-  $('actions').replaceChildren(...actionPanel(state, play, () => render(), { phones, remote, after: over ? [el('button', { type: 'button', onclick: restart }, 'Descender de nuevo')] : [] }))
+  $('hero').replaceChildren(...party(state, remote ? {} : { play, refresh: render }))
+  $('actions').replaceChildren(...actionPanel(state, play, render, { phones, remote, after: over ? [el('button', { type: 'button', onclick: restart }, 'Descender de nuevo')] : [] }))
   confirming = false
   $('restart').textContent = 'Nueva partida'
   $('save').textContent = state.phase === 'Setup' ? 'Abrir partida' : 'Guardar o compartir'
@@ -61,13 +66,23 @@ const chronicle = createChronicle({
     $('chronicle').scrollTop = 0
   },
 })
-session.onChange((state) => {
-  chronicle.follow(session.gameLog, state)
-  if (fixedSeed === null) saveGame(session.gameLog)
-  render(state)
+const roller = createRoller({
+  draw: () => {
+    render()
+    chronicle.follow(session.gameLog, session.state)
+  },
+  stage: (before, dice) => {
+    $('board').inert = $('hero').inert = true
+    $('actions').replaceChildren(...rollingPanel(before, dice))
+  },
 })
-render()
-chronicle.follow(session.gameLog, session.state)
+const follow = () => roller.follow(session.moment)
+session.onChange(() => {
+  if (fixedSeed === null) saveGame(session.gameLog)
+  follow()
+})
+follow()
+throwByShaking()
 
 setUpGuide($('help'), () => session.state.phase)
 
@@ -163,6 +178,7 @@ function openPairing() {
       seats,
       session,
       mayPlay,
+      onHold: mirrorHold,
       log,
       onSeats: (known, present) => {
         savePairing({ invite, seats: known })

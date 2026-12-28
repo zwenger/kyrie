@@ -14,6 +14,8 @@ export function createSession({ replay, seed, saved, log }) {
   return {
     get state() { return state },
     get gameLog() { return { seed, commands: commands.slice() } },
+    /** The present and the command that led to it. */
+    get moment() { return { game: seed, step: commands.length, command: commands.at(-1) ?? '', state } },
     onChange(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)

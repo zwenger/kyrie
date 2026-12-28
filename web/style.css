@@ -1,5 +1,6 @@
 :root { color-scheme: dark; --ink: #e8dcc4; --dim: #a8987f; --gold: #c9a14a; --blood: #8e1b1b; --bone: #d8c9a8; --night: #120d10; --stone: #1e161a; }
 * { box-sizing: border-box; }
+html { overflow-x: hidden; }
 [hidden] { display: none !important; }
 body { margin: 0; min-height: 100dvh; background: radial-gradient(circle at 50% -10%, #43191f, var(--night) 60%) fixed; color: var(--ink); font: 1.0625rem/1.4 Georgia, 'Times New Roman', serif; }
 h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0; font-weight: 400; }
@@ -214,14 +215,25 @@ button.room { border-color: var(--bone); cursor: pointer; }
 .turn-up h3 { font-size: 1.5rem; color: var(--gold); }
 .dice { display: flex; flex-wrap: wrap; gap: .625rem; }
 .cast { display: grid; justify-items: center; gap: .2rem; }
-.die { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: .5rem; background: var(--bone); color: #221; font-size: 1.75rem; font-variant-numeric: lining-nums; animation: cast .3s ease-out; }
+.die { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: .5rem; background: var(--bone); color: #221; font-size: 1.75rem; font-variant-numeric: lining-nums; }
 .die.critical { background: var(--gold); }
 .die.miss { background: #6b6153; }
 .die.dungeon { background: #000; color: var(--ink); border: 1px solid var(--dim); }
 .die.curse { background: #5b3a86; color: #fff; }
 .die.poison { background: #2f6b3c; color: #fff; }
-@keyframes cast { from { transform: translateY(-.75rem) rotate(-25deg); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .die, .fill, .trail { animation: none; } .delta { animation-timing-function: steps(1); } }
+/* The dice in the hand. A held die rises, glows and is moved by dice.js. */
+.throwing, .allow { display: grid; justify-items: start; gap: .625rem; }
+.dice { scroll-margin: 1rem; }
+.tray .die { box-shadow: 0 .2rem .4rem #0008; }
+.tray.mine { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tray.held { position: relative; z-index: 4; cursor: grabbing; }
+.tray.held .die { box-shadow: 0 1.1rem 1.4rem #000a, 0 0 1.4rem #e5b64c; }
+/* They come in from where they were let go, and stop with a knock. */
+.die.rolling { animation: roll var(--time) cubic-bezier(.2, .7, .35, 1); box-shadow: 0 .5rem .8rem #0009; }
+.die.stopped { animation: stop .25s ease-out; box-shadow: 0 0 0 2px var(--gold); }
+@keyframes roll { from { transform: translate(var(--x), var(--y)) rotate(-540deg); } 45% { transform: translate(calc(var(--x) * -.12), .5rem) rotate(-150deg); } 65% { transform: translate(calc(var(--x) * -.06), -.6rem) rotate(-60deg); } 85% { transform: translateY(.15rem) rotate(12deg); } }
+@keyframes stop { from { transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) { .fill, .trail { animation: none; } .delta { animation-timing-function: steps(1); } }
 dialog { border: 1px solid var(--gold); border-radius: .5rem; background: var(--night); color: var(--ink); text-align: center; }
 dialog[open] { display: grid; justify-items: center; gap: 1rem; }
 dialog { max-width: min(34rem, calc(100vw - 2rem)); }
