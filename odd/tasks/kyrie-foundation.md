@@ -135,3 +135,4 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - Known gap: at 1280 px the buttons of the header go to a second line, in the Dungeon too, from before this change.
 - Risk: none. Adds an option; the engine keeps every existing command and state. Not published. Left: T21, then T23.
 - 2026-12-28, user, after T22: "publicalo, ademas anota wue hay un scroll feo en la parte derecha… no puede haber scroll ahi si estoy jugando con el celular porque basicamente nadie va a poder scrollear, las cosas tienen que entrar en el 100% de la pantalla siempre. podemos hacer lugar moviendo el log a una pestania aparte". Noted as T24, not started. T22 is approved for publishing.
+- T22 and T19 are published from `dec2401` on 2026-12-28; the live files match the build and the whole suite passed (85 engine, 60 browser). Next: T24, then T21 and T23.
