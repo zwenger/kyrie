@@ -89,6 +89,17 @@ test('the board shows what each card does without a hover', { timeout: 60000 }, 
   assert.ok(await card.locator('.pass').getByLabel(pass).first().isVisible())
 })
 
+test('the table fits the width of a laptop', { timeout: 30000 }, async () => {
+  const page = await open(`${site.url}?seed=5`)
+  await ready(page)
+  await page.evaluate(() => kyrie.play('start mage normal'))
+  for (const [width, height] of [[1280, 800], [1440, 900], [1920, 1080]]) {
+    await page.setViewportSize({ width, height })
+    const [left, right] = await page.evaluate(() => [document.querySelector('#board').getBoundingClientRect().left, document.querySelector('#hero').getBoundingClientRect().right])
+    assert.ok(left >= 0 && right <= width, `${width}: ${left} to ${right}`)
+  }
+})
+
 test('the gold row is only what the die really gives', { timeout: 90000 }, async () => {
   const page = await open(`${site.url}?seed=1`)
   await ready(page)
