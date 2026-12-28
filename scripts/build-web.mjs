@@ -16,6 +16,6 @@ await build({
   minify: true,
   sourcemap: true,
 })
-for (const file of ['index.html', 'phone.html', 'style.css']) await cp(at(`web/${file}`), at(`dist/${file}`))
+for (const file of ['index.html', 'phone.html', 'style.css', 'icon.svg']) await cp(at(`web/${file}`), at(`dist/${file}`))
 await cp(at('web/public/kyrie.wasm'), at('dist/kyrie.wasm'))
 await cp(at('web/assets'), at('dist/assets'), { recursive: true, filter: (source) => !source.endsWith('.md') })
