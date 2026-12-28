@@ -109,7 +109,8 @@ test('dragging and releasing throws, and the dice stop one by one', { timeout: 6
     globalThis.spinning = []
     new MutationObserver(() => {
       const count = document.querySelectorAll('.die.rolling').length
-      if (spinning.at(-1) !== count) spinning.push(count)
+      // The held dice move too, before any of them rolls.
+      if (count !== (spinning.at(-1) ?? 0)) spinning.push(count)
     }).observe(document.querySelector('#actions'), { subtree: true, childList: true, attributes: true })
   })
   await page.mouse.up()
