@@ -41,12 +41,8 @@ const KINDS = {
 }
 export const kindOf = (kind) => KINDS[kind]
 
-/** Prices. The engine decides what can really be bought. */
-export const tradeText = (id, floor) => (id === 'hunter'
-  ? [`1 food: ${floor} gold`, 'Blessing: 2 gold', '4 HP: 3 gold', 'Any potion: 5 gold', 'Sell armor: +4 gold', 'Sell a potion: +2 gold']
-  : ['1 HP: 1 gold', 'Blessing: 2 gold', '4 HP: 3 gold', '1 armor: 5 gold', 'Any potion: 5 gold', 'Sell armor: +3 gold', 'Sell a potion: +3 gold'])
-
 const POTION = { Fire: 'Fire potion', Frost: 'Frost potion', Poison: 'Poison potion', Healing: 'Healing potion', Holy: 'Holy potion', Perception: 'Perception potion' }
+POTION.Any = 'Any potion'
 const POTION_USE = {
   Fire: '7 damage', Frost: 'the enemy misses its turn', Poison: '4 damage every attack',
   Healing: '+6 HP', Holy: 'cures every affliction', Perception: 'passes a check, cures blindness',
@@ -61,10 +57,33 @@ const OPS = {
   Tunnel: () => 'swap two rooms', TakeCrow: () => 'the crow joins you', TakeWeapon: ({ feats }) => `weapon with ${feats} free feat${feats > 1 ? 's' : ''}`,
 }
 // The engine writes a plain name, or { Name: fields }.
-const tagOf = (value) => (typeof value === 'string' ? [value, {}] : Object.entries(value)[0])
-const opText = (op) => { const [name, fields] = tagOf(op); return OPS[name](fields) }
+export const tagOf = (value) => (typeof value === 'string' ? [value, {}] : Object.entries(value)[0])
+export const opText = (op) => { const [name, fields] = tagOf(op); return OPS[name](fields) }
+/** Printed prices: what 1 purchase costs and gives, and what a sale takes and pays. The engine decides what can really be bought. */
+export function pricesOf(id, floor) {
+  const hunter = id === 'hunter'
+  const buy = [[2, 'Bless'], [3, { Hp: { n: 4 } }], [5, { Potion: { kind: 'Any' } }]]
+  if (hunter) buy.unshift([floor, { Food: { n: 1 } }])
+  else {
+    buy.unshift([1, { Hp: { n: 1 } }])
+    buy.splice(3, 0, [5, { Armor: { n: 1 } }])
+  }
+  return { buy, sell: [[{ LoseArmor: { n: 1 } }, hunter ? 4 : 3], [{ Potion: { kind: 'Any' } }, hunter ? 2 : 3]] }
+}
+export function tradeText(id, floor) {
+  const { buy, sell } = pricesOf(id, floor)
+  const goods = (op) => (op === 'Bless' ? 'Blessing' : opText(op).replace('+', ''))
+  return [...buy.map(([cost, op]) => `${goods(op)}: ${cost} gold`), ...sell.map(([op, pay]) => `Sell ${op.Potion ? 'a potion' : 'armor'}: +${pay} gold`)]
+}
+
 export const iconsText = (icons) => (icons.length ? icons.map(opText).join(', ') : 'nothing')
 export const outcomeText = (choices) => (choices.length ? choices.map(iconsText).join(' or ') : 'nothing happens')
+
+/** The titles of the choices printed on a card, in the engine's order. */
+export const CHOICES = {
+  hermit: ['Ask for help', 'Share food', 'Cross the tunnel'],
+  bonfire: ['Hone your weapon', 'Search for food', 'Rest'],
+}
 
 const EFFECTS = { Curse: 'curses', Poison: 'poisons', Blind: 'blinds', Weaken: '−1 XP', IgnoreArmor: 'ignores armor', Fall: 'throws you a floor down', Regenerate: 'regenerates' }
 export const effectsText = (effects) => effects.map((effect) => EFFECTS[tagOf(effect)[0]]).join(', ')

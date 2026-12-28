@@ -121,7 +121,13 @@ pub struct Card {
 }
 
 @derive(std.Json)
-pub struct Reference { rooms: Vec<Card>, ghost: kyrie.cards.Foe, rewards: Vec<Vec<Vec<kyrie.cards.Op>>> }
+pub struct Reference {
+    rooms: Vec<Card>
+    ghost: kyrie.cards.Foe
+    /// The bosses of this floor. The last floor has both parts of the final one.
+    bosses: Vec<kyrie.cards.Foe>
+    rewards: Vec<Vec<Vec<kyrie.cards.Op>>>
+}
 
 pub fn reference(floor: u64) -> str {
     let rooms: Vec<Card> = []
@@ -144,5 +150,11 @@ pub fn reference(floor: u64) -> str {
     }
     let rewards: Vec<Vec<Vec<kyrie.cards.Op>>> = []
     for die in 1..=6 { rewards.push(kyrie.cards.reward(die)) }
-    std.json.encode(Reference { rooms, ghost: kyrie.cards.ghost(floor), rewards })
+    let bosses: Vec<kyrie.cards.Foe> = []
+    if floor == 4 {
+        for part in 1..=2 { bosses.push(kyrie.cards.boss(kyrie.cards.FINAL_BOSS, floor, part)) }
+    } else {
+        for id in 0..kyrie.cards.FINAL_BOSS { bosses.push(kyrie.cards.boss(id, floor, 1)) }
+    }
+    std.json.encode(Reference { rooms, ghost: kyrie.cards.ghost(floor), bosses, rewards })
 }

@@ -50,6 +50,12 @@ const FOES = {
   cursed_guards: ['6 2  +1xp', '9 4  +2xp', '12 6 curse +2xp', '15 8 curse +3xp'],
   ghost: ['10 1  +2xp', '12 2 weaken +2xp', '14 3 blind +3xp', '16 5 ignorearmor +3xp'],
 }
+const BOSSES = [
+  ['spider_queen 12 2 poison +2xp reward', 'ghoul 16 1 weaken ignorearmor +3xp reward', 'cursed_dragon 12 2 curse +2xp reward', 'kings_guard 12 2 ignorearmor +2xp reward'],
+  ['spider_queen 16 4 poison +3xp reward', 'ghoul 20 2 weaken ignorearmor +4xp reward', 'cursed_dragon 16 4 curse +3xp reward', 'kings_guard 16 4 ignorearmor +3xp reward'],
+  ['spider_queen 20 6 poison +4xp reward', 'ghoul 25 4 weaken ignorearmor +5xp reward', 'cursed_dragon 20 6 curse +4xp reward', 'kings_guard 20 6 ignorearmor +4xp reward'],
+  ['og_remains 25 8 curse x', 'og_remains 20 9 poison x'],
+]
 const foe = (f) => `${f.hp} ${f.damage} ${f.effects.map((e) => e.toLowerCase()).join(' ')} ${row([f.reward])}`
 
 test('the engine has the values of the physical cards', () => {
@@ -63,6 +69,7 @@ test('the engine has the values of the physical cards', () => {
       assert.equal(foe(id === 'ghost' ? floors[floor - 1].ghost : room(floor, id).foe), rows[floor - 1], `${id} on floor ${floor}`)
     }
   }
+  assert.deepEqual(floors.map(({ bosses }) => bosses.map((boss) => `${boss.id} ${foe(boss)}`)), BOSSES)
   for (const [id, rows] of Object.entries(OPTIONS)) assert.deepEqual(room(1, id).options.map((icons) => row([icons])), rows, id)
   assert.deepEqual(floors[0].rewards.map(row), ['fire!/+2xp', 'frost!/+2gold', 'poison!/+2xp', 'healing!/+1armor', 'holy!/+2gold', 'perception!/+1armor'])
   const covered = [...Object.keys({ ...TRAPS, ...TABLES, ...OPTIONS }), 'goblins', 'burrowers', 'cursed_guards', 'hunter', 'merchant']

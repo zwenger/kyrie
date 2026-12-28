@@ -69,6 +69,26 @@ for (const party of [['start mage normal'], ['pair priestess', 'start rogue norm
   assert.deepEqual(page.problems, [])
 })
 
+test('the board shows what each card does without a hover', { timeout: 60000 }, async () => {
+  const page = await open(`${site.url}?seed=1`)
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await ready(page)
+  await page.evaluate(() => kyrie.play('start mage normal'))
+  const traps = { bat_cave: ['−1 HP', 'Poison potion'], spikes: ['−3 HP', 'Perception potion'], pendulums: ['−1 armor', 'Holy potion'], maze: ['−2 XP', '+4 gold'] }
+  let slot = -1
+  for (let i = 0; i < 400 && slot < 0; i++) {
+    const { rooms, actions } = await state(page)
+    slot = rooms.findIndex((id) => id in traps)
+    if (slot < 0) await page.evaluate((c) => kyrie.play(c), actions[0])
+  }
+  const card = page.locator('.room').nth(slot)
+  const [fail, pass] = traps[(await state(page)).rooms[slot]]
+  for (const text of ['Trap', 'Fail', 'Pass']) assert.ok(await card.locator('.banner, .sheet').getByText(text, { exact: true }).isVisible(), text)
+  assert.ok(await card.locator('.banner').getByLabel('skill check').isVisible())
+  assert.ok(await card.locator('.fail').getByLabel(fail).first().isVisible())
+  assert.ok(await card.locator('.pass').getByLabel(pass).first().isVisible())
+})
+
 test('a reload keeps the game, and a new game asks first', { timeout: 30000 }, async () => {
   const page = await open(site.url)
   await ready(page)

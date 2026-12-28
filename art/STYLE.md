@@ -86,3 +86,7 @@ Each monster card and the ghost list four enemies, one per floor. The other 12 e
 ## Die results
 
 Ten cards name what the dungeon die turns up, such as Brambles, Web or Bats. Each name has a drawing in `art/draw/outcomes.py`, in the colour of its card, shown while the result is on the table. `OUTCOMES` in `web/src/words.js` links the die to the drawing. There are 41 results; five use the drawing of their card: `bat_cave`, `spikes`, `pendulums`, `maze` and `corridor`. Treasures and rewards have no named results.
+
+## The printed frame
+
+`web/src/card.js` prints the frame around each drawing, as on the original card: a wax seal with the kind of card, a torn banner with the title, the requirements to the right of the title, and a parchment table. `web/src/icons.js` holds the seals and icons. The card lies on its side, with the table to the right of the drawing, so that three rows fit a screen with readable text. The gold row is the current floor or the die just rolled. On narrow screens only the seal, the title and the drawing remain, and the words appear on demand.

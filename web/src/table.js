@@ -19,7 +19,7 @@ startTelemetry({ device: 'table', onLog, game: () => session?.gameLog })
 
 const [{ replay, reference }] = await Promise.all([loadEngine(fetch('kyrie.wasm')), loadAssets(log)])
 session = createSession({ replay, seed: fixedSeed ?? newSeed(), saved: fixedSeed === null ? loadGame() : null, log })
-const references = {}
+const floors = [1, 2, 3, 4].map(reference)
 const play = (command) => {
   startMusic()
   session.play(command, 'table')
@@ -32,9 +32,8 @@ function render(state = session.state) {
   const over = state.phase === 'Won' || state.phase === 'Lost'
   document.body.dataset.phase = state.phase
   $('place').textContent = state.phase === 'Setup' ? '' : `Floor ${state.floor}, area ${state.area} of 10`
-  const cards = references[state.floor] ??= reference(state.floor)
-  $('board').replaceChildren(...board(state, play, cards))
-  $('cards').replaceChildren(...cardsAtHand(state, cards))
+  $('board').replaceChildren(...board(state, play, floors))
+  $('cards').replaceChildren(...cardsAtHand(state, floors[state.floor - 1]))
   $('hero').replaceChildren(...party(state))
   $('actions').replaceChildren(...actionPanel(state, play, () => render(), { phones, after: over ? [el('button', { type: 'button', onclick: restart }, 'Descend again')] : [] }))
   confirming = false

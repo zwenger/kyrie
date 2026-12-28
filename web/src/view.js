@@ -1,12 +1,10 @@
 // Draws an engine state. The table and the phones share everything here except the board.
 import { imageOf } from './assets.js'
+import { printed } from './card.js'
+import { el } from './dom.js'
 import { CLASSES, LEVELS, actionText, effectsText, iconsText, itemText, kindOf, nameOf, outcomeText, potionText, promptText, tradeText, turnUp } from './words.js'
 
-export function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props)
-  node.append(...children.filter((child) => child !== null && child !== undefined && child !== false))
-  return node
-}
+export { el }
 
 const art = (id) => {
   const file = imageOf(id)
@@ -199,7 +197,7 @@ function cardText(card, reference, floor) {
 
 /** The cards that matter now: the rooms ahead, or the one being resolved. A TV has no mouse to ask for them. */
 export function cardsAtHand(state, reference) {
-  if (['Setup', 'Fight', 'Won', 'Lost'].includes(state.phase)) return []
+  if (['Setup', 'Result', 'Fight', 'Won', 'Lost'].includes(state.phase)) return []
   const slots = state.phase === 'Explore'
     ? state.actions.filter((command) => command.startsWith('move')).map((command) => state.position + (command === 'move right' ? 1 : 3))
     : [state.position]
@@ -208,8 +206,10 @@ export function cardsAtHand(state, reference) {
 }
 
 /** The 3x3 area. A room reachable with one command is a shortcut for it. */
-export function board(state, play, reference) {
+export function board(state, play, floors) {
   if (state.phase === 'Setup') return []
+  const reference = floors[state.floor - 1]
+  const now = { floor: state.floor, pair: state.heroes.length === 2 }
   const shortcut = (slot) => state.actions.find((command) => {
     const [verb, a, b] = command.split(' ')
     if (verb === 'move') return slot === state.position + (a === 'right' ? 1 : 3)
@@ -220,14 +220,15 @@ export function board(state, play, reference) {
     const rewards = exit && state.position === 8 && state.phase === 'Choose'
     const id = rewards ? 'rewards' : exit ? state.boss || 'exit' : state.rooms[slot] ?? ''
     const command = shortcut(slot)
-    const label = rewards ? 'Rewards' : exit ? (state.boss ? nameOf(state.boss) : 'Way down') : id ? nameOf(id) : ''
-    const cell = el(command ? 'button' : 'div', { className: 'room' }, id ? art(id) : art('room_back'), el('span', { className: 'room-name' }, label))
+    const cell = el(command ? 'button' : 'div', { className: 'room' }, art(id || 'room_back'),
+      ...printed(id, floors, { ...now, die: slot === state.position && state.phase === 'Result' ? state.die : 0 }))
     if (command) {
       cell.type = 'button'
       cell.onclick = () => play(command)
       cell.ariaLabel = actionText(command, state)
     }
     cell.classList.toggle('hidden-room', !id)
+    cell.classList.toggle('bare', !id || id === 'exit')
     cell.classList.toggle('visited', Boolean(state.visited[slot]))
     cell.classList.toggle('here', slot === state.position)
     if (state.heroes.length === 2) {
@@ -238,9 +239,8 @@ export function board(state, play, reference) {
     cell.classList.toggle('boss', exit && Boolean(state.boss))
     const card = reference.rooms.find((room) => room.id === id)
     if (card) {
-      if (!imageOf(id)) cell.append(el('small', { className: 'room-kind' }, kindOf(card.kind)))
       if (!command) cell.tabIndex = 0
-      cell.append(el('div', { className: `card-text${slot % 3 === 2 ? ' to-left' : ''}` }, ...cardText(card, reference, state.floor)))
+      cell.append(el('div', { className: 'card-text' }, ...cardText(card, reference, state.floor)))
     }
     return cell
   })
