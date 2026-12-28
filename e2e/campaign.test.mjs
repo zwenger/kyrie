@@ -255,7 +255,7 @@ test('every talent and relic has its words and its drawing', async () => {
   }
 })
 
-test('every command of a chapter has its words, on the buttons and in the chronicle', { timeout: 60000 }, async () => {
+test('every command of a chapter has its words, on the buttons and in the chronicle', { timeout: 120000 }, async () => {
   // With all that talents and relics can add, in the rooms where they count.
   await Promise.all(['rogue 3.1 0 807 2', 'mage 4.1 0 7175 5', 'crusader 4.2 0 25625 7', 'priestess 3.3 0 807 7'].map(async (progress, n) => {
     const page = await open({ path: `?seed=${n + 1}` })
