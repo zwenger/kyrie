@@ -18,6 +18,6 @@ A browser-only dungeon crawl for one or two heroes, with the mouse or with phone
 - The `?` button or key opens the cheat sheet (`web/src/guide.js`): the game loop, the fight and every symbol. A test fails when a card shows a symbol it does not explain.
 - `web/src/tutorial.js` is the playable tutorial: a real game with a fixed seed and the words for each step. A test fails when the engine no longer gives the throws that the words describe.
 - `?seed=7` starts a repeatable game and leaves the saved one alone.
-- All sound is written and played in code, only on the table: `web/src/score.js` holds the music of each mood, `web/src/effects.js` the dice and the rooms, `web/src/synth.js` the instruments and `web/src/sound.js` the volumes and the clock. `kyrie.sound()` tells what is playing.
+- All sound is written and played in code, only on the table: `web/src/score.js` holds the music of each mood and the background themes to choose from, `web/src/effects.js` the dice and the rooms, `web/src/synth.js` the instruments and `web/src/sound.js` the volumes and the clock. `kyrie.sound()` tells what is playing.
 - Art is optional: see `web/assets/README.md`.
 - `docs/RULES.md` has the rules of the original game, the Tower and the campaign included, and where they come from.

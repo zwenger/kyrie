@@ -33,7 +33,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [x] T18 (S6) The help was missing on the computer. No change needed: the browser had the old page in its cache.
 - [x] T20 (S5, S6) Sounds for the dice, and one for each kind of room when a hero arrives, only on the table. Inline.
 - [x] T19 (S4) Give Og, the final boss, another name, everywhere the player reads it: Malaquías. Inline.
-- [ ] T21 (S5) Several versions of the background music, to listen to and choose one.
+- [ ] T21 (S5) Several versions of the background music, to listen to and choose one. The versions are done; it waits for the user's choice. Inline.
 - [x] T22 (S1) The tower mode ("modo torre"). Rules in `docs/RULES.md`. The boss of floor 2 is in area 5, as printed. Inline.
 - [ ] T23 (S1) The campaign mode ("modo campaña"): chapters, talents and relics. Needs T22. Rules and open questions in `docs/RULES.md`.
 - [x] T24 (S5) The table never scrolls: everything fits in 100% of the screen, because nobody can scroll the big screen while playing from a phone. The user suggests moving the chronicle to a tab of its own. Inline.
@@ -145,3 +145,5 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - Evidence T24: before, at 1440 x 900 a game ran up to 665 px over the screen, and at 1280 x 720 up to 920. New `e2e/fit.test.mjs`, seen failing first, plays one hero, two heroes and the Tower at 1024 x 768, 1280 x 720, 1366 x 768, 1440 x 900 and 1920 x 1080 and finds nothing cut at any step. 85 engine and 68 browser tests pass. At 1280 x 720 the busiest shops shrink to about 55%. Not tested: a real TV or real phones. Not published.
 - Risk: none by the list. It changes how the page is drawn and adds one message between table and phones; saved games and existing messages stay the same. Native assessment of the commit: medium, review not due (under_budget), so it stays pending.
 - 2026-12-28, user, on publishing T24: "dale". Published from `333e680`; the live files match the build and the whole suite passed (85 engine, 68 browser). Next: the user's opinion from the TV, then T21 and T23.
+- 2026-12-28, user: "continuamos con el juego". T21: the sound dialog has five background themes: Vigilia (the one before), Guitarra, Procesión, Órgano and Lamento. A theme plays as soon as it is chosen, even in a fight until the dialog closes, and the table remembers it. Fights, bosses and endings keep their own music. The guitar and the viol are new instruments in `web/src/synth.js`.
+- Evidence T21: the sound tests were changed first and failed as a whole file, because the themes did not exist. 85 engine and 71 browser tests pass. Every theme is as loud as the music before it (-21 to -18 dB) and in tune. Only measured, never heard: the user has to judge them. Risk: none, only display and sound code. Not published. Next: the user's choice, and whether the players keep the selector or only one theme stays; then T23.

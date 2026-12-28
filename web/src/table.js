@@ -127,7 +127,7 @@ session.onChange(() => {
 follow()
 throwByShaking()
 
-setUpSound({ opener: $('music'), dialog: $('sound'), volume: $('volume'), effects: $('effects'), mute: $('mute') }, sound)
+setUpSound({ opener: $('music'), dialog: $('sound'), volume: $('volume'), effects: $('effects'), mute: $('mute'), themes: $('themes') }, sound)
 setUpGuide($('help'), () => session.state.phase, learn)
 
 $('restart').addEventListener('click', () => {

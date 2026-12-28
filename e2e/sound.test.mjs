@@ -7,7 +7,9 @@ import { serve } from '../scripts/serve.mjs'
 import { readFile } from 'node:fs/promises'
 import { arrival, EFFECTS } from '../web/src/effects.js'
 import { loadEngine } from '../web/src/engine.js'
-import { MOODS, moodOf, phrase } from '../web/src/score.js'
+import { MOODS, moodOf, phrase, pieceOf, THEMES } from '../web/src/score.js'
+
+const PIECES = [...new Set([...MOODS, ...Object.keys(THEMES)])]
 
 let browser, site
 before(async () => {
@@ -42,8 +44,17 @@ test('the mood follows the game', () => {
   assert.equal(moodOf({ phase: 'Lost', foe: '', boss: '' }), 'lost')
 })
 
+test('the theme is what plays outside the fights', () => {
+  assert.ok(Object.keys(THEMES).length >= 4)
+  assert.equal(new Set(Object.values(THEMES)).size, Object.keys(THEMES).length)
+  for (const theme of Object.keys(THEMES)) {
+    assert.equal(pieceOf('calm', theme), theme)
+    for (const mood of MOODS.filter((mood) => mood !== 'calm')) assert.equal(pieceOf(mood, theme), mood)
+  }
+})
+
 test('every phrase can be played', () => {
-  for (const mood of MOODS) {
+  for (const mood of PIECES) {
     for (let i = 0; i < 200; i++) {
       const { length, notes } = phrase(mood)
       assert.ok(notes.length && length >= 4 && length <= 40, `${mood}: ${length} s`)
@@ -55,28 +66,28 @@ test('every phrase can be played', () => {
   }
 })
 
-test('every mood and effect is heard and none of them distorts', { timeout: 120000 }, async () => {
+test('every mood, theme and effect is heard and none of them distorts', { timeout: 120000 }, async () => {
   const { outputFiles } = await build({ entryPoints: [new URL('../web/src/synth.js', import.meta.url).pathname], bundle: true, write: false, format: 'iife', globalName: 'synth' })
   const page = await open()
   await page.addScriptTag({ content: outputFiles[0].text })
   // The same phrase each time, so the levels do not depend on luck. The effects are heard alone, over a short time.
-  const all = [...MOODS.map((mood) => [mood, phrase(mood, () => .5).notes, 16]), ...Object.entries(EFFECTS).map(([name, notes]) => [name, notes, 2])]
+  const all = [...PIECES.map((mood) => [mood, phrase(mood, () => .5).notes, 16]), ...Object.entries(EFFECTS).map(([name, notes]) => [name, notes, 2])]
   for (const [mood, notes, seconds] of all) {
     const { peak, loudness } = await page.evaluate(async ({ mood, notes, seconds, music }) => {
       const context = new OfflineAudioContext(2, 44100 * seconds, 44100)
       const instrument = synth.createSynth(context)
       instrument.volume('music', music ? 1 : 0)
       instrument.volume('effects', 1)
-      if (music) instrument.mood(mood)
+      if (music) instrument.drone(mood)
       // The volume needs an instant to rise.
       for (const note of notes) if (note.at < seconds) instrument.play(note, note.at + .3, music ? 'music' : 'effects')
       const sound = (await context.startRendering()).getChannelData(0)
       return { peak: sound.reduce((most, x) => Math.max(most, Math.abs(x)), 0), loudness: 10 * Math.log10(sound.reduce((sum, x) => sum + x * x, 0) / sound.length) }
-    }, { mood, notes, seconds, music: MOODS.includes(mood) })
+    }, { mood, notes, seconds, music: PIECES.includes(mood) })
     assert.ok(peak < 1, `${mood} peaks at ${peak}`)
     if (process.env.LEVELS) console.log(mood, peak.toFixed(2), loudness.toFixed(1))
     // A click is short, so its peak says more than its mean.
-    if (MOODS.includes(mood)) assert.ok(loudness > -32 && loudness < -12, `${mood} is at ${loudness} dB`)
+    if (PIECES.includes(mood)) assert.ok(loudness > -32 && loudness < -12, `${mood} is at ${loudness} dB`)
     else assert.ok(peak > .08, `${mood} peaks at ${peak}`)
   }
 })
@@ -110,7 +121,7 @@ test('the player sets the volume or silences it, and the table remembers', { tim
   await page.reload()
   await ready(page)
   await page.click('h1')
-  assert.deepEqual(await sound(page), { mood: 'calm', sounding: false, muted: true, volume: 20, effects: 80, heard: [] })
+  assert.deepEqual(await sound(page), { mood: 'calm', piece: 'calm', theme: 'calm', sounding: false, muted: true, volume: 20, effects: 80, heard: [] })
   assert.equal(await page.evaluate(() => contexts), 0, 'a silent table does not even start')
 
   // Moving the volume is asking for music.
@@ -120,6 +131,50 @@ test('the player sets the volume or silences it, and the table remembers', { tim
   await page.getByLabel('Música', { exact: true }).fill('0')
   await until(page, { sounding: false })
   assert.deepEqual(page.problems, [])
+})
+
+test('the player chooses the theme by ear, and the table remembers', { timeout: 60000 }, async () => {
+  const page = await open('?seed=2')
+  await ready(page)
+  await page.click('#music')
+  assert.deepEqual(await page.locator('#themes label').allInnerTexts(), Object.values(THEMES))
+  assert.ok(await page.getByLabel(THEMES.calm).isChecked())
+  await page.getByLabel(THEMES.guitar).check()
+  await until(page, { sounding: true, theme: 'guitar', piece: 'guitar' })
+  await page.keyboard.press('Escape')
+
+  await page.evaluate(() => kyrie.play('start crusader normal'))
+  await until(page, { mood: 'fight', piece: 'fight' })
+  // Opening the dialog in a fight changes nothing. Choosing a theme lets the player hear it until the dialog closes.
+  await page.click('#music')
+  assert.equal((await sound(page)).piece, 'fight')
+  await page.getByLabel(THEMES.lament).check()
+  await until(page, { mood: 'fight', piece: 'lament' })
+  await page.keyboard.press('Escape')
+  await until(page, { mood: 'fight', piece: 'fight' })
+
+  await page.reload()
+  await ready(page)
+  assert.equal((await sound(page)).theme, 'lament')
+  await page.click('#music')
+  assert.ok(await page.getByLabel(THEMES.lament).isChecked())
+  assert.deepEqual(page.problems, [])
+})
+
+test('choosing a theme on a silent table is asking for music', { timeout: 60000 }, async () => {
+  const page = await open()
+  await ready(page)
+  await page.click('#music')
+  await page.getByLabel('Música', { exact: true }).fill('0')
+  await page.click('#mute')
+  await page.getByLabel(THEMES.organ).check()
+  await until(page, { sounding: true, muted: false, volume: 60, theme: 'organ' })
+  assert.equal(await page.locator('#volume').inputValue(), '60')
+  // From complete silence, the usual volumes come back and the theme stays.
+  await page.getByLabel('Música', { exact: true }).fill('0')
+  await page.getByLabel('Efectos').fill('0')
+  await page.click('#mute')
+  await until(page, { volume: 60, effects: 80, theme: 'organ' })
 })
 
 test('the effects have their own volume', { timeout: 60000 }, async () => {
@@ -199,12 +254,12 @@ test('without animations a throw still sounds', { timeout: 60000 }, async () => 
 
 test('a broken setting does not stop the game', { timeout: 60000 }, async () => {
   const page = await open()
-  for (const value of ['{', '{"volume":"loud"}', '{"volume":900}', 'null']) {
+  for (const value of ['{', '{"volume":"loud"}', '{"volume":900}', '{"theme":"polka"}', '{"theme":"toString"}', 'null']) {
     await page.evaluate((value) => localStorage.setItem('kyrie.sound', value), value)
     await page.reload()
     await ready(page)
-    const { volume, effects, muted } = await sound(page)
-    assert.deepEqual([volume, effects, muted], [60, 80, false], value)
+    const { volume, effects, muted, theme } = await sound(page)
+    assert.deepEqual([volume, effects, muted, theme], [60, 80, false, 'calm'], value)
   }
   assert.deepEqual(page.problems, [])
 })

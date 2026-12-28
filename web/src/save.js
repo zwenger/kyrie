@@ -1,4 +1,6 @@
 // The current game, kept only in this browser so a reload does not lose it.
+import { THEMES } from './score.js'
+
 const KEY = 'kyrie.game'
 const PAIRING = 'kyrie.pairing'
 
@@ -37,7 +39,7 @@ export function loadSound() {
   let kept = null
   try { kept = JSON.parse(localStorage.getItem(SOUND)) } catch { /* the usual volume */ }
   const level = (name) => (Number.isInteger(kept?.[name]) && kept[name] >= 0 && kept[name] <= 100 ? kept[name] : USUAL[name])
-  return { volume: level('volume'), effects: level('effects'), muted: kept?.muted === true }
+  return { volume: level('volume'), effects: level('effects'), muted: kept?.muted === true, theme: Object.hasOwn(THEMES, kept?.theme) ? kept.theme : 'calm' }
 }
 
 export function saveSound(settings) {

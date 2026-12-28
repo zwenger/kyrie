@@ -1,9 +1,13 @@
 // The instruments of the music and the things that make noise, all inside a large stone church.
 const hertz = (midi) => 440 * 2 ** ((midi - 69) / 12)
 
-// How loud each voice of the drone is in each mood: D, A, high D, and the E flat that rubs against it.
+// How loud each voice of the drone is in each piece: D, A, high D, and the E flat that rubs against it.
 const DRONE = {
   calm: [.5, .28, .16, 0],
+  guitar: [.22, .12, .05, 0],
+  march: [.45, .2, .06, 0],
+  organ: [.3, .1, .05, 0],
+  lament: [.35, .22, .06, 0],
   fight: [.5, .2, .1, .05],
   boss: [.55, .12, .12, .14],
   won: [.4, .3, .22, 0],
@@ -119,7 +123,53 @@ export function createSynth(context) {
     return filter
   }
 
+  /** A plucked string: a burst of noise that goes round and loses its edge at each turn (Karplus-Strong). */
+  const strings = new Map()
+  function pluck(midi) {
+    if (strings.has(midi)) return strings.get(midi)
+    const period = Math.floor(sampleRate / hertz(midi))
+    const buffer = context.createBuffer(1, sampleRate * 4, sampleRate)
+    const data = buffer.getChannelData(0)
+    let finger = 0
+    for (let i = 0; i <= period; i++) data[i] = finger += (Math.random() * 2 - 1 - finger) * .45
+    for (let i = period + 1; i < data.length; i++) data[i] = .4985 * (data[i - period] + data[i - period - 1])
+    const peak = data.reduce((most, x) => Math.max(most, Math.abs(x)), 0)
+    for (let i = 0; i < data.length; i++) data[i] /= peak
+    // The turn takes half a sample more than the period, and must be a whole number: the speed corrects the pitch.
+    const string = { buffer, speed: hertz(midi) * (period + .5) / sampleRate }
+    strings.set(midi, string)
+    return string
+  }
+
   const VOICES = {
+    guitar(time, { midi, lasts, force }) {
+      const { buffer, speed } = pluck(midi)
+      const string = node('BufferSource', { buffer, playbackRate: speed })
+      const wood = node('BiquadFilter', { type: 'lowpass', frequency: 900 + force * 3200, Q: .5 })
+      const [gain, end] = swell(time, { attack: .002, lasts, release: .5, level: force * .95 })
+      string.connect(wood).connect(gain)
+      run(string, time, end)
+      place(gain, .9, .45)
+    },
+    viol(time, { midi, lasts, force }) {
+      const [gain, end] = swell(time, { attack: Math.min(.22, lasts / 2), lasts, release: .35, level: force * .5 })
+      const vibrato = node('Oscillator', { frequency: 5.2 })
+      const wide = node('Gain', { gain: 0 })
+      // The hand starts to tremble once the note is there.
+      wide.gain.setValueAtTime(0, time + .3)
+      wide.gain.linearRampToValueAtTime(14, time + .9)
+      vibrato.connect(wide)
+      run(vibrato, time, end)
+      const body = node('BiquadFilter', { type: 'lowpass', frequency: 1300, Q: .7 })
+      for (const detune of [-5, 4]) {
+        const bow = node('Oscillator', { type: 'sawtooth', frequency: hertz(midi), detune })
+        wide.connect(bow.detune)
+        bow.connect(node('Gain', { gain: .35 })).connect(body)
+        run(bow, time, end)
+      }
+      body.connect(gain)
+      place(gain, .6, .8)
+    },
     organ(time, { midi, lasts, force }) {
       const [gain, end] = swell(time, { attack: .12, lasts, release: .5, level: force * .16 })
       const pipe = node('Oscillator', { frequency: hertz(midi) })
@@ -277,7 +327,7 @@ export function createSynth(context) {
       to = channels[name]
       VOICES[note.voice](time, note)
     },
-    mood: (name) => DRONE[name].forEach((level, i) => drone[i].gain.setTargetAtTime(level, context.currentTime, .8)),
+    drone: (name) => DRONE[name].forEach((level, i) => drone[i].gain.setTargetAtTime(level, context.currentTime, .8)),
     /** From 0 to 1, as the ear hears it. */
     volume(name, level) {
       const { dry, wet } = channels[name]

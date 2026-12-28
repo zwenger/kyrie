@@ -2,6 +2,11 @@
 // The luck is not the luck of the game, which must stay repeatable.
 
 export const MOODS = ['calm', 'fight', 'boss', 'won', 'lost']
+/** The background themes to choose from, with the names the player reads. They play while the mood is calm. */
+export const THEMES = { calm: 'Vigilia', guitar: 'Guitarra', march: 'Procesión', organ: 'Órgano', lament: 'Lamento' }
+
+/** What to play: the chosen theme, or the music of a mood that has its own. */
+export const pieceOf = (mood, theme) => (mood === 'calm' ? theme : mood)
 
 export function moodOf({ phase, foe, boss }) {
   if (phase === 'Won') return 'won'
@@ -29,6 +34,11 @@ function chant(random, count) {
   return [...line, 1, 0]
 }
 
+// Guitar chords, from the lowest string up. The last one is major: the Phrygian of the south.
+const CHORDS = { d: [38, 45, 50, 54, 57, 62], eFlat: [39, 46, 51, 55, 58, 63], f: [41, 48, 53, 57, 60, 65], g: [43, 50, 55, 58, 62, 67] }
+const CADENCES = [['g', 'f', 'eFlat', 'd'], ['d', 'eFlat', 'f', 'eFlat', 'd'], ['d', 'eFlat', 'd', 'g', 'eFlat', 'd']]
+const pick = (random, list) => list[Math.floor(random() * list.length)]
+
 const WRITERS = {
   calm(random) {
     const notes = []
@@ -45,6 +55,78 @@ const WRITERS = {
     })
     if (random() < .65) notes.push({ voice: 'bell', at: at - 1, midi: random() < .6 ? D3 : D3 + 7, lasts: 7, force: .4 })
     return { length: at + 3 + random() * 5, notes }
+  },
+
+  guitar(random) {
+    const beat = .4
+    const notes = []
+    const chords = pick(random, CADENCES)
+    chords.slice(0, -1).forEach((name, i) => {
+      const chord = CHORDS[name]
+      const start = i * 6 * beat
+      const fingers = random() < .6 ? [0, 2, 3, 4, 3, 2] : [0, 3, 2, 4, 3, 5]
+      // The hand is never as even as a clock.
+      fingers.forEach((string, j) => notes.push({ voice: 'guitar', at: start + j * beat + random() * .025, midi: chord[string], lasts: 2.6, force: j ? .4 + random() * .15 : .7 }))
+    })
+    // A run down to the last chord, which is strummed.
+    const end = (chords.length - 1) * 6 * beat
+    if (random() < .7) [67, 66, 63, 62].forEach((midi, i) => notes.push({ voice: 'guitar', at: end - (4 - i) * beat / 2, midi, lasts: 1.2, force: .5 }))
+    CHORDS.d.forEach((midi, i) => notes.push({ voice: 'guitar', at: end + i * .07, midi, lasts: 4, force: .6 }))
+    if (random() < .4) notes.push({ voice: 'choir', at: end, midi: D3, lasts: 4, force: .3 })
+    return { length: end + 5 + random() * 3, notes }
+  },
+
+  march(random) {
+    const beat = .85
+    const notes = [{ voice: 'bell', at: 0, midi: D3 - 5, lasts: 7, force: .45 }]
+    const steps = random() < .5 ? [0, 2, 3, 3.5] : [0, 1.5, 2, 3]
+    for (let bar = 0; bar < 4; bar++) {
+      for (const b of steps) notes.push({ voice: 'drum', at: (bar * 4 + b) * beat, midi: 31, lasts: .7, force: b ? .35 : .75 })
+    }
+    // Low voices in unison, one long note for every two steps.
+    const line = chant(random, 7)
+    line.forEach((degree, i) => {
+      const lasts = (i === 6 ? 3.5 : 2) * beat
+      notes.push({ voice: 'choir', at: i * 2 * beat, midi: step(D3, degree), lasts, force: .5 }, { voice: 'organ', at: i * 2 * beat, midi: step(D2, degree), lasts, force: .4 })
+    })
+    return { length: 16 * beat, notes }
+  },
+
+  organ(random) {
+    const beat = 1.5
+    const notes = []
+    const line = chant(random, 7 + Math.floor(random() * 3))
+    let bass = 0
+    line.forEach((degree, i) => {
+      const last = i === line.length - 1
+      const lasts = last ? 4.5 : beat
+      // The bass takes the nearest note that sounds well under the melody, and ends at home.
+      const good = [-3, -2, -1, 0, 1, 2, 3, 4].filter((low) => [0, 2, 4].includes((((degree - low) % 7) + 7) % 7) && low !== bass)
+      bass = last ? 0 : good.reduce((best, low) => (Math.abs(low - bass) < Math.abs(best - bass) ? low : best))
+      notes.push({ voice: 'organ', at: i * beat, midi: step(D4, degree), lasts, force: .5 }, { voice: 'organ', at: i * beat, midi: step(D2, bass), lasts, force: .6 })
+      // The middle voice comes in late, so the chords open one after another.
+      notes.push({ voice: 'organ', at: (i + (last ? 0 : .5)) * beat, midi: last ? D3 + 7 : step(D3, bass + 4), lasts: last ? lasts : beat * .6, force: .35 })
+    })
+    return { length: line.length * beat + 4 + random() * 3, notes }
+  },
+
+  lament(random) {
+    const notes = []
+    let at = .3
+    const line = chant(random, 6 + Math.floor(random() * 3))
+    line.forEach((degree, i) => {
+      const last = i === line.length - 1
+      const lasts = last ? 4.5 : 1.3 + random() * 1.3
+      // A sob: the note above, touched for an instant.
+      if (!last && random() < .4) {
+        notes.push({ voice: 'viol', at, midi: step(D3, degree + 1), lasts: .16, force: .5 })
+        at += .2
+      }
+      notes.push({ voice: 'viol', at, midi: step(D3, degree), lasts, force: .65 })
+      at += lasts
+    })
+    if (random() < .6) notes.push({ voice: 'choir', at: at - 4.5, midi: D3 - 5, lasts: 4, force: .3 })
+    return { length: at + 2.5 + random() * 3, notes }
   },
 
   fight(random) {
@@ -96,8 +178,8 @@ const WRITERS = {
   },
 }
 
-/** The next few seconds of a mood: its length and its notes in order, in seconds. */
-export function phrase(mood, random = Math.random) {
-  const { length, notes } = WRITERS[mood](random)
+/** The next few seconds of a piece, as `pieceOf` names it: its length and its notes in order, in seconds. */
+export function phrase(piece, random = Math.random) {
+  const { length, notes } = WRITERS[piece](random)
   return { length, notes: notes.sort((a, b) => a.at - b.at) }
 }
