@@ -36,7 +36,7 @@ function render(state = session.state) {
   $('board').replaceChildren(...board(state, play, floors))
   $('cards').replaceChildren(...cardsAtHand(state, floors[state.floor - 1]))
   $('hero').replaceChildren(...party(state))
-  $('actions').replaceChildren(...actionPanel(state, play, () => render(), { phones, after: over ? [el('button', { type: 'button', onclick: restart }, 'Descender de nuevo')] : [] }))
+  $('actions').replaceChildren(...actionPanel(state, play, () => render(), { phones, remote: phones === 2, after: over ? [el('button', { type: 'button', onclick: restart }, 'Descender de nuevo')] : [] }))
   confirming = false
   $('restart').textContent = 'Nueva partida'
   $('restart').hidden = state.phase === 'Setup' || over
@@ -80,9 +80,11 @@ function openPairing() {
       log,
       onSeats: (known, present) => {
         savePairing({ invite, seats: known })
-        phones = present.filter(Boolean).length
+        const online = present.filter(Boolean).length
+        const changed = online !== phones
+        phones = online
         $('seats').textContent = present.map((on, i) => `Penitente ${i + 1}: ${on ? 'presente' : 'ausente'}`).join(', ')
-        if (session.state.phase === 'Setup') render()
+        if (changed) render()
       },
     })
     await QRCode.toCanvas($('qr'), url.href, { width: 260, margin: 2 })

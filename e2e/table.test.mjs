@@ -160,6 +160,11 @@ test('two phones control the big screen, and one can come back', { timeout: 9000
   assert.match(await one.textContent('#hero h2'), /^Cruzado/)
   assert.match(await two.textContent('#hero h2'), /^Mago/)
 
+  // With both phones here the big screen has no buttons.
+  const tableButtons = table.locator('#actions button')
+  await table.getByText('Elige en tu teléfono.').waitFor()
+  assert.equal(await tableButtons.count(), 0)
+
   // Only the phone whose hero acts has a turn.
   for (let i = 0; i < 12 && (await state(table)).actions.length; i++) {
     const { active } = await state(table)
@@ -184,5 +189,11 @@ test('two phones control the big screen, and one can come back', { timeout: 9000
   await one.click(command('pair rogue'))
   await waits(one)
   assert.equal((await state(table)).heroes[0].class, 'Rogue')
+
+  // Without one of them the buttons come back.
+  await two.click(command('start mage'))
+  await table.getByText('Elige en tu teléfono.').waitFor()
+  await two.close()
+  await tableButtons.first().waitFor({ timeout: 40000 })
   for (const page of [table, ...phones]) assert.deepEqual(page.problems, [])
 })

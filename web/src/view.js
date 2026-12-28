@@ -119,13 +119,17 @@ function actionButtons(state, play, refresh) {
 }
 
 /** The prompt, the dice, the enemy and every legal action. */
-export function actionPanel(state, play, refresh, { after = [], phones = 0 } = {}) {
+export function actionPanel(state, play, refresh, { after = [], phones = 0, remote = false } = {}) {
+  // `remote`: every player has the buttons on a phone, so the big screen only tells what happens.
+  const buttons = remote ? [] : actionButtons(state, play, refresh)
   return [
     el('h2', { id: 'prompt' }, promptText(state)),
     foePanel(state),
     turnUpPanel(state),
     dice(state),
-    ...(state.phase === 'Setup' ? setupForm(state, play, refresh, phones) : [el('div', { className: 'actions' }, ...actionButtons(state, play, refresh), ...after)]),
+    ...(state.phase === 'Setup' ? setupForm(state, play, refresh, phones) : [
+      remote && state.actions.length > 0 && el('p', { className: 'quiet-text' }, 'Elige en tu teléfono.'),
+      el('div', { className: 'actions' }, ...buttons, ...after)]),
   ].filter(Boolean)
 }
 
