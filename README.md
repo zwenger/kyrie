@@ -20,3 +20,4 @@ A browser-only dungeon crawl for one or two heroes, with the mouse or with phone
 - `?seed=7` starts a repeatable game and leaves the saved one alone.
 - All sound is written and played in code, only on the table: `web/src/score.js` holds the music of each mood, `web/src/effects.js` the dice and the rooms, `web/src/synth.js` the instruments and `web/src/sound.js` the volumes and the clock. `kyrie.sound()` tells what is playing.
 - Art is optional: see `web/assets/README.md`.
+- `docs/RULES.md` has the rules of the original game, the Tower and the campaign included, and where they come from.
