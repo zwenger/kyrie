@@ -6,6 +6,7 @@
     "build": "./scripts/build-engine.sh && node scripts/build-web.mjs",
     "build:web": "node scripts/build-web.mjs",
     "dev": "node scripts/serve.mjs",
+    "deploy": "./scripts/deploy.sh",
     "play": "node scripts/play.mjs",
     "test:engine": "cd engine && ${BLOOD:-$HOME/.blood/bin/blood} test",
     "test:e2e": "node --test e2e/*.test.mjs"
