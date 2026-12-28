@@ -27,6 +27,8 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [x] T12 (S1) A visible log of everything that happens in the game: the chronicle, on the table. Inline.
 - [ ] T13 Music.
 - [ ] T14 A more exciting way to throw the dice. Analyse options with the user first.
+- [ ] T15 A playable tutorial.
+- [ ] T16 A quick cheat sheet: what each symbol means and how the game loop goes.
 
 ## Log
 - L1 2026-12-28, original request: "Mirá, la idea de este repositorio de Kirie es hacer una réplica del juego MiniROG, exactamente con sus mecánicas. Que preferentemente se pueda desplegar en GitHub Pages sin un back-end. Veamos posibilidades de eso. Además, me gustaría hacerlo en el nuevo lenguaje de programación para agentes, Blood."
@@ -88,3 +90,4 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - 2026-12-28, user: "continuemos con lo que falta de lyrie". T12 is done: a chronicle at the end of the table's side column, newest first and grouped by area. `web/src/chronicle.js` works it out from the states before and after each command, so nothing new is saved and saved or shared games have theirs too. It takes the height the column has left; with two heroes and the mouse at 1920x1080 only its first lines fit without scrolling. Phones do not show it.
 - Fix: between 961 and about 1500 px wide, the board and the hero panel were cut on both sides. The cards now also shrink with the width.
 - Risk: none. Only new display code and one layout rule. Not published.
+- 2026-12-28, user: "anota que nos falta hacer un tutorial jugable y una especie de machete rapido para poder ver que significa cada cosa o para recordar como es el game loop". Noted as T15 and T16. For T14, the proposal waiting for the user's answer is to throw with a gesture (shake the phone, or drag and release the mouse) and let the dice stop one by one.
