@@ -166,14 +166,14 @@ pub fn Dungeon.delve(mut d: Dungeon, mut h: kyrie.hero.Hero, mut r: kyrie.rng.Rn
 
 /// Drops to the area below without eating. The current room becomes the start and stays resolved.
 /// False on the last floor, where a fall is ignored.
-/// `carried` is the card of the hero's item, which is not dealt.
-pub fn Dungeon.fall(mut d: Dungeon, mut r: kyrie.rng.Rng, carried: Option<u64>) -> bool {
+/// `carried` holds the cards of the heroes' items, which are not dealt.
+pub fn Dungeon.fall(mut d: Dungeon, mut r: kyrie.rng.Rng, carried: Vec<u64>) -> bool {
     if area_below(d.area) is .Some(area) {
         let kept = d.room()
         d.discard_boss()
         d.area = area
         d.gather(mut r, kept)
-        if carried is .Some(id) { d.withdraw(id) }
+        for id in carried { d.withdraw(id) }
         d.deal()
         return true
     }

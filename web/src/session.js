@@ -39,7 +39,7 @@ export function createSession({ replay, seed, saved, log }) {
       state = next
       log('command.accepted', { from, command, state })
       if (state.phase === 'Won' || state.phase === 'Lost') {
-        log('game.finished', { won: state.phase === 'Won', floor: state.floor, area: state.area, character: state.hero.class })
+        log('game.finished', { won: state.phase === 'Won', floor: state.floor, area: state.area, character: state.heroes.map((hero) => hero.class).join(' and ') })
       }
       announce()
       return true

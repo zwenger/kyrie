@@ -20,17 +20,26 @@ const join = ({ room, secret }, log) => {
   return joined
 }
 
-export function openTable({ invite, session, onSeats, log }) {
+/**
+ * `seats` are the known phones, by user id. `mayPlay(command, seat, online)` decides whose turn it is.
+ */
+export function openTable({ invite, seats = [], session, mayPlay, onSeats, log }) {
   const room = join(invite, log)
   const command = room.makeAction('command')
   const state = room.makeAction('state')
-  const seats = [] // userId per seat, kept after a disconnect so a phone can come back
   const online = new Set()
 
-  const sendTo = (userId) =>
-    state.send({ seat: seats.indexOf(userId), state: session.state }, { target: userId })
+  const sendTo = (userId) => {
+    const seat = seats.indexOf(userId)
+    return state.send({ seat, phones: online.size, turn: mayPlay('', seat, online.size), state: session.state }, { target: userId })
       .catch((error) => log('link.error', { message: String(error) }))
-  const report = () => onSeats(seats.map((userId) => online.has(userId)))
+  }
+  const sendAll = () => { for (const userId of online) sendTo(userId) }
+  // Who may act depends on how many phones are here, so everyone hears about it.
+  const report = () => {
+    onSeats(seats.slice(), seats.map((userId) => online.has(userId)))
+    sendAll()
+  }
 
   room.onUserJoin(({ userId }) => {
     if (!seats.includes(userId)) {
@@ -41,7 +50,6 @@ export function openTable({ invite, session, onSeats, log }) {
     online.add(userId)
     log('seat.joined', { seat: seats.indexOf(userId) })
     report()
-    sendTo(userId)
   })
   room.onUserLeave(({ userId }) => {
     if (!online.delete(userId)) return
@@ -49,9 +57,12 @@ export function openTable({ invite, session, onSeats, log }) {
     report()
   })
   command.onMessage((name, { userId }) => {
-    if (online.has(userId)) session.play(name, `phone-${seats.indexOf(userId) + 1}`)
+    if (!online.has(userId)) return
+    const seat = seats.indexOf(userId)
+    if (mayPlay(name, seat, online.size)) session.play(name, `phone-${seat + 1}`)
+    else log('command.rejected', { from: `phone-${seat + 1}`, command: String(name).slice(0, 64), reason: 'not your turn' })
   })
-  session.onChange(() => { for (const userId of online) sendTo(userId) })
+  session.onChange(sendAll)
 }
 
 export function openPhone({ invite, onState, onStatus, log }) {

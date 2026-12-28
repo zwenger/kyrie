@@ -145,8 +145,13 @@ pub fn Hero.drink(mut h: Hero, p: Potion) -> bool {
     if p == .Fire || p == .Frost || p == .Poison { return false }
     if p == .Perception && !h.blind { return false }
     if !h.drop_potion(p) { return false }
+    h.swallow(p)
+    true
+}
+
+/// The effect of a defensive potion, wherever it came from.
+pub fn Hero.swallow(mut h: Hero, p: Potion) {
     if p == .Healing { h.gain_hp(6) }
     if p == .Holy { h.bless() }
     if p == .Perception { h.blind = false }
-    true
 }

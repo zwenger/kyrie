@@ -2,7 +2,7 @@ import { loadAssets } from './assets.js'
 import { inviteFromHash, openPhone } from './link.js'
 import { log, onLog, readLog } from './log.js'
 import { startTelemetry } from './telemetry.js'
-import { actionPanel, heroPanel } from './view.js'
+import { actionPanel, heroPanel, waitingPanel } from './view.js'
 
 startTelemetry({ device: 'phone', onLog })
 
@@ -17,15 +17,19 @@ if (!invite) {
   await loadAssets(log)
   const render = () => {
     if (!current) return
-    $('hero').replaceChildren(...heroPanel(current))
-    $('actions').replaceChildren(...actionPanel(current, (command) => link.send(command), render))
+    const { state, seat, turn, phones } = current
+    const send = (command) => link.send(command)
+    // A phone on its own controls both heroes.
+    const mine = state.heroes.length === 2 && phones === 2 ? seat : state.active
+    $('hero').replaceChildren(...heroPanel(state, mine))
+    $('actions').replaceChildren(...(turn || !state.actions.length ? actionPanel(state, send, render, { phones }) : waitingPanel(state, send)))
   }
   const link = openPhone({
     invite,
     log,
-    onState: ({ seat, state }) => {
-      $('seat').textContent = `Penitent ${seat + 1}`
-      current = state
+    onState: (message) => {
+      $('seat').textContent = `Penitent ${message.seat + 1}`
+      current = message
       render()
     },
     onStatus: (value) => {

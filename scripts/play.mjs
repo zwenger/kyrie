@@ -1,13 +1,13 @@
 // Plays Kyrie from the command line with the same engine the browser uses.
 //   node scripts/play.mjs --seed 7 "start rogue normal" "choose 0"   prints the resulting state
-//   node scripts/play.mjs --games 500 [--seed 1]                      plays whole games and reports them
+//   node scripts/play.mjs --games 500 [--seed 1] [--pair]             plays whole games and reports them
 import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { loadEngine } from '../web/src/engine.js'
 
 const { values, positionals: commands } = parseArgs({
   allowPositionals: true,
-  options: { seed: { type: 'string', default: '1' }, games: { type: 'string' } },
+  options: { seed: { type: 'string', default: '1' }, games: { type: 'string' }, pair: { type: 'boolean' } },
 })
 const wasm = await readFile(new URL('../web/public/kyrie.wasm', import.meta.url))
 const { replay } = await loadEngine(new Response(wasm))
@@ -19,7 +19,7 @@ if (!values.games) {
 }
 
 const CLASSES = ['priestess', 'rogue', 'mage', 'crusader']
-const PREFERRED = ['skill tribute 3', 'skill', 'attack', 'reroll', 'drink', 'throw', 'feat', 'strike', 'foresee', 'roll', 'accept', 'buy armor', 'buy meal', 'buy food', 'leave', 'place', 'move', 'choose', 'done']
+const PREFERRED = ['skill tribute 3', 'skill', 'attack', 'reroll', 'drink', 'throw', 'feat', 'strike', 'foresee', 'roll', 'accept', 'buy armor', 'buy meal', 'buy food', 'leave', 'aid', 'place', 'move', 'choose', 'done']
 
 // Not clever: it only avoids clearly bad moves, so real players should do better.
 function pick(state) {
@@ -45,12 +45,15 @@ function pick(state) {
   return actions[0]
 }
 
-const report = Object.fromEntries(CLASSES.map((name) => [name, { games: 0, won: 0, floors: [0, 0, 0, 0] }]))
+const PAIRS = CLASSES.flatMap((a, i) => CLASSES.slice(i + 1).map((b) => `${a} and ${b}`))
+const PARTIES = values.pair ? PAIRS : CLASSES
+const report = Object.fromEntries(PARTIES.map((name) => [name, { games: 0, won: 0, floors: [0, 0, 0, 0] }]))
 let longest = 0
 let slowest = 0
 for (let game = 0; game < Number(values.games); game++) {
-  const name = CLASSES[game % 4]
-  const played = [`start ${name} normal`]
+  const name = PARTIES[game % PARTIES.length]
+  const [first, second] = name.split(' and ')
+  const played = second ? [`pair ${first}`, `start ${second} normal`] : [`start ${first} normal`]
   let state
   for (;;) {
     const started = performance.now()

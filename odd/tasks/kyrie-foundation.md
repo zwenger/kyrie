@@ -18,9 +18,10 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [x] T3 (S1) Card data, read from the user's photos of the physical cards. Inline.
 - [x] T4 (S8) Command-line player: step through a game, or run many automatic games looking for stuck or impossible states.
 - [x] T5 (S4, S6) Single-device game with the asset manifest. The saved game survives a reload.
-- [ ] T6 (S5) Co-op for two heroes, one per phone. Phones already control the solo game. The table keeps its invite after a reload.
+- [x] T6 (S5) Co-op for two heroes, one per phone, or both with the mouse. The table keeps its invite and seats after a reload. Inline.
 - [x] T7 (S7) Analytics: anonymous usage and errors in PostHog EU, cookieless. Add the floor reached and the game result with T2 and T5. Inline.
 - [x] T8 (S2) GitHub Pages deployment with `npm run deploy`. Inline.
+- [ ] T9 (S4) Art direction in `art/STYLE.md`, a test image (`shrine`) and then every asset. The style is written; the test image is pending.
 
 ## Log
 - L1 2026-12-28, original request: "Mirá, la idea de este repositorio de Kirie es hacer una réplica del juego MiniROG, exactamente con sus mecánicas. Que preferentemente se pueda desplegar en GitHub Pages sin un back-end. Veamos posibilidades de eso. Además, me gustaría hacerlo en el nuevo lenguaje de programación para agentes, Blood."
@@ -43,3 +44,8 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - Evidence T2 to T5: 67 engine tests, 2 card tests and 8 browser tests pass. Card values were transcribed twice from the photos and match. 2000 automatic games ended without a crash or a dead end; a simple automatic player won 56 of them. They found one crash, between two areas with the crow in hand, now fixed and tested.
 - Not tested: real phones, a TV, separate networks, a human playing a whole game.
 - 2026-12-28, user: "si zwenger es mio, te autorizo a publicar ahi." Only the game branch (as `main`) and the built page (`gh-pages`) are pushed.
+- 2026-12-28, user: "dale, arranca con el cooperativo y tambien en paralelo vamos viendo el arte, quiero que generes una imagen de prueba con cursor que creo que tiene acceso a nano banana. Acordate que la tematica tiene que ser tipo blaspheomus. Las cartas y los stats van a ser los mismos, a lo sumo les cambiamos un poco el nombre y el arte. fijate bien referencias de blasphemous y definamos el estilo".
+- Assumptions T6, not stated in the rules: a prayer can go to the other hero, and the crusader's shield covers both. A potion from the other hero works at once and at any time. A rogue who evades leaves a shared monster to the other hero at its first HP value. The two trade once more after a boss, before delving. If both fall, the leader's room becomes the start. The leader does not change after a fall, only through the exit.
+- Decision T6: with two phones each one plays only its own hero, and the first one picks first. A single phone, like the mouse, plays both. The invite lives in `sessionStorage`, so it lasts as long as the tab.
+- Evidence T6: 78 engine tests, 2 card tests and 9 browser tests pass, with a table reload while two phones play. 6000 automatic games for two ended without a crash or a dead end. 400 random solo games gave the same 20059 states as the engine before this change.
+- T9: Cursor's free quota is used up, so no test image exists yet.

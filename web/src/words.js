@@ -70,6 +70,14 @@ const SKILLS = {
 const potionNamed = (word) => word[0].toUpperCase() + word.slice(1)
 const roomAt = (state, slot) => `${nameOf(state.rooms[slot])} (${Number(slot) + 1})`
 
+/** The other hero of a pair. */
+const mateOf = (state) => state.heroes[1 - state.active].class
+const GIFTS = { gold: '1 gold', food: '1 food', armor: '1 armor' }
+function giftText({ hero, heroes, active }) {
+  const theirs = heroes[1 - active].item
+  return `your ${itemText(hero.item)}${theirs ? ` for their ${itemText(theirs)}` : ''}`
+}
+
 /** What a command does, in words. */
 export function actionText(command, state) {
   const [verb, a, b] = command.split(' ')
@@ -99,7 +107,9 @@ export function actionText(command, state) {
       return `Go ${a}: ${to}`
     }
     case 'reveal': return `Reveal room ${Number(a) + 1}`
-    case 'done': return 'Enough'
+    case 'done': return state.phase === 'Regroup' ? 'Ready to descend' : 'Enough'
+    case 'give': return `Give the ${mateOf(state)} ${a === 'item' ? giftText(state) : GIFTS[a] ?? `a ${a} potion`}`
+    case 'aid': return `Use the ${mateOf(state)}'s ${potionText(potionNamed(a))} on the ${state.hero.class}`
     case 'attack': return 'Attack'
     case 'strike': return `Strike for ${state.damage}`
     case 'reroll': return `Critical! Roll die ${Number(a) + 1} again`
@@ -110,13 +120,20 @@ export function actionText(command, state) {
     case 'skill':
       if (a === 'tribute') return `Tribute: lose ${b} HP, deal ${b * 2}`
       if (a === 'breeze') return `Send the crow: replace ${roomAt(state, b)}`
+      if (b === 'mate') return `Prayer for the ${mateOf(state)}: +2 HP, cure a curse`
       return SKILLS[a]
     default: return command
   }
 }
 
-/** What the game is waiting for, in words. */
+/** What the game is waiting for, in words. With two heroes it says who acts. */
 export function promptText(state) {
+  const text = phaseText(state)
+  if (state.phase === 'Setup' && state.heroes.length === 2) return `Who descends with the ${mateOf(state)}?`
+  return state.heroes.length === 2 && state.actions.length ? `${state.hero.class}. ${text}` : text
+}
+
+function phaseText(state) {
   const here = nameOf(state.rooms[state.position] ?? '')
   switch (state.phase) {
     case 'Setup': return 'Who descends?'
@@ -133,7 +150,8 @@ export function promptText(state) {
     case 'Tunnel': return 'Which two rooms trade places?'
     case 'Explore': return 'Where to?'
     case 'Reveal': return 'Reveal a room'
-    case 'Fight': return `${nameOf(state.foe)} stands before you`
+    case 'Regroup': return 'Trade what you need before the next area'
+    case 'Fight': return `${nameOf(state.foe)} stands before ${state.joint ? 'you both' : 'you'}`
     case 'Won': return 'The blood of the king is yours. You have won.'
     case 'Lost': return `Your penance ends on floor ${state.floor}, area ${state.area}.`
     default: return ''

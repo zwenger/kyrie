@@ -10,11 +10,15 @@ priv fn wander(mut q: kyrie.quest.Quest, mut dice: kyrie.rng.Rng) -> u64 needs {
         assert q.play(picked)
         moves += 1
         assert kyrie.game.view(q, "").actions == q.actions()
-        let h = q.hero.clone()
-        assert h.hp <= 20 && h.xp <= 23 && h.armor <= 4 && h.food <= 4 && h.gold <= 10 && h.potions.len() <= 2
-        assert h.is_dead() == (q.phase == .Lost)
-        let held: u64 = if h.item is .Some(_) { 1 } else { 0 }
-        // Every card is on the table, in the deck or in the hero's hands.
+        let held: u64 = 0
+        let dead = false
+        for h in q.heroes() {
+            assert h.hp <= 20 && h.xp <= 23 && h.armor <= 4 && h.food <= 4 && h.gold <= 10 && h.potions.len() <= 2
+            if h.is_dead() { dead = true }
+            if h.item is .Some(_) { held += 1 }
+        }
+        assert dead == (q.phase == .Lost)
+        // Every card is on the table, in the deck or in a hero's hands.
         let all: Vec<u64> = []
         for id in q.dungeon.rooms { all.push(id) }
         for id in q.dungeon.unused { all.push(id) }
@@ -32,11 +36,29 @@ test "a random game always ends, with every stat and card in place" (seed: u64) 
     for _ in 0..40 {
         let q = kyrie.quest.create(kyrie.rng.next(mut dice))
         let _ = wander(mut q, mut dice)
+        let two = kyrie.quest.create(kyrie.rng.next(mut dice))
+        assert two.play("pair mage") && two.play("start rogue normal stances")
+        let _ = wander(mut two, mut dice)
     }
 }
 
 /// A quest standing on `room`, ready to resolve it.
 priv fn at(room: u64, class: str) -> kyrie.quest.Quest {
+    let q = before(room)
+    let _ = q.play("start $class normal")
+    q
+}
+
+/// Two heroes on `room`. The leader is about to resolve it.
+priv fn both_at(room: u64, first: str, second: str) -> kyrie.quest.Quest {
+    let q = before(room)
+    let _ = q.play("pair $first")
+    let _ = q.play("start $second normal")
+    q
+}
+
+/// A quest whose first room is `room`, before choosing characters.
+priv fn before(room: u64) -> kyrie.quest.Quest {
     let q = kyrie.quest.create(1)
     let d = q.dungeon.clone()
     let all: Vec<u64> = [room]
@@ -47,7 +69,6 @@ priv fn at(room: u64, class: str) -> kyrie.quest.Quest {
     d.rooms = rooms
     d.unused = unused
     q.dungeon = d
-    let _ = q.play("start $class normal")
     q
 }
 
@@ -353,4 +374,189 @@ test "bosses have the values of their cards" {
     assert last.hp == 20 && last.damage == 9 && last.effects == [.Poison]
     let first = kyrie.cards.boss(4, 4, 1)
     assert first.hp == 25 && first.damage == 8 && first.effects == [.Curse]
+}
+
+test "two heroes are different characters and either can lead" {
+    let q = kyrie.quest.create(1)
+    assert q.play("pair rogue") && !q.play("start rogue normal") && !q.play("pair mage")
+    let led: [u64; 2] = [0, 0]
+    for seed in 0..40 {
+        let two = kyrie.quest.create(seed)
+        assert two.play("pair rogue") && two.play("start mage hard")
+        assert two.heroes()[0].class == .Rogue && two.heroes()[1].class == .Mage
+        assert two.active == two.leader
+        led[two.leader] += 1
+    }
+    assert led[0] > 5 && led[1] > 5
+    let hard = before(16)
+    assert hard.play("pair rogue") && hard.play("start mage hard")
+    assert hard.heroes()[0].hp == 9 && hard.heroes()[1].hp == 10
+}
+
+test "both resolve the first room, each with their own outcome, then both move at once" {
+    let q = both_at(16, "rogue", "crusader")
+    q.dungeon.rooms[1] = 9
+    q.dungeon.rooms[3] = 16
+    let (first, second) = (q.leader, 1 - q.leader)
+    assert q.play("choose 1") && q.active == second && q.phase == .Choose
+    assert q.play("choose 0") && q.active == first && q.phase == .Explore
+    assert q.heroes()[first].food == 4 || q.heroes()[first].class == .Crusader
+    assert q.heroes()[second].xp + q.heroes()[first].xp >= 1
+    assert q.play("move right") && q.positions() == [0, 0] && q.active == second
+    assert q.play("move down") && q.active == first && q.phase == .Choose
+    assert q.positions()[first] == 1 && q.positions()[second] == 3
+    assert q.play("choose 1") && q.active == second && q.phase == .Choose
+    assert q.play("choose 1") && q.active == first && q.phase == .Explore
+}
+
+/// Ends the current fight without risk.
+priv fn finish_fight(mut q: kyrie.quest.Quest) needs { std.test.Asserts } {
+    q.combat.enemy.damage = 0
+    q.combat.enemy.hp = 1
+    while q.phase == .Fight { assert q.play(if q.combat.phase == .Ready { "attack" } else { "strike" }) }
+}
+
+test "a shared monster has double HP, takes turns and rewards both" {
+    let q = both_at(3, "rogue", "crusader")
+    let alone = at(3, "rogue").combat.enemy.hp
+    assert q.joint && q.combat.enemy.hp == 2 * alone && q.combat.enemy.max_hp == 2 * alone
+    q.combat.enemy.hp = 500
+    let leader = q.leader
+    assert q.play("attack") && q.active == leader
+    assert q.play("strike") && q.active == 1 - leader
+    assert q.play("attack") && q.play("strike") && q.active == leader
+    finish_fight(mut q)
+    assert q.phase == .Explore && q.active == leader
+    assert q.heroes()[0].xp == 1 && q.heroes()[1].xp == 1
+}
+
+test "a hero alone fights the monster at its first HP value" {
+    let q = both_at(16, "rogue", "crusader")
+    q.dungeon.rooms[1] = 3
+    q.dungeon.rooms[3] = 16
+    let leader = q.leader
+    assert q.play("choose 1") && q.play("choose 1") && q.play("move right") && q.play("move down")
+    assert q.phase == .Fight && !q.joint && q.combat.enemy.hp == at(3, "rogue").combat.enemy.hp
+    assert q.active == leader
+    finish_fight(mut q)
+    assert q.active == 1 - leader && q.phase == .Choose
+    assert q.heroes()[leader].xp == 1 && q.heroes()[1 - leader].xp == 0
+}
+
+test "a rogue who evades leaves the shared monster to the other hero" {
+    let q = both_at(16, "rogue", "crusader")
+    q.dungeon.rooms[1] = 3
+    assert q.play("choose 1") && q.play("choose 1")
+    for _ in 0..2 {
+        if q.hero.class == .Rogue { assert q.play("skill evasion") }
+        assert q.play("move right")
+    }
+    assert q.phase == .Fight && !q.joint && q.hero.class == .Crusader
+    finish_fight(mut q)
+    assert q.phase == .Explore && q.heroes()[0].xp == 0 && q.heroes()[1].xp == 1
+}
+
+test "heroes trade only on the same card and within the limits" {
+    let q = both_at(16, "priestess", "mage")
+    q.dungeon.rooms[1] = 9
+    q.dungeon.rooms[3] = 16
+    assert !q.play("give gold")
+    assert q.play("choose 1") && q.play("choose 1")
+    let (mine, theirs) = (q.hero.gold, q.other.hero.gold)
+    assert q.play("give gold") && q.hero.gold == mine - 1 && q.other.hero.gold == theirs + 1
+    q.hero.food = 1
+    q.other.hero.food = 4
+    assert !q.play("give food")
+    q.hero.item = .Some(.Weapon(2))
+    q.other.hero.item = .Some(.Crow)
+    assert q.play("give item") && q.hero.item == .Some(.Crow) && q.other.hero.item == .Some(.Weapon(2))
+    q.hero.item = .None
+    q.other.hero.item = .None
+    let potion = if q.hero.class == .Mage { "perception" } else { "holy" }
+    assert q.play("give $potion") && q.hero.potions.is_empty() && q.other.hero.potions.len() == 2
+    assert q.play("move right") && q.play("move down") && !q.play("give gold")
+}
+
+test "a potion can come from the other hero, even in a fight" {
+    let q = both_at(3, "rogue", "crusader")
+    q.hero.hp = 1
+    assert !q.play("aid healing")
+    assert q.other.hero.take_potion(.Healing) && q.play("aid healing")
+    assert q.hero.hp == 7 && q.other.hero.potions.is_empty() && q.phase == .Fight
+}
+
+test "one death ends the game for both" {
+    let q = both_at(3, "rogue", "crusader")
+    q.combat.enemy.hp = 500
+    q.hero.hp = 1
+    q.hero.armor = 0
+    let leader = q.active
+    while q.phase == .Fight {
+        q.other.hero.hp = 20
+        if q.active == leader { q.hero.hp = 1 } else { q.other.hero.hp = 1 }
+        assert q.play(if q.combat.phase == .Ready { "attack" } else { "strike" })
+    }
+    assert q.phase == .Lost
+}
+
+test "when one hero falls, the other resolves their room and falls too" {
+    let q = both_at(16, "rogue", "crusader")
+    q.options = [[.Fall], []]
+    let leader = q.leader
+    assert q.play("choose 0") && q.dungeon.area == 1 && q.active == 1 - leader && q.phase == .Choose
+    assert q.play("choose 1") && q.phase == .Explore && q.dungeon.area == 3
+    assert q.positions() == [0, 0] && q.leader == leader
+}
+
+/// Takes two strong heroes to the boss of `area`.
+priv fn both_at_boss(area: u64) -> kyrie.quest.Quest {
+    let q = both_at(16, "rogue", "crusader")
+    let _ = q.play("choose 0")
+    let _ = q.play("choose 0")
+    q.dungeon.area = area
+    q.dungeon.position = 7
+    q.other.position = 7
+    q.hero.hp = 20
+    q.other.hero.hp = 20
+    q.hero.food = 3
+    q.other.hero.food = 3
+    let _ = q.play("move right")
+    let _ = q.play("move right")
+    q
+}
+
+test "after a shared boss both are rewarded, trade, eat and delve under a new leader" {
+    let q = both_at_boss(2)
+    let leader = q.leader
+    assert q.phase == .Fight && q.joint && q.combat.enemy.hp == 2 * q.foe.hp
+    let before = q.heroes()
+    finish_fight(mut q)
+    for _ in 0..40 {
+        if q.phase == .Regroup { break }
+        let actions = q.actions()
+        assert q.play(actions[0])
+    }
+    assert q.phase == .Regroup && q.active == leader
+    let after = q.heroes()
+    assert after[0].xp >= before[0].xp + 2 && after[1].xp >= before[1].xp + 2
+    q.hero.food = 3
+    q.other.hero.food = 2
+    assert q.play("give food") && q.play("done") && q.active == 1 - leader
+    assert q.play("done") && q.dungeon.area == 3 && q.leader == 1 - leader && q.active == q.leader
+    assert q.positions() == [0, 0] && q.hero.food == 2 && q.other.hero.food == 1
+}
+
+test "the crusader's shield and the priestess's prayer reach the other hero" {
+    let q = both_at(16, "priestess", "crusader")
+    assert q.play("choose 0") && q.play("choose 0")
+    for _ in 0..2 {
+        if q.hero.class == .Crusader {
+            assert q.play("skill shield") && q.hero.shielded && q.other.hero.shielded
+        } else {
+            q.other.hero.cursed = true
+            q.other.hero.hp = 5
+            assert q.play("skill prayer mate") && q.other.hero.hp == 7 && !q.other.hero.cursed
+        }
+        assert q.play("move right")
+    }
 }

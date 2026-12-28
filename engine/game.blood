@@ -17,6 +17,13 @@ pub struct State {
     rooms: Vec<str>
     visited: Vec<bool>
     position: u64
+    /// Both heroes and their slots, in seat order. `hero` and `position` are the active one's.
+    heroes: Vec<kyrie.hero.Hero>
+    levels: Vec<u64>
+    positions: Vec<u64>
+    active: u64
+    leader: u64
+    joint: bool
     /// Only in areas that have one.
     boss: str
     foe: str
@@ -46,6 +53,9 @@ pub fn view(q: kyrie.quest.Quest, error: str) -> State {
     }
     let scry: Vec<str> = []
     if q.phase == .Scry { for id in q.scry { scry.push(kyrie.cards.ROOM_IDS[id].clone()) } }
+    let heroes = q.heroes()
+    let levels: Vec<u64> = []
+    for h in heroes { levels.push(h.level()) }
     let fighting = q.phase == .Fight || q.over()
     let here: u64 = if d.room() is .Some(id) { id } else { 0 }
     State {
@@ -59,6 +69,12 @@ pub fn view(q: kyrie.quest.Quest, error: str) -> State {
         rooms
         visited: d.visited.clone()
         position: d.position
+        heroes
+        levels
+        positions: q.positions()
+        active: q.active
+        leader: q.leader
+        joint: fighting && q.joint
         boss: if playing && d.has_boss() { kyrie.cards.BOSS_IDS[d.bosses[0]].clone() } else { "" }
         foe: if fighting { q.foe.id.clone() } else { "" }
         foe_reward: if fighting { q.foe.reward.clone() } else { [] }

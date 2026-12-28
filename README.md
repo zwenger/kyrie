@@ -2,7 +2,7 @@
 
 Play it at https://zwenger.github.io/kyrie/
 
-A browser-only dungeon crawl for one hero, with the mechanics of the board game Mini Rogue and its own dark liturgical theme. The rules are written in [Blood](https://github.com/anomalyco/blood) and run as WebAssembly. There is no backend.
+A browser-only dungeon crawl for one or two heroes, with the mouse or with phones as controllers, with the mechanics of the board game Mini Rogue and its own dark liturgical theme. The rules are written in [Blood](https://github.com/anomalyco/blood) and run as WebAssembly. There is no backend.
 
 | Command | What it does |
 | --- | --- |
@@ -10,7 +10,7 @@ A browser-only dungeon crawl for one hero, with the mechanics of the board game 
 | `npm run dev` | Serves `dist/` at http://localhost:4173/kyrie/ |
 | `npm run test:engine` | Tests the rules |
 | `npm run test:e2e` | Plays in a real Chrome, phones included |
-| `npm run play -- --games 500` | Plays whole games without a browser and reports crashes, dead ends and results |
+| `npm run play -- --games 500` | Plays whole games without a browser and reports crashes, dead ends and results. Add `--pair` for two heroes |
 | `npm run play -- --seed 7 "start rogue normal"` | Prints the state after some commands |
 | `npm run deploy` | Tests, builds and publishes to GitHub Pages |
 

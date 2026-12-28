@@ -35,10 +35,15 @@ async function finish(page) {
 }
 
 test('one device: the mouse plays whole games', { timeout: 120000 }, async () => {
-  for (const [seed, name] of [[7, 'priestess'], [8, 'rogue'], [9, 'mage'], [10, 'crusader']]) {
+  await Promise.all([[7, 'priestess'], [8, 'rogue'], [9, 'mage'], [10, 'crusader'], [11, 'mage', 'rogue'], [12, 'priestess', 'crusader']].map(async ([seed, name, mate]) => {
     const page = await open(`${site.url}?seed=${seed}`)
     await ready(page)
+    if (mate) {
+      await page.check('#two')
+      await page.click(command(`pair ${mate}`))
+    }
     await page.click(command(`start ${name}`))
+    if (mate) assert.equal(await page.locator('#hero .hero').count(), 2)
     await finish(page)
     const log = await page.evaluate(() => kyrie.log())
     assert.deepEqual(log.filter((entry) => entry.event === 'command.rejected'), [])
@@ -47,13 +52,13 @@ test('one device: the mouse plays whole games', { timeout: 120000 }, async () =>
     assert.deepEqual(page.problems, [])
     await page.getByText('Descend again').click()
     assert.equal((await state(page)).phase, 'Setup')
-  }
+  }))
 })
 
-test('every command has words on the button', { timeout: 60000 }, async () => {
+for (const party of [['start mage normal'], ['pair priestess', 'start rogue normal']]) test(`every command has words on the button: ${party}`, { timeout: 60000 }, async () => {
   const page = await open(`${site.url}?seed=1`)
   await ready(page)
-  await page.click(command('start mage'))
+  for (const name of party) await page.evaluate((c) => kyrie.play(c), name)
   const unnamed = new Set()
   for (let i = 0; i < 400 && (await state(page)).actions.length; i++) {
     const labels = await page.$$eval('#actions button[data-command]', (nodes) => nodes.map((node) => [node.dataset.command, node.textContent]))
@@ -98,20 +103,41 @@ test('two phones control the big screen, and one can come back', { timeout: 9000
   await Promise.all(phones.map(connected))
   t.diagnostic(`both phones connected in ${Date.now() - started} ms`)
 
-  await phones[0].click(command('start crusader'))
-  await phones[1].waitForSelector('#hero .stats')
-  assert.equal((await state(table)).hero.class, 'Crusader')
-  const before = (await table.evaluate(() => kyrie.gameLog())).commands.length
-  await phones[1].locator('#actions .actions button').first().click()
-  await table.waitForFunction((n) => kyrie.gameLog().commands.length > n, before)
+  // Each phone picks its own hero, in seat order.
+  const seats = await Promise.all(phones.map((page) => page.textContent('#seat')))
+  const [one, two] = seats[0] === 'Penitent 1' ? phones : [phones[1], phones[0]]
+  const waits = (page) => page.getByText(/^Waiting for/).waitFor()
+  await waits(two)
+  await one.click(command('pair crusader'))
+  await waits(one)
+  await two.click(command('start mage'))
+  await one.locator('#hero .stats').waitFor()
+  assert.match(await one.textContent('#hero h2'), /^Crusader/)
+  assert.match(await two.textContent('#hero h2'), /^Mage/)
 
-  const seat = await phones[0].textContent('#seat')
-  await phones[0].reload()
-  await connected(phones[0])
-  assert.equal(await phones[0].textContent('#seat'), seat)
-  await phones[0].waitForSelector('#hero .stats')
+  // Only the phone whose hero acts has a turn.
+  for (let i = 0; i < 12 && (await state(table)).actions.length; i++) {
+    const { active } = await state(table)
+    const [acts, rests] = active === 0 ? [one, two] : [two, one]
+    await waits(rests)
+    const before = (await table.evaluate(() => kyrie.gameLog())).commands.length
+    await acts.locator('#actions .actions button').first().click()
+    await table.waitForFunction((n) => kyrie.gameLog().commands.length > n, before)
+  }
+  const accepted = await table.evaluate(() => kyrie.log().filter((e) => e.event === 'command.accepted').map((e) => e.from))
+  assert.deepEqual([...new Set(accepted)].sort(), ['phone-1', 'phone-2'])
+  assert.deepEqual(await table.evaluate(() => kyrie.log().filter((e) => e.event === 'command.rejected')), [])
 
-  const senders = await table.evaluate(() => kyrie.log().filter((e) => e.event === 'command.accepted').map((e) => e.from))
-  assert.deepEqual([...senders].sort(), ['phone-1', 'phone-2'])
+  // A phone and then the table reload. Everyone keeps their seat without scanning again.
+  await one.reload()
+  await connected(one)
+  assert.equal(await one.textContent('#seat'), 'Penitent 1')
+  await table.reload()
+  await ready(table)
+  await table.waitForFunction(() => document.getElementById('seats').textContent === 'Penitent 1: present, Penitent 2: present', null, { timeout: 40000 })
+  await two.locator('body[data-connected=true]').waitFor()
+  await one.click(command('pair rogue'))
+  await waits(one)
+  assert.equal((await state(table)).heroes[0].class, 'Rogue')
   for (const page of [table, ...phones]) assert.deepEqual(page.problems, [])
 })

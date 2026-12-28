@@ -16,14 +16,16 @@ const art = (id) => {
 const meter = (label, value, max) => el('div', { className: `stat stat-${label.toLowerCase()}` },
   el('dt', {}, label), el('dd', {}, String(value), max ? el('small', {}, `/${max}`) : null))
 
-export function heroPanel(state) {
-  const { hero } = state
+/** One hero. `seat` picks which one when there are two. */
+export function heroPanel(state, seat = state.active) {
   if (state.phase === 'Setup') return []
+  const hero = state.heroes[seat]
+  const level = state.levels[seat]
   const afflictions = [hero.cursed && 'Cursed', hero.poisoned && 'Poisoned', hero.blind && 'Blind'].filter(Boolean)
   return [
-    el('h2', {}, `${hero.class}, level ${state.level}`),
+    el('h2', {}, `${hero.class}, level ${level}${state.heroes.length === 2 && seat === state.leader ? ', leader' : ''}`),
     el('dl', { className: 'stats' },
-      meter('HP', hero.hp, 20), meter('XP', hero.xp, state.level === 1 ? 6 : state.level === 2 ? 18 : 23),
+      meter('HP', hero.hp, 20), meter('XP', hero.xp, level === 1 ? 6 : level === 2 ? 18 : 23),
       meter('Armor', hero.armor + (hero.shielded ? 1 : 0), 4), meter('Food', hero.food, 4), meter('Gold', hero.gold, 10)),
     el('ul', { className: 'bag' },
       ...afflictions.map((text) => el('li', { className: 'bad' }, text)),
@@ -66,19 +68,38 @@ function foePanel({ phase, combat, foe, foe_reward: reward }) {
       threat && el('p', { className: 'quiet-text' }, threat)))
 }
 
+/** Every hero, for the big screen. The one who acts stands out. */
+export function party(state) {
+  if (state.phase === 'Setup') return []
+  if (state.heroes.length === 1) return heroPanel(state)
+  return state.heroes.map((_, seat) => el('article', { className: `hero${seat === state.active ? ' acting' : ''}` }, ...heroPanel(state, seat)))
+}
+
 const button = (label, onclick, props = {}) => el('button', { type: 'button', onclick, ...props }, label)
 
-function setupForm(play) {
-  const level = el('select', { id: 'level' }, ...Object.entries(LEVELS).map(([value, text]) => el('option', { value }, text)))
-  const stances = el('input', { type: 'checkbox', id: 'stances' })
+// What this screen has picked on the setup form. Two phones start with two heroes.
+const setup = { two: null, level: 'normal', stances: false }
+
+function setupForm(state, play, refresh, phones) {
+  const second = state.heroes.length === 2
+  const pairing = !second && (setup.two ?? phones === 2)
+  const level = el('select', { id: 'level', onchange: () => { setup.level = level.value } },
+    ...Object.entries(LEVELS).map(([value, text]) => el('option', { value, selected: value === setup.level }, text)))
+  const stances = el('input', { type: 'checkbox', id: 'stances', checked: setup.stances, onchange: () => { setup.stances = stances.checked } })
+  const two = el('input', { type: 'checkbox', id: 'two', checked: pairing, onchange: () => { setup.two = two.checked; refresh() } })
+  const free = Object.entries(CLASSES).filter(([id]) => state.actions.includes(`start ${id} normal`))
   return [
-    el('div', { className: 'actions' }, ...Object.entries(CLASSES).map(([id, { stats, skills }]) => {
-      const start = button('', () => play(`start ${id} ${level.value}${stances.checked ? ' stances' : ''}`), { className: 'hero-choice' })
-      start.dataset.command = `start ${id}`
+    el('div', { className: 'actions' }, ...free.map(([id, { stats, skills }]) => {
+      const command = pairing ? `pair ${id}` : `start ${id}`
+      const start = button('', () => play(pairing ? command : `${command} ${setup.level}${setup.stances ? ' stances' : ''}`), { className: 'hero-choice' })
+      start.dataset.command = command
       start.append(art(id), el('strong', {}, nameOf(id)), el('small', {}, stats), el('small', {}, skills))
       return start
     })),
-    el('div', { className: 'options' }, el('label', {}, 'Difficulty ', level), el('label', {}, stances, ' Combat stances')),
+    el('div', { className: 'options' },
+      !second && el('label', {}, two, ' Two heroes'),
+      !pairing && el('label', {}, 'Difficulty ', level),
+      !pairing && el('label', {}, stances, ' Combat stances')),
   ]
 }
 
@@ -112,12 +133,28 @@ function actionButtons(state, play, refresh) {
 }
 
 /** The prompt, the dice, the enemy and every legal action. */
-export function actionPanel(state, play, refresh, after = []) {
+export function actionPanel(state, play, refresh, { after = [], phones = 0 } = {}) {
   return [
     el('h2', { id: 'prompt' }, promptText(state)),
     foePanel(state),
     dice(state),
-    ...(state.phase === 'Setup' ? setupForm(play) : [el('div', { className: 'actions' }, ...actionButtons(state, play, refresh), ...after)]),
+    ...(state.phase === 'Setup' ? setupForm(state, play, refresh, phones) : [el('div', { className: 'actions' }, ...actionButtons(state, play, refresh), ...after)]),
+  ].filter(Boolean)
+}
+
+/** What a phone shows while the other hero acts. It can still offer its potions. */
+export function waitingPanel(state, play) {
+  const acting = state.phase === 'Setup' ? 'the other penitent' : `the ${state.hero.class}`
+  const aids = state.actions.filter((command) => command.startsWith('aid')).map((command) => {
+    const node = button(`Give the ${state.hero.class} your ${actionText(command.replace('aid', 'drink'), state).slice(6)}`, () => play(command), { className: 'quiet' })
+    node.dataset.command = command
+    return node
+  })
+  return [
+    el('h2', { id: 'prompt' }, `Waiting for ${acting}`),
+    foePanel(state),
+    dice(state),
+    el('div', { className: 'actions' }, ...aids),
   ].filter(Boolean)
 }
 
@@ -179,6 +216,11 @@ export function board(state, play, reference) {
     cell.classList.toggle('hidden-room', !id)
     cell.classList.toggle('visited', Boolean(state.visited[slot]))
     cell.classList.toggle('here', slot === state.position)
+    if (state.heroes.length === 2) {
+      const here = state.heroes.filter((_, seat) => state.positions[seat] === slot)
+      cell.classList.toggle('occupied', here.length > 0)
+      if (here.length) cell.append(el('span', { className: 'tokens' }, ...here.map((hero) => el('b', { className: hero.class === state.hero.class ? 'acting' : '' }, hero.class))))
+    }
     cell.classList.toggle('boss', exit && Boolean(state.boss))
     const card = reference.rooms.find((room) => room.id === id)
     if (card) {

@@ -104,7 +104,7 @@ test "a fall keeps the room as the start, skips the meal and removes the floor's
     let second = d.bosses[1]
     assert d.walk(.Down)
     let current = d.rooms[3]
-    assert d.fall(mut r, .None)
+    assert d.fall(mut r, [])
     assert d.area == 3 && d.position == 0 && d.rooms[0] == current
     assert all_cards_once(d)
     assert d.bosses.len() == 3 && d.bosses[0] == second
@@ -118,6 +118,6 @@ test "falls follow the columns of the dungeon mat" {
     let r = kyrie.rng.seeded(1)
     let d = open(mut r)
     d.area = 8
-    assert !d.fall(mut r, .None)
+    assert !d.fall(mut r, [])
     assert d.area == 8 && d.bosses.len() == 4
 }
