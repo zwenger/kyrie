@@ -1,15 +1,22 @@
 # Art direction
 
-Kyrie looks like a place in a lost 16-bit devotional game: ornate, beautiful and wrong when you look closer. Blasphemous is the reference for mood and technique, never for content.
+Kyrie looks like places in a lost 16-bit devotional game. Blasphemous is the reference for mood and technique, never for content.
 
-## What to take from the references
+**Uncomfortable to look at, and still beautiful.** That is the test for every picture. An ugly picture fails it as much as a pretty one.
 
-| Reference | Take | Leave |
-| --- | --- | --- |
-| Blasphemous still scenes | Large flat pixel clusters, few colours per material, one figure on black | Its hero and tall thorn-crowned helmet, bosses, names, logo, interface |
-| Zurbarán, Ribera | One hard light, black ground, heavy cloth, old skin | Smooth oil blending |
-| Goya, *A Procession of Flagellants* | Crowds as grotesque masses, faces half lost | Daylight |
-| Seville's Holy Week | The weight of the floats, embroidered velvet, wax, anonymous crowds | Its Virgins, Christs, halos, brotherhoods and emblems |
+## What the references do
+
+From the 28 official screenshots of Blasphemous 1 and 2:
+
+| They do | We did wrong |
+| --- | --- |
+| Beauty comes from gesture, drapery and proportion. A monster lies as gracefully as a classical sculpture | Wrinkles, ribs and an old tired face: ugly, not disturbing |
+| One calm impossibility: wrong size, a body where there should be none, something missing | Wounds and ovens in bellies, explained in full |
+| They hide: the seller in Blasphemous 2 is one huge elegant arm, and the rest is never seen | Everything shown, from the front, in the centre |
+| A scene in a place, seen from the side, with a small person for scale | A portrait, like an identity photo |
+| Most of the picture is deep shadow, one light, one family of colour and one accent | Even light and pastel colours |
+| Black shapes of objects in the foreground frame the scene | A flat black strip |
+| What it is for is clear at once: a shop looks like a shop | A name nobody could guess |
 
 ## The faith: the Vigil
 
@@ -21,27 +28,25 @@ Kyrie has its own religion. Its people pray to a flame that must never go out an
 
 ## Miracles
 
-Every figure is one sentence: somebody prayed for something, and the flame granted it too literally. That sentence is the whole picture. If the card needs a list of props to be interesting, it has no idea yet.
+Behind every figure there is one sentence: somebody prayed for something, and the flame granted it too literally. The picture shows the result, never explains it.
 
-- Almoner: he prayed that nobody would go hungry, and his belly became a bread oven.
-- Seller of Wicks: he prayed never to lose what he earned, and his gold grew into him. He can no longer walk, so his debtors carry him.
-- Anchorite: he prayed for silence, and his cell grew out of his back. He carries it like a tower.
-- Priestess: she swore to keep the flame, and it lives in her mouth. She never speaks. The light shows through her cheeks.
+- Kneeling Table (`hunter`): she prayed that nobody would go hungry, and she became the table.
+- Seller of Wicks: he prayed never to lose what he earned.
+- Anchorite: he prayed for silence.
+- Priestess: she swore to keep the flame, and it lives in her mouth.
 - Rogue: she stole the faces of the dead and can no longer find her own.
-- Mage: he asked to read everything, and his eyes moved to the pages of his book.
-- Crusader: he failed to guard a door, and it grew from his arm as a shield.
+- Mage: he asked to read everything.
+- Crusader: he failed to guard a door, and now it is his shield.
 
 ## Rules
 
-
-1. **Beauty first, horror second.** At first sight it is a splendid object, place or figure. The horror is in the detail: what holds it up, what it is made of, what it is doing. Rooms show architecture or an object, not a lone body.
-2. **Readable at 150 px wide.** The silhouette alone tells the room apart.
-3. **Palette.** The subject: soot `#120d10`, dark carved wood, tarnished gold `#c9a14a`, bone `#d8c9a8`, dried blood `#8e1b1b`. Behind it, a real place with depth in few pale, hazy colours: dusty rose and apricot dusk, or verdigris teal, or cold violet. Never an empty black background. Enemies may add one colour: sick green for poison, violet for curses, cold blue for spirits.
-4. **Faith deforms the body.** Every picture has one impossible, literal punishment, treated as ornament: bodies as columns, faces in the carving, hands as candlesticks. In rooms it is small and discovered late. In enemies and bosses it is the figure itself, dressed in rich cloth and gold. Little blood.
-5. **One idea, richly made.** One figure or object and at most three props, but worked like an altarpiece: embroidery, carving, worn gilding, old skin. Bare and flat is as wrong as cluttered. Figures are still, solemn and in pain, facing the viewer or in strict profile. They never smirk, threaten or pose. Wax appears only when it is part of the idea. No hooded face in shadow, no glowing eyes, no hanging clutter, no gore as a joke.
-6. **Three planes and one light.** A hazy place in one or two hues, the subject, and an almost black foreground. The light comes from the miracle itself, and the rest of the figure falls into cold shadow.
-7. **The bottom fifth is dark and empty.** The game prints the name there.
-8. No text, letters, frames, borders, interface or signatures.
+1. **What the card does is clear first.** Trade, danger, treasure or rest, in one second and at 150 px wide.
+2. **Then one thing is wrong.** Only one, calm, and noticed second. Prefer hiding to showing.
+3. **Graceful.** Long elegant lines, heavy beautiful cloth, classical gestures, smooth pale skin like carved marble or painted wood. No wrinkled faces, no starved bodies, no open organs, no grins, no hoods with glowing eyes. Blood is a rare accent.
+4. **A scene, not a portrait.** Seen from the side like a game level, off centre, with space around it and a small figure for scale.
+5. **Dark, with one light.** Inside: deep brown, blue or violet shadow, a single warm source. Outside: a flat coloured sky, with dark shapes against it. One family of colour and one accent.
+6. **Foreground.** Black shapes of nearby objects at the bottom. The game prints the name there, over the bottom fifth.
+7. No text, letters, frames, borders, interface or signatures. No candles unless the card needs them.
 
 Format: portrait 5:7, painted at 200x280 real pixels, scaled 4x without smoothing to 800x1120.
 
@@ -49,7 +54,7 @@ Format: portrait 5:7, painted at 200x280 real pixels, scaled 4x without smoothin
 
 Put the subject after it.
 
-> 16-bit pixel art in the manner of a solemn, lavish 2D side-scrolling game, crisp visible square pixels, clean pixel clusters, hard-edged shadows, about 40 colours, no smooth gradients. Portrait 5:7, frontal view at eye level. One monumental subject that fills most of the frame, still, solemn and suffering, like a polychrome wooden Baroque figure carried in a procession, worked in rich detail: gold embroidery, carved and worn gilding, glazed tiles, old weathered skin. Dramatic light comes only from the subject itself, warm against cold teal and violet shadows. Behind it, a hazy Andalusian Baroque place with real depth in one or two pale hues, and an almost black foreground. Beautiful at first sight, disturbing when looked at closely. The religion is invented and worships an unseen flame: no Virgin Mary, no Christ, no crosses, no crescents, no halo, no angels, no recognisable real saint or symbol. No scattered candles, no hood hiding the face, no glowing eyes, no grin, no hanging objects, at most three props. The bottom fifth is dark, empty ground. No text, no letters, no border, no frame, no interface. Original design, not a character or object from any existing game. Subject:
+> A scene from a dark, solemn 2D side-scrolling game in detailed 16-bit pixel art, crisp visible square pixels, clean clusters, hard-edged shadows, about 32 colours, no smooth gradients. Portrait 5:7, seen strictly from the side at a distance, as a room in a game level, asymmetrical composition. Most of the picture is deep shadow with barely visible architecture, lit by one soft source. One family of colour and one accent. Black silhouettes of nearby objects in the foreground frame the bottom of the scene. Uncomfortable to look at and still beautiful: graceful classical gestures, long elegant lines, heavy beautiful drapery, smooth pale skin like painted wooden sculpture. The mood is quiet, sacred and mysterious. The strange thing is calm, never explained, never gory. Spanish Baroque painting and Andalusian architecture. The religion is invented: no Virgin Mary, no Christ, no crosses, no crescents, no halo, no angels, no real religious symbol. No wrinkled or ugly faces, no emaciated bodies, no open wounds, no grin, no glowing eyes. The bottom fifth is almost black. No text, no letters, no border, no frame, no interface. Original design, not a character or object from any existing game. Subject:
 
 ## Subjects
 
@@ -68,7 +73,7 @@ Put the subject after it.
 | `burrowers` | Vermin of the Crypt | a magnificent tiled floor of a burial hall burst open by an enormous pale worm with a ring of human teeth, broken glazed tiles flying. Looked at closely, old gold rings and hands show between the folds of its skin. Dusty ochre light through high windows. |
 | `cursed_guards` | Unhallowed Watch | a tall skeleton guard in ornate tarnished parade armour and a torn velvet cape, standing in a gilded sentry niche with a halberd. Looked at closely, a violet flame burns inside the ribs and the armour is riveted to the bones. Pale violet courtyard behind. |
 | `spikes` | Bed of Thorns | a splendid canopied bed of carved wood and gold thread curtains in an empty chamber. Looked at closely, the mattress is a field of long iron thorns with a peaceful wax-pale sleeper resting on their points. Soft rose morning light from a lattice window. |
-| `hunter` | The Almoner | a gigantic starved old man enthroned on a worn gilded chair covered in glazed tiles, his head bowed under a tall stiff headdress of folded white linen, his eyes closed in pain. He wears a heavy crimson skirt embroidered in gold, falling in deep folds. His ribs stand out, and his whole belly has turned into an old brick bread oven: the skin is stretched and scorched black where it meets the bricks, and the fire inside is the only light, glowing up on his ribs and chin. With long burned fingers he lifts a loaf out of his own body. At his feet, small dark figures of the hungry kneel in a row with raised hands, seen from behind as silhouettes. Behind him, the arches of a ruined hospice in pale rose and teal mist. |
+| `hunter` | The Kneeling Table | a food seller's stall at night inside a dark vaulted cellar. A long table covered to the floor by a magnificent white embroidered linen cloth, and on it a sober Spanish still life: round loaves, a cured ham, quinces, a clay jug and one small violet flask, lit by a soft shaft of light from a high window. The table is a person: under the cloth, the smooth back, shoulders and bowed head of a giant woman on her hands and knees can be guessed only from the folds of the linen. From under the hem on the left comes one long, beautiful pale hand, resting on the floor with the palm open and a few gold coins in it. A small traveller in a dark cloak stands before the hand, about to leave a coin. Heavy dark red curtains behind, baskets and jars as black silhouettes in the foreground. Accent colour: violet. |
 | `hermit` | The Anchorite | an ornate little stone tower with one barred window from which an ancient hermit looks out, a small pot steaming on the sill. Looked at closely, his beard, skin and the stones have grown together, and roots of flesh hold the tower up. Misty teal hills at dawn. |
 | `merchant` | Seller of Wicks | a fat smiling merchant in rich brocade, seated in a gilded carriage that opens into shelves of red flasks, rings and rolled wicks. Looked at closely, the wicks are being pulled from his own fingertips. An arcade with hanging lamps, warm rose haze. |
 | `treasure` | Gilded Ossuary | a splendid golden chest on a tiled dais, open and overflowing with coins and jewels under a carved baldachin. Looked at closely, the chest is built from ribs and its handles are small gilded hands. A pale teal treasury with columns. |

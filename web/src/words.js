@@ -2,7 +2,7 @@
 const NAMES = {
   armory: 'Armoury of the Fallen', bat_cave: 'Vaulted Belfry', corridor: 'Processional Way', goblins: 'Heretic Host',
   mushroom_cave: 'Weeping Undercroft', burrowers: 'Vermin of the Crypt', cursed_guards: 'Unhallowed Watch', spikes: 'Bed of Thorns',
-  hunter: 'The Almoner', hermit: 'The Anchorite', merchant: 'Seller of Wicks', treasure: 'Gilded Ossuary', crow: 'The Black Votary',
+  hunter: 'The Kneeling Table', hermit: 'The Anchorite', merchant: 'Seller of Wicks', treasure: 'Gilded Ossuary', crow: 'The Black Votary',
   shelter: "Pilgrim's Rest", shrine: 'Altar of Tallow', pendulums: 'Swinging Braziers', bonfire: 'Votive Flame',
   trapped_treasure: 'Weeping Reliquary', maze: 'Cloister Without End', tomb: 'Sealed Sepulchre',
   spider_queen: 'Weaver of Shrouds', ghoul: 'Devourer of Relics', cursed_dragon: 'The Snuffed Wyrm',
