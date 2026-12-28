@@ -10,6 +10,7 @@ import { log, onLog, readLog } from './log.js'
 import { startTelemetry } from './telemetry.js'
 import { actionPanel, board, cardsAtHand, chronicleList, el, rollingPanel } from './view.js'
 import { isShared, encodeGame, linkTo, readGame } from './share.js'
+import { LESSON, coach } from './tutorial.js'
 import { describe } from './words.js'
 import { party, track } from './status.js'
 
@@ -36,6 +37,14 @@ const play = (command) => {
   session.play(command, 'table')
 }
 const restart = () => session.restart(newSeed())
+// The game of the player waits here during the tutorial.
+let mine = null
+const inProgress = ({ phase }) => !['Setup', 'Won', 'Lost'].includes(phase)
+function learn() {
+  if (session.step === null) mine = { gameLog: session.gameLog, playing: inProgress(session.state) }
+  session.teach(LESSON)
+}
+const leaveLesson = () => session.load(mine.gameLog)
 let confirming = false
 let phones = 0
 
@@ -51,11 +60,21 @@ function render() {
   $('cards').replaceChildren(...cardsAtHand(state, floors[state.floor - 1]))
   const remote = phones === 2
   $('hero').replaceChildren(...party(state, remote ? {} : { play, refresh: render }))
-  $('actions').replaceChildren(...actionPanel(state, play, render, { phones, remote, after: over ? [el('button', { type: 'button', onclick: restart }, 'Descender de nuevo')] : [] }))
+  const button = (text, onclick, className = '') => el('button', { type: 'button', onclick, className }, text)
+  const { step } = session
+  const taught = step !== null && !state.actions.length
+  $('lesson').replaceChildren(...(step === null ? [] : [coach(step, mine.playing
+    ? [button('Volver a mi partida', leaveLesson)]
+    : [button('Seguir esta partida', session.keep), button('Nueva partida', restart, 'quiet')])]))
+  $('actions').replaceChildren(...[
+    ...(taught ? [] : actionPanel(state, play, render, { phones, remote, after: over ? [button('Descender de nuevo', restart)] : [] })),
+    state.phase === 'Setup' && state.heroes.length < 2 && el('p', { className: 'first-time' }, '¿Es tu primera vez? ', Object.assign(button('Jugar el tutorial', learn, 'quiet'), { id: 'learn' })),
+  ].filter(Boolean))
   confirming = false
-  $('restart').textContent = 'Nueva partida'
+  $('restart').textContent = step === null ? 'Nueva partida' : 'Salir del tutorial'
   $('save').textContent = state.phase === 'Setup' ? 'Abrir partida' : 'Guardar o compartir'
-  $('restart').hidden = state.phase === 'Setup' || over
+  $('save').hidden = step !== null
+  $('restart').hidden = state.phase === 'Setup' || over || taught
 }
 const chronicle = createChronicle({
   replay,
@@ -78,15 +97,16 @@ const roller = createRoller({
 })
 const follow = () => roller.follow(session.moment)
 session.onChange(() => {
-  if (fixedSeed === null) saveGame(session.gameLog)
+  if (fixedSeed === null && session.step === null) saveGame(session.gameLog)
   follow()
 })
 follow()
 throwByShaking()
 
-setUpGuide($('help'), () => session.state.phase)
+setUpGuide($('help'), () => session.state.phase, learn)
 
 $('restart').addEventListener('click', () => {
+  if (session.step !== null) return leaveLesson()
   if (confirming) return restart()
   confirming = true
   $('restart').textContent = '¿Abandonar esta partida?'
@@ -132,11 +152,13 @@ async function receive(text) {
     return
   }
   $('sharing').close()
-  const mine = session.state
+  // The question is about the game of the player, not about the lesson.
+  if (session.step !== null) leaveLesson()
+  const current = session.state
   const same = JSON.stringify(game) === JSON.stringify(session.gameLog)
-  if (same || mine.phase === 'Setup' || !mine.actions.length) return session.load(game)
+  if (same || current.phase === 'Setup' || !current.actions.length) return session.load(game)
   $('received-text').textContent = describe(theirs)
-  $('received-mine').textContent = `La tuya: ${describe(mine)}`
+  $('received-mine').textContent = `La tuya: ${describe(current)}`
   $('take').onclick = () => { $('received').close(); session.load(game) }
   $('keep').onclick = () => $('received').close()
   $('received').showModal()

@@ -125,7 +125,7 @@ export const HERO_SKILLS = {
   Mage: [['spell', 'Conjuro', 'fight', 'Fuego, hielo o veneno.', ['skill fire', 'skill frost', 'skill poison']], ['clairvoyance', 'Clarividencia', 'explore', 'Revela hasta 3 salas.', ['skill clairvoyance']]],
   Crusader: [['stun', 'Aturdir', 'fight', 'Inflige el doble de tu armadura.', ['skill stun']], ['shield', 'Escudo', 'explore', '+1 de armadura en la siguiente sala.', ['skill shield']]],
 }
-export function skillReason({ phase, combat, heroes, evading, active }, id, kind, seat) {
+export function skillReason({ phase, combat, heroes, evading, active, lesson }, id, kind, seat) {
   const { skill_ready: ready, shielded } = heroes[seat]
   if (id === 'evasion' ? evading[seat] : id === 'shield' && shielded) return 'Activa'
   if (!ready) return 'Usada'
@@ -133,10 +133,12 @@ export function skillReason({ phase, combat, heroes, evading, active }, id, kind
     if (phase !== 'Fight') return 'En combate'
     if (combat.phase === 'Rolled') return 'Antes de atacar'
     if (seat !== active) return 'En tu turno'
+    if (lesson) return 'Aún no'
     return id === 'stun' ? 'Necesitas armadura' : 'Ahora no'
   }
   if (phase !== 'Explore') return 'Al elegir sala'
   if (seat !== active) return 'En tu turno'
+  if (lesson) return 'Tras el tutorial'
   return id === 'clairvoyance' ? 'Todo está revelado' : 'No hay más salas'
 }
 /** The variants of a skill, such as how many PV to give. */

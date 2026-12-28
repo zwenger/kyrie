@@ -88,8 +88,8 @@ const symbols = () => [
 
 const TABS = [['loop', 'La partida', loop], ['fight', 'El combate', fight], ['symbols', 'Los símbolos', symbols]]
 
-/** Makes the button and the `?` key open the guide. `phase` tells what the player is doing now. */
-export function setUpGuide(opener, phase) {
+/** Makes the button and the `?` key open the guide. `phase` tells what the player is doing now, and `learn` starts the tutorial where there is one. */
+export function setUpGuide(opener, phase, learn) {
   const tabs = TABS.map(([id, name]) => el('button', { type: 'button', id: `guide-${id}-tab`, role: 'tab', onclick: () => show(id) }, name))
   const panels = TABS.map(([id, , content]) => el('div', { id: `guide-${id}`, className: 'guide-panel', role: 'tabpanel', tabIndex: 0 }, ...content()))
   tabs.forEach((tab, i) => {
@@ -99,7 +99,7 @@ export function setUpGuide(opener, phase) {
   const guide = el('dialog', { id: 'guide', ariaLabel: 'Ayuda' },
     el('div', { className: 'tabs', role: 'tablist', ariaLabel: 'Ayuda' }, ...tabs),
     ...panels,
-    el('form', { method: 'dialog' }, el('button', { className: 'quiet' }, 'Cerrar')))
+    el('form', { method: 'dialog' }, learn && el('button', { onclick: learn }, 'Jugar el tutorial'), el('button', { className: 'quiet' }, 'Cerrar')))
   document.body.append(guide)
 
   function show(id) {

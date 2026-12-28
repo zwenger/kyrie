@@ -27,7 +27,7 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - [x] T12 (S1) A visible log of everything that happens in the game: the chronicle, on the table. Inline.
 - [ ] T13 (S5) Music, with volume controls. Only the table plays sound; the phones stay silent.
 - [x] T14 (S1, S5, S6) Throw the dice with a gesture: shake the phone, or drag and release with the mouse. The held dice have an effect while they are shaken or moved. The dice stop one by one. Inline.
-- [ ] T15 A playable tutorial.
+- [x] T15 A playable tutorial: a real first area with a fixed seed, explained step by step. Inline.
 - [x] T16 (S1, S5, S6) A quick cheat sheet: what each symbol means and how the game loop goes. Inline.
 - [x] T17 (S4) A nice icon for the browser tab, on the table and the phones. Inline.
 - [x] T18 (S6) The help was missing on the computer. No change needed: the browser had the old page in its cache.
@@ -110,3 +110,6 @@ Delivery: `ask-on-risk`. Public at https://github.com/zwenger/kyrie, played at h
 - 2026-12-28, user: "dale, publicalo asi lo pruebo en el telefono". T14 and T17 are published from `c993a2d`; the live files match the build. The user will try the shake on a real phone. Next: tune it with their opinion, then T15.
 - 2026-12-28, user: "anota que le tenemos que cambiar el nombre a og". Noted as T19. It is an exception to the rule that every card keeps its original name.
 - 2026-12-28, user, after trying the shake on a real phone: "esta muy pero muy sensible en el telefono". T14 is tuned in `web/src/shake.js`: taking the dice needs 5 jerks of 20 m/s² (before, 3 of 12), and jerks less than 80 ms apart count as one. Once held, 12 m/s² is enough to keep them. Evidence: a new test for handling the phone, seen failing first. Still to confirm on the real phone. Risk: none. Not published.
+- 2026-12-28, user: "continuemos con otra feature y pruebo todo junto". T15 is done, and nothing is published until the user has tried it together with the new shake. `web/src/tutorial.js` holds the lesson: seed 9418 with the Crusader, 15 steps through area 1 (a choice, a merchant, a fight with a miss, a feat, a blow back, a skill and two criticals, a treasure and the descent).
+- Decisions T15: the lesson is a real game, so the rules are never imitated. The session only lets the taught command through, on the table and on the phones. The player's own game is not touched and comes back at the end, on leaving or after a reload; without one, the lesson can go on as a normal game. Lessons are logged as `lesson.command`, so telemetry does not count them as games. The words are on the table only. If the engine changes how it uses the seed, the first test of `e2e/tutorial.test.mjs` fails and the lesson needs a new seed.
+- Evidence T15: 7 new browser tests, seen failing first, and the whole browser suite. Not tested: a real phone during the lesson. Risk: none. Order of what is left: T13 waits for the choice of music, T19 for the new name.

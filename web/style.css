@@ -206,6 +206,13 @@ button.room { border-color: var(--bone); cursor: pointer; }
 .hero-choice strong { font-size: 1.375rem; font-weight: 400; color: var(--gold); }
 .hero-choice .art { width: 100%; aspect-ratio: 5 / 7; object-fit: cover; }
 .hero-choice .sigil { font-size: 3rem; color: var(--gold); }
+/* The guide's voice in the tutorial stays in view, and the board leaves room for it. */
+#lesson:not(:empty) { position: sticky; top: 0; z-index: 5; padding: 0 clamp(1rem, 3vw, 2.5rem) .75rem; }
+html:has(#coach) { scroll-padding-top: 9rem; }
+#coach { display: grid; gap: .15rem; padding: .6rem 1rem; border-left: 3px solid var(--gold); border-radius: .25rem; background: var(--stone); box-shadow: 0 .5rem 1rem #0008; }
+.lesson-text { text-wrap: pretty; }
+@media (min-width: 60.01rem) { body:has(#coach) #board { --h: min(calc((100dvh - 15.5rem) / 3), calc((100vw - 28.5rem) / 4.35), 24rem); } }
+.first-time { color: var(--dim); }
 .foe { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: center; gap: 1rem; padding: .75rem; border: 1px solid var(--blood); border-radius: .5rem; background: #1b1013; }
 .foe .art { width: 100%; border-radius: .25rem; }
 .foe > div { display: grid; gap: .4rem; }
@@ -248,7 +255,7 @@ dialog::backdrop { background: #000a; }
 /* The guide: tabs that stay in place over a page of parchment that scrolls. */
 #guide { width: min(60rem, calc(100vw - 1rem)); max-width: none; max-height: calc(100dvh - 1rem); padding: 1rem; overflow: hidden; text-align: left; }
 #guide[open] { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); justify-items: stretch; gap: .75rem; }
-#guide form { justify-self: center; }
+#guide form { justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: .625rem; }
 .tabs { display: flex; gap: .4rem; }
 .tabs button { flex: 1 1 0; padding: .4rem .25rem; font-size: clamp(.9375rem, 4vw, 1.0625rem); border-color: #6d5a35; background: var(--stone); }
 .tabs [aria-selected=true] { border-color: var(--gold); background: var(--blood); }

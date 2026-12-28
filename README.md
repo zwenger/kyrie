@@ -16,5 +16,6 @@ A browser-only dungeon crawl for one or two heroes, with the mouse or with phone
 
 - A game is its seed plus its commands, so any bug can be replayed. In the browser, `kyrie.gameLog()` returns both, `kyrie.log()` what happened, `kyrie.state()` the state and its legal `actions`, and `kyrie.play(action)` plays one.
 - The `?` button or key opens the cheat sheet (`web/src/guide.js`): the game loop, the fight and every symbol. A test fails when a card shows a symbol it does not explain.
+- `web/src/tutorial.js` is the playable tutorial: a real game with a fixed seed and the words for each step. A test fails when the engine no longer gives the throws that the words describe.
 - `?seed=7` starts a repeatable game and leaves the saved one alone.
 - Art and music are optional: see `web/assets/README.md`.
