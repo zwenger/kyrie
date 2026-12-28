@@ -1,16 +1,16 @@
 // Names and sentences for engine ids. The engine knows no display text.
 const NAMES = {
-  armory: 'Armoury of the Fallen', bat_cave: 'Vaulted Belfry', corridor: 'Processional Way', goblins: 'Heretic Host',
-  mushroom_cave: 'Weeping Undercroft', burrowers: 'Vermin of the Crypt', cursed_guards: 'Unhallowed Watch', spikes: 'Bed of Thorns',
-  hunter: 'The Kneeling Table', hermit: 'The Anchorite', merchant: 'Seller of Wicks', treasure: 'Gilded Ossuary', crow: 'The Black Votary',
-  shelter: "Pilgrim's Rest", shrine: 'Altar of Tallow', pendulums: 'Swinging Braziers', bonfire: 'Votive Flame',
-  trapped_treasure: 'Weeping Reliquary', maze: 'Cloister Without End', tomb: 'Sealed Sepulchre',
-  spider_queen: 'Weaver of Shrouds', ghoul: 'Devourer of Relics', cursed_dragon: 'The Snuffed Wyrm',
-  kings_guard: 'Warden of the Throne', og_remains: 'The Incorrupt King',
-  giant_spider: 'Shroud Spinner', goblin_warrior: 'Heretic Flagellant', undead_crossbowman: 'Risen Arbalist', royal_guard: 'Throne Halberdier',
-  mutant_fly: 'Corpse Fly', burrowing_worm: 'Grave Worm', dire_wolf: 'Penance Hound', ancestor_spirit: 'Forgotten Elder',
-  giant_rat: 'Crypt Rat', skeleton_soldier: 'Bone Sexton', lesser_wyrm: 'Lesser Wyrm', cursed_guard: 'Accursed Sentinel',
-  spirit: 'Restless Soul', ghost: 'Wailing Novice', shade: 'Blinded Watcher', wraith: 'Hollow Candle',
+  armory: 'Armory', bat_cave: 'Bat Cave', corridor: 'Corridor', goblins: 'Goblins',
+  mushroom_cave: 'Damp Cave', burrowers: 'Burrowers', cursed_guards: 'Cursed Guards', spikes: 'Spikes',
+  hunter: 'Hunter', hermit: 'Hermit', merchant: 'Merchant', treasure: 'Treasure', crow: 'Crow',
+  shelter: 'Shelter', shrine: 'Altar', pendulums: 'Pendulum Axes', bonfire: 'Bonfire',
+  trapped_treasure: 'Trapped Treasure', maze: 'Maze', tomb: 'Tomb',
+  spider_queen: 'The Spider Queen', ghoul: 'The Ghoul', cursed_dragon: 'The Cursed Dragon',
+  kings_guard: "The King's Guard", og_remains: "Og's Remains",
+  giant_spider: 'Giant Spider', goblin_warrior: 'Goblin Warrior', undead_crossbowman: 'Undead Crossbowman', royal_guard: 'Royal Guard',
+  mutant_fly: 'Mutant Fly', burrowing_worm: 'Burrowing Worm', dire_wolf: 'Dire Wolf', ancestor_spirit: 'Ancestor Spirit',
+  giant_rat: 'Giant Rat', skeleton_soldier: 'Skeleton Soldier', lesser_wyrm: 'Lesser Wyrm', cursed_guard: 'Cursed Guard',
+  spirit: 'Spirit', ghost: 'Ghost', shade: 'Shade', wraith: 'Wraith',
   priestess: 'Priestess', rogue: 'Rogue', mage: 'Mage', crusader: 'Crusader', '': 'Unknown room',
 }
 export const nameOf = (id) => NAMES[id] ?? id
