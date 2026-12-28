@@ -19,8 +19,9 @@ try {
   if (unknown.length) throw new Error(`No drawing called ${unknown.join(', ')}`)
   const drawings = only.length ? only : [...new Set(Object.values(cards))]
   await Promise.all(drawings.map(async (name) => {
-    const page = await browser.newPage({ viewport: { width: 500, height: 700 }, deviceScaleFactor: 1.6 })
-    await page.setContent(`<body style="margin:0">${readFileSync(join(folder, `${name}.svg`), 'utf8')}`)
+    const svg = readFileSync(join(folder, `${name}.svg`), 'utf8')
+    const page = await browser.newPage({ viewport: { width: Number(svg.match(/ width="(\d+)"/)[1]), height: 700 }, deviceScaleFactor: 1.6 })
+    await page.setContent(`<body style="margin:0">${svg}`)
     await page.screenshot({ path: join(root, `web/assets/${name}.jpg`), type: 'jpeg', quality: 84 })
     await page.close()
   }))

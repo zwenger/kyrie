@@ -90,3 +90,5 @@ Ten cards name what the dungeon die turns up, such as Brambles, Web or Bats. Eac
 ## The printed frame
 
 `web/src/card.js` prints the frame around each drawing, as on the original card: a wax seal with the kind of card, a torn banner with the title, the requirements to the right of the title, and a parchment table. `web/src/icons.js` holds the seals and icons. The card lies on its side, with the table to the right of the drawing, so that three rows fit a screen with readable text. The gold row is the current floor or the die just rolled. On narrow screens only the seal, the title and the drawing remain, and the words appear on demand.
+
+The back and the way down have no table, so they also have a wide drawing, `room_back_wide` and `exit_wide`, that fills the whole card.

@@ -12,7 +12,7 @@ CARDS = {
     bosses: ['spider_queen', 'ghoul', 'cursed_dragon', 'kings_guard', 'og_remains'],
     rooms: ['armory', 'crow', 'bat_cave', 'spikes', 'pendulums', 'maze',
             'treasure', 'trapped_treasure', 'rewards', 'merchant', 'hunter', 'hermit', 'bonfire',
-            'corridor', 'mushroom_cave', 'shelter', 'shrine', 'tomb', 'stances', 'room_back', 'exit'],
+            'corridor', 'mushroom_cave', 'shelter', 'shrine', 'tomb', 'stances', 'room_back', 'room_back_wide', 'exit', 'exit_wide'],
     outcomes: ['brambles', 'web', 'poison_spikes', 'pit', 'rats', 'acid_mist', 'burrow', 'catacombs',
                'rusty_dagger', 'long_sword', 'battle_axe', 'is_that_edible', 'rickety_planks', 'ambush',
                'hallucinogenic', 'chanterelle', 'porcini', 'violet_webcap', 'milk_cap', 'amanita',

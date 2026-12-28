@@ -297,19 +297,35 @@ def stances():
     o+=disc(390,278,'#7a6a8c','#3a3048',L("M0 -36V32M-38 -14H38",B,6)+P("M-54 14H-22Q-38 34 -54 14ZM22 14H54Q38 34 22 14Z",G)+L("M-38 -14L-52 14M-38 -14L-24 14M38 -14L52 14M38 -14L24 14",G,3)+P("M-16 34H16V40H-16Z",B))
     o+=disc(110,464,'#8aa24c','#3f5226',P("M0 -38L-32 -28C-34 6 -22 28 0 40Z",'#d5dad8')+P("M0 -38L32 -28C34 6 22 28 0 40Z",'#717e86')+P("M0 -20L-14 -14C-14 4 -8 12 0 18Z",'#c0392b')+P("M0 -20L14 -14C14 4 8 12 0 18Z",'#7a1c1f'))
     return card(o,'#000','#000')
-def room_back():
-    o=sym([("M0 0H-250V700H0Z",'#4a2226','#2c1318'),("M-226 24H0V34H-216V666H0V676H-226Z",G,GD)])
+# A card on the board is this wide: the drawing plus the table. The back and the way down have no table.
+WIDE=1015
+def room_back(w=W,columns=(120,)):
+    e=w/2
+    o=sym([(f"M0 0H{-e}V700H0Z",'#4a2226','#2c1318'),(f"M{24-e} 24H0V34H{34-e}V666H0V676H{24-e}Z",G,GD)])
     # a door of two leaves; the pattern is eyes and thorns
     for r in range(5):
         y=94+r*128
-        o+=sym([(f"M-190 {y}L-120 {y-52}L-50 {y}L-120 {y+52}Z",'#6b3034','#3f1a20'),(f"M-172 {y}L-120 {y-38}L-68 {y}L-120 {y+38}Z",'#3a181d','#220d12'),(f"M-154 {y}Q-120 {y-24} -86 {y}Q-120 {y+24} -154 {y}Z",'#b98f42','#6d4d1e'),(el(-120,y,8,11),'#2a1014','#1a0a0d')])
-        if r<4: o+=sym([(f"M-216 {y+64}L-198 {y+52}L-180 {y+64}L-198 {y+76}ZM-60 {y+64}L-42 {y+52}L-24 {y+64}L-42 {y+76}Z",'#8f6c2c','#54401a')])
+        for c in columns:
+            x=120-c
+            o+=sym([(f"M{x-190} {y}L{x-120} {y-52}L{x-50} {y}L{x-120} {y+52}Z",'#6b3034','#3f1a20'),(f"M{x-172} {y}L{x-120} {y-38}L{x-68} {y}L{x-120} {y+38}Z",'#3a181d','#220d12'),(f"M{x-154} {y}Q{x-120} {y-24} {x-86} {y}Q{x-120} {y+24} {x-154} {y}Z",'#b98f42','#6d4d1e'),(el(x-120,y,8,11),'#2a1014','#1a0a0d')])
+            if r<4 and x-216>=34-e: o+=sym([(f"M{x-216} {y+64}L{x-198} {y+52}L{x-180} {y+64}L{x-198} {y+76}Z",'#8f6c2c','#54401a')])
+        if r<4: o+=sym([(f"M-60 {y+64}L-42 {y+52}L-24 {y+64}L-42 {y+76}Z",'#8f6c2c','#54401a')])
     o+=sym([("M0 236C-64 236 -104 286 -104 350S-64 464 0 464Z",'#2c1318','#1a0b0f'),("M0 246C-58 246 -94 292 -94 350S-58 454 0 454Z",G,GD),("M0 258C-52 258 -82 300 -82 350S-52 442 0 442Z",'#97211f','#571318')])
     # a knocker with a keyhole for a mouth
     o+=sym([("M0 290C-34 290 -48 312 -46 338C-44 372 -20 398 0 402Z",'#f2dca0','#b08a44'),("M-34 330Q-22 340 -10 332",'#5e431a','#4a3414',4),("M0 330L-7 352L0 355Z",'#b98f42','#7d5a22'),("M0 366A7 7 0 0 0 -3 379L-6 390H0Z",'#1a0b0f','#1a0b0f')])
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">{o}</svg>'
-def exit():
-    o=E(250,300,230,250,'url(#g)')+stone_arch(250,612,170,230,46,('#a08a6a','#8a7658'),('#5c4c3a','#4c3e30'),11)+hole(250,612,170,230,'#0c0a0c')
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{250-e} 0 {w} {H}" width="{w}" height="{H}">{o}</svg>'
+def room_back_wide(): return room_back(WIDE,(120,260,400))
+def exit_wide():
+    # courses of worn stone on both sides of the arch
+    o=''
+    for r in range(8):
+        y=6+r*78
+        for k in range(5):
+            x=-250-k*130+(r%2)*65
+            o+=sym([(f"M{x+4} {y+4}H{x+126}V{y+74}H{x+4}Z",'#5a4d40' if (r*3+k)%4 else '#645647','#2a221f' if (r*3+k)%4 else '#302723')])
+    return exit(WIDE,o)
+def exit(width=W,wall=''):
+    o=wall+E(250,300,230,250,'url(#g)')+stone_arch(250,612,170,230,46,('#a08a6a','#8a7658'),('#5c4c3a','#4c3e30'),11)+hole(250,612,170,230,'#0c0a0c')
     # steps going down into the dark, wide ones nearest
     for k in range(8):
         t=k/7; w=60+104*t; y=330+230*t**1.25; h=10+24*t
@@ -318,4 +334,4 @@ def exit():
     # footprints: all of them go down
     for k,(x,y,s) in enumerate(((226,556,1),(276,520,.88),(232,484,.76),(270,452,.64),(238,424,.52),(262,400,.42),(244,380,.34))):
         o+=P(el(x,y,11*s,8*s)+el(x,y+13*s,7*s,5*s),'#7a1c1f')
-    return card(o,'#54483c','#14100e',glows(g=('#e0b878',.25)))
+    return card(o,'#54483c','#14100e',glows(g=('#e0b878',.25)),w=width)

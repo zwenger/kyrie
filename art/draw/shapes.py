@@ -6,15 +6,17 @@ def L(d,c,w,x=''): return f'<path d="{d}" fill="none" stroke="{c}" stroke-width=
 def E(cx,cy,rx,ry,f,x=''): return f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{f}" {x}/>'
 def R(x,y,w,h,f,r=0,e=''): return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{f}" {e}/>'
 def glow(i,c,a=.8): return f'<radialGradient id="{i}"><stop offset="0" stop-color="{c}" stop-opacity="{a}"/><stop offset="1" stop-color="{c}" stop-opacity="0"/></radialGradient>'
-def card(body,mid,edge,defs='',cy=.36):
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}"><defs>
+def card(body,mid,edge,defs='',cy=.36,w=W):
+    "w wider than W adds the same room on both sides; x=250 stays the centre"
+    x=(W-w)/2
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x} 0 {w} {H}" width="{w}" height="{H}"><defs>
 <radialGradient id="bg" cx=".5" cy="{cy}" r=".62"><stop offset="0" stop-color="{mid}"/><stop offset="1" stop-color="{edge}"/></radialGradient>
 <linearGradient id="foot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f0a0d" stop-opacity="0"/><stop offset="1" stop-color="#0f0a0d"/></linearGradient>
 <clipPath id="lh"><rect x="0" y="0" width="250" height="700"/></clipPath><clipPath id="rh"><rect x="250" y="0" width="250" height="700"/></clipPath>
 <filter id="grain" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .9  0 0 0 0 .8  0 0 0 0 .7  0 0 0 .9 -.42"/></filter>{defs}</defs>
-<rect width="{W}" height="{H}" fill="url(#bg)"/>{body}
-<rect y="520" width="{W}" height="90" fill="url(#foot)"/><rect y="609" width="{W}" height="91" fill="#0f0a0d"/>
-<rect width="{W}" height="{H}" filter="url(#grain)" opacity=".16"/></svg>'''
+<rect x="{x}" width="{w}" height="{H}" fill="url(#bg)"/>{body}
+<rect x="{x}" y="520" width="{w}" height="90" fill="url(#foot)"/><rect x="{x}" y="609" width="{w}" height="91" fill="#0f0a0d"/>
+<rect x="{x}" width="{w}" height="{H}" filter="url(#grain)" opacity=".16"/></svg>'''
 def split(shape,l,r):
     "same shape, light half and dark half"
     return f'<g clip-path="url(#lh)">{shape(l)}</g><g clip-path="url(#rh)">{shape(r)}</g>'

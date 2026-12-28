@@ -84,7 +84,9 @@
     "gold_pieces": "gold_pieces.jpg",
     "manuscript": "manuscript.jpg",
     "tomb_rats": "tomb_rats.jpg",
-    "tomb_ghost": "tomb_ghost.jpg"
+    "tomb_ghost": "tomb_ghost.jpg",
+    "room_back_wide": "room_back_wide.jpg",
+    "exit_wide": "exit_wide.jpg"
   },
   "sounds": {}
 }

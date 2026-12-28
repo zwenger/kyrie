@@ -11,6 +11,12 @@ const art = (id) => {
   return file ? el('img', { src: file, alt: '', className: 'art' }) : el('span', { className: 'sigil', ariaHidden: 'true' })
 }
 
+/** A card without a table fills its whole width. On narrow screens it goes back to the upright drawing. */
+const wideArt = (id) => {
+  const file = imageOf(`${id}_wide`)
+  return file ? el('picture', {}, el('source', { srcset: imageOf(id), media: '(max-width: 60rem)' }), el('img', { src: file, alt: '', className: 'art' })) : art(id)
+}
+
 const meter = (label, value, max) => el('div', { className: `stat stat-${label.toLowerCase()}` },
   el('dt', {}, label), el('dd', {}, String(value), max ? el('small', {}, `/${max}`) : null))
 
@@ -220,7 +226,7 @@ export function board(state, play, floors) {
     const rewards = exit && state.position === 8 && state.phase === 'Choose'
     const id = rewards ? 'rewards' : exit ? state.boss || 'exit' : state.rooms[slot] ?? ''
     const command = shortcut(slot)
-    const cell = el(command ? 'button' : 'div', { className: 'room' }, art(id || 'room_back'),
+    const cell = el(command ? 'button' : 'div', { className: 'room' }, id && id !== 'exit' ? art(id) : wideArt(id || 'room_back'),
       ...printed(id, floors, { ...now, die: slot === state.position && state.phase === 'Result' ? state.die : 0 }))
     if (command) {
       cell.type = 'button'
