@@ -85,7 +85,8 @@ test('the table shows the chronicle, newest first, and rebuilds it after a reloa
   assert.ok(await page.locator('#news').isHidden())
   await page.evaluate(() => {
     kyrie.play('start mage normal')
-    for (let i = 0; i < 40 && kyrie.state().actions.length > 0; i++) kyrie.play(kyrie.state().actions[0])
+    // A hero who has just arrived has nothing to tell of the new area yet.
+    for (let i = 0; (i < 40 || kyrie.state().phase === 'Prepare') && kyrie.state().actions.length > 0; i++) kyrie.play(kyrie.state().actions[0])
   })
   await page.click('#tell')
   assert.ok(await page.locator('#chronicle li').first().isVisible())
