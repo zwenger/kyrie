@@ -1,6 +1,6 @@
 // Shaking the phone: a few strong jerks take the dice, and calm throws them.
-const STRONG = 20 // m/s², about twice gravity: handling the phone stays below
-const KEEP = 12 // m/s², enough to go on once the dice are held
+const STRONG = 10 // m/s², about gravity: handling the phone stays below
+const KEEP = 6 // m/s², enough to go on once the dice are held
 const TOGETHER = 500 // ms between jerks of one shake
 const APART = 80 // ms: anything closer is the same jerk trembling
 const JERKS = 5 // every move there or back is two: it starts and it stops
