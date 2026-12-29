@@ -180,6 +180,9 @@ button.room { border-color: var(--bone); cursor: pointer; }
 .gauge .delta { right: 4.4rem; top: 50%; margin-top: -.9rem; }
 .delta.loss { background: #7d161d; }
 .delta.win { background: #2f6b3c; }
+#omen { position: fixed; z-index: 5; inset: 38% 0 auto; margin: 0; padding: 1.25rem 2rem; text-align: center; font-size: clamp(1.5rem, 3.2vw, 3rem); line-height: 1.25; color: #e4f7c8; background: linear-gradient(90deg, #0c130e00, #16240eee 18%, #16240eee 82%, #0c130e00); border-block: 1px solid #7ed04b88; pointer-events: none; animation: omen 4.5s ease-in-out; }
+@keyframes omen { 0%, 100% { opacity: 0; } 10%, 85% { opacity: 1; } }
+.opens { color: #a9e07c; font-weight: 700; }
 @keyframes rise { 0% { opacity: 0; transform: translateY(.6rem); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-.6rem); } }
 .bag { display: flex; flex-wrap: wrap; gap: .4rem; font-size: .9375rem; }
 .bag li { display: flex; align-items: center; gap: .35rem; padding: .2rem .6rem .2rem .35rem; border: 1px solid #a48a5a; border-radius: .3rem; background: #fbf5e6; }
@@ -310,7 +313,7 @@ html:has(#coach) { scroll-padding-top: 9rem; }
 .die.stopped { animation: stop .25s ease-out; box-shadow: 0 0 0 2px var(--gold); }
 @keyframes roll { from { transform: translate(var(--x), var(--y)) rotate(-540deg); } 45% { transform: translate(calc(var(--x) * -.12), .5rem) rotate(-150deg); } 65% { transform: translate(calc(var(--x) * -.06), -.6rem) rotate(-60deg); } 85% { transform: translateY(.15rem) rotate(12deg); } }
 @keyframes stop { from { transform: scale(1.35); } }
-@media (prefers-reduced-motion: reduce) { .fill, .trail { animation: none; } .delta { animation-timing-function: steps(1); } }
+@media (prefers-reduced-motion: reduce) { .fill, .trail, #omen { animation: none; } .delta { animation-timing-function: steps(1); } }
 dialog { border: 1px solid var(--gold); border-radius: .5rem; background: var(--night); color: var(--ink); text-align: center; }
 dialog[open] { display: grid; justify-items: center; gap: 1rem; }
 dialog { max-width: min(34rem, calc(100vw - 2rem)); }

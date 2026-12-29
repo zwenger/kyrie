@@ -2,7 +2,7 @@
 // Nothing is stored. Each line comes from comparing the states before and after a command,
 // so saved and shared games have their chronicle too.
 import { chapterNumber } from './campaign.js'
-import { CHOICES, HERO_SKILLS, POTION, STANCES, iconsText, itemText, nameOf, ofThe, potionNamed, promptText, roomAt, tagOf, theHero, toThe, turnUp } from './words.js'
+import { CHOICES, HERO_SKILLS, POTION, STANCES, iconsText, itemText, isOpen, nameOf, ofThe, OPENS, potionNamed, promptText, roomAt, tagOf, theHero, toThe, turnUp } from './words.js'
 
 const EXIT = 8
 /** An enemy inside a sentence: "la Reina Araña", "al Necrófago". */
@@ -184,7 +184,8 @@ export function tell(state, command, next) {
   for (const [i, words, gifts] of arrivals) add(i, words, gifts, there)
   const again = verb === 'strike' && state.damage >= state.combat.enemy.hp
   if (next.phase === 'Fight' && (state.phase !== 'Fight' || again)) {
-    add(null, `Aparece ${inline(next.foe)}: ${next.combat.enemy.hp} PV, daño ${next.combat.enemy.damage}`, [], { ...there, tone: 'foe' })
+    const opens = isOpen(next) && !isOpen(state)
+    add(null, `${opens ? OPENS : `Aparece ${inline(next.foe)}`}: ${next.combat.enemy.hp} PV, daño ${next.combat.enemy.damage}`, [], { ...there, tone: 'foe' })
   }
   if (next.phase === 'Won' || next.phase === 'Lost') add(null, promptText(next), [], { ...there, tone: next.phase.toLowerCase() })
   return lines

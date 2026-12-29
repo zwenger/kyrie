@@ -10,7 +10,7 @@ Every card is drawn in code, in `art/draw`. `npm run art` draws them all and add
 4. Put one large subject in the centre, on a dark background of one colour, with a soft glow and light grain.
 5. Leave the bottom fifth dark for the text.
 6. Give each card one strange detail of its own, and do not repeat it on another card.
-7. Fire and wax belong to the heroes. No monster uses them. A place uses fire only when the original card has it.
+7. Fire and wax belong to the heroes. No monster uses them, except the final boss, whose fire is violet. A place uses fire only when the original card has it.
 8. Show no crosses, crescents, Virgin Mary or other real religious images.
 
 ## Strange details in use
@@ -41,7 +41,8 @@ Every card is drawn in code, in `art/draw`. `npm run art` draws them all and add
 | `ghoul` | a second mouth in its belly |
 | `cursed_dragon` | bare ribs with a violet light inside |
 | `kings_guard` | swords left in its back |
-| `og_remains` | a gem beats inside open ribs |
+| `og_remains` | a gem beats inside open ribs; violet fire, because he curses |
+| `og_remains_open` | he opens his own chest; green venom, because he poisons |
 | `armory` | the shield is split by a blow |
 | `crow` | none: a plain crow |
 | `bat_cave` | the big bat sleeps with one eye open |
@@ -84,6 +85,8 @@ The 32 cards in the original box, and the drawing each one uses. The back is `ro
 
 Each monster card and the ghost list four enemies, one per floor. The other 12 enemy drawings are not cards: they are portraits, shown only in the fight.
 
+
+The final boss is one card with two drawings: `og_remains` for his first part and `og_remains_open` for the second. Violet is the colour of the curse in the whole game, and green the one of poison.
 
 ## Boards and campaign
 

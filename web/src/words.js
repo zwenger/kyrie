@@ -36,6 +36,9 @@ export function turnUp(room, die) {
   return found && die > 0 ? { art: found[0], name: found[1] } : null
 }
 export const nameOf = (id) => NAMES[id] ?? id
+/** The final boss is fought twice. He curses first, and then poisons. */
+export const isOpen = ({ boss, boss_part }) => boss === 'og_remains' && boss_part === 2
+export const OPENS = 'Malaquías se abre el pecho. Ahora envenena'
 
 /** The engine writes a hero as `Mage`. */
 export const heroName = (hero) => nameOf(hero.toLowerCase())

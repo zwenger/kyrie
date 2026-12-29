@@ -9,7 +9,9 @@ const DRONE = {
   organ: [.3, .1, .05, 0],
   lament: [.35, .22, .06, 0],
   fight: [.5, .2, .1, .05],
-  boss: [.55, .12, .12, .14],
+  boss: [.5, .25, .1, .04],
+  curse: [.6, .1, .1, .16],
+  venom: [.45, .05, .12, .2],
   won: [.4, .3, .22, 0],
   lost: [.45, .12, 0, .03],
 }
@@ -169,6 +171,21 @@ export function createSynth(context) {
       }
       body.connect(gain)
       place(gain, .6, .8)
+    },
+    /** A war horn: it opens as the breath pushes, and growls a little at the start. */
+    horn(time, { midi, lasts, force }) {
+      const [gain, end] = swell(time, { attack: .06, lasts, release: .25, level: force * .3 })
+      const tube = node('BiquadFilter', { type: 'lowpass', Q: 1.2 })
+      tube.frequency.setValueAtTime(260, time)
+      tube.frequency.linearRampToValueAtTime(500 + force * 1500, time + .12)
+      tube.frequency.linearRampToValueAtTime(420 + force * 600, end)
+      for (const detune of [-7, 6]) {
+        const lips = node('Oscillator', { type: 'sawtooth', frequency: hertz(midi), detune })
+        lips.connect(node('Gain', { gain: .5 })).connect(tube)
+        run(lips, time, end)
+      }
+      tube.connect(gain)
+      place(gain, .8, .7)
     },
     organ(time, { midi, lasts, force }) {
       const [gain, end] = swell(time, { attack: .12, lasts, release: .5, level: force * .16 })

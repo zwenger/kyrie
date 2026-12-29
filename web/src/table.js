@@ -1,5 +1,5 @@
 import QRCode from 'qrcode'
-import { loadAssets } from './assets.js'
+import { imageOf, loadAssets } from './assets.js'
 import { talePage } from './campaign.js'
 import { createChronicle } from './chronicle.js'
 import { createRoller, mirrorHold, onDice, throwByShaking } from './dice.js'
@@ -15,7 +15,7 @@ import { startTelemetry } from './telemetry.js'
 import { actionPanel, board, cardsAtHand, chronicleList, el, newsList, rollingPanel } from './view.js'
 import { isShared, encodeGame, linkTo, readGame } from './share.js'
 import { LESSON, coach } from './tutorial.js'
-import { describe, withoutFalls } from './words.js'
+import { describe, isOpen, OPENS, withoutFalls } from './words.js'
 import { party, track } from './status.js'
 
 const $ = (id) => document.getElementById(id)
@@ -44,10 +44,22 @@ onDice((what, force) => sound.effect(`die.${what}`, { force }))
 const kinds = Object.fromEntries(floors[0].rooms.map(({ id, kind }) => [id, kind]))
 // The last moment on the screen. Another game or a reload is not a move.
 let shown = null
-function hearMoves() {
+let leaving = null
+/** A few words over the table, which take nothing from the player. The panel of the enemy repeats them for who does not see them. */
+function announce(words) {
+  clearTimeout(leaving)
+  $('omen').textContent = words
+  $('omen').hidden = !words
+  if (words) leaving = setTimeout(announce, 4500, '')
+}
+function noticeMoves() {
   const { moment } = session
+  if (moment.step !== shown?.step || moment.game !== shown.game) announce('')
+  // His second drawing is ready before it is needed.
+  if (moment.state.boss === 'og_remains') new Image().src = imageOf('og_remains_open') ?? ''
   if (shown?.game === moment.game && moment.step > shown.step) {
     arrival(shown.state, moment.state, kinds).forEach((name, i) => sound.effect(name, { later: i * 1.1 }))
+    if (isOpen(moment.state) && !isOpen(shown.state)) announce(`${OPENS}.`)
   }
   shown = moment
 }
@@ -112,7 +124,7 @@ const roller = createRoller({
   draw: () => {
     render()
     chronicle.follow(session.gameLog, session.state)
-    hearMoves()
+    noticeMoves()
   },
   stage: (before, dice) => {
     $('board').inert = $('hero').inert = true

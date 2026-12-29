@@ -9,7 +9,7 @@ CARDS = {
                'mutant_fly', 'burrowing_worm', 'dire_wolf', 'ancestor_spirit',
                'giant_rat', 'skeleton_soldier', 'lesser_wyrm', 'cursed_guard',
                'spirit', 'ghost', 'shade', 'wraith'],
-    bosses: ['spider_queen', 'ghoul', 'cursed_dragon', 'kings_guard', 'og_remains'],
+    bosses: ['spider_queen', 'ghoul', 'cursed_dragon', 'kings_guard', 'og_remains', 'og_remains_open'],
     rooms: ['armory', 'crow', 'bat_cave', 'spikes', 'pendulums', 'maze',
             'treasure', 'trapped_treasure', 'rewards', 'merchant', 'hunter', 'hermit', 'bonfire',
             'corridor', 'mushroom_cave', 'shelter', 'shrine', 'tomb', 'stances', 'room_back', 'room_back_wide', 'exit', 'exit_wide'],

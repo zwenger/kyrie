@@ -6,7 +6,7 @@ import { tray } from './dice.js'
 import { el } from './dom.js'
 import { forget, gauge } from './status.js'
 import { throwCommand } from './throw.js'
-import { CLASSES, LEVELS, SIDES, actionText, aidText, effectsText, floorsOf, heroName, iconsText, kindOf, nameOf, ofThe, outcomeText, promptText, tradeText, turnUp, waitingText } from './words.js'
+import { CLASSES, LEVELS, SIDES, actionText, aidText, effectsText, floorsOf, heroName, iconsText, kindOf, nameOf, isOpen, ofThe, OPENS, outcomeText, promptText, tradeText, turnUp, waitingText } from './words.js'
 
 export { el }
 
@@ -14,6 +14,9 @@ const art = (id) => {
   const file = imageOf(id)
   return file ? el('img', { src: file, alt: '', className: 'art' }) : el('span', { className: 'sigil', ariaHidden: 'true' })
 }
+
+/** The final boss has a drawing for each part. */
+const foeArt = (id, state) => art(id === state.boss && isOpen(state) ? `${id}_open` : id)
 
 /** A card without a table fills its whole width. On narrow screens it goes back to the upright drawing. */
 const wideArt = (id) => {
@@ -41,7 +44,8 @@ function dice(state, holding) {
     cast.poison >= 4 && face('☣', 'poison', 'Dado de veneno', 'Veneno'))
 }
 
-function foePanel({ phase, combat, hero, foe, foe_reward: reward }) {
+function foePanel(state) {
+  const { phase, combat, hero, foe, foe_reward: reward } = state
   if (phase !== 'Fight') { forget('foe'); return null }
   const { enemy } = combat
   const threat = combat.phase !== 'Rolled' ? null
@@ -50,9 +54,10 @@ function foePanel({ phase, combat, hero, foe, foe_reward: reward }) {
         : combat.dungeon === 6 && hero.talents.includes('Sturdy1') && !hero.talents.includes('Sturdy2') ? 'Su próximo golpe ignorará 2 de armadura.'
         : combat.dungeon === 6 && !hero.talents.includes('Sturdy2') ? 'Su próximo golpe atravesará tu armadura.' : 'Su próximo golpe acertará.'
   return el('div', { className: 'foe' },
-    art(foe),
+    foeArt(foe, state),
     el('div', {},
-      gauge(`foe ${foe}`, 'hp', 'PV del enemigo', enemy.hp, enemy.max_hp),
+      foe === state.boss && isOpen(state) && combat.phase !== 'Rolled' && enemy.hp === enemy.max_hp && el('strong', { className: 'opens' }, `${OPENS}.`),
+      gauge(`foe ${foe} ${state.boss_part}`, 'hp', 'PV del enemigo', enemy.hp, enemy.max_hp),
       el('p', {}, `Daño: ${enemy.damage}${enemy.effects.length ? `, ${effectsText(enemy.effects)}` : ''}.`),
       reward.length > 0 && el('p', { className: 'quiet-text' }, `Recompensa: ${iconsText(reward)}`),
       threat && el('p', { className: 'quiet-text' }, threat)))
@@ -216,7 +221,7 @@ export function cardsAtHand(state, reference) {
 export function board(state, play, floors) {
   if (state.phase === 'Setup' || state.phase === 'Tale') return []
   const reference = floors[state.floor - 1]
-  const now = { floor: state.floor, tower: state.tower, pair: state.heroes.length === 2 }
+  const now = { floor: state.floor, tower: state.tower, pair: state.heroes.length === 2, part: state.phase === 'Fight' && state.foe === state.boss ? state.boss_part : null }
   const shortcut = (slot) => state.actions.find((command) => {
     const [verb, a, b] = command.split(' ')
     if (verb === 'move') return slot === state.position + (a === 'right' ? 1 : 3)
@@ -227,7 +232,7 @@ export function board(state, play, floors) {
     const rewards = exit && state.position === 8 && state.phase === 'Choose'
     const id = rewards ? 'rewards' : exit ? state.boss || 'exit' : state.rooms[slot] ?? ''
     const command = shortcut(slot)
-    const cell = el(command ? 'button' : 'div', { className: 'room' }, id && id !== 'exit' ? art(id) : wideArt(id || 'room_back'),
+    const cell = el(command ? 'button' : 'div', { className: 'room' }, id && id !== 'exit' ? foeArt(id, state) : wideArt(id || 'room_back'),
       ...printed(id, floors, { ...now, die: slot === state.position && state.phase === 'Result' ? state.die : 0, success: state.success }))
     if (command) {
       cell.type = 'button'

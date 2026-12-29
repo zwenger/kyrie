@@ -13,6 +13,8 @@ export const EFFECTS = {
   'room.Monster': [note('growl', 0, 33, 1.3, .9), note('drum', .1, 33, .6, .8)],
   // The gong and a much larger beast.
   'room.Boss': [note('bell', 0, 31, 5, 1), note('drum', 0, 28, .9, 1), note('growl', .3, 26, 2.4, 1), note('growl', .5, 32, 2, .7)],
+  // Malaquías: the swords fall, the ribs crack one by one, and something breathes inside.
+  'boss.opens': [note('metal', 0, 62, 1.2, .8), note('metal', .16, 57, 1.4, .7), ...[.55, .72, .84, .93, 1].map((at, i) => note('bone', at, 74 - i * 3, .14, .7 + i * .07)), note('drum', 1.08, 28, 1, 1), note('growl', 1.15, 28, 2.2, 1), note('choir', 1.2, 51, 1.8, .7)],
   // The gear catches, and the blade falls.
   'room.Trap': [...[0, .09, .18, .27].map((at) => note('bone', at, 74, .05, .7)), note('blade', .4, 84, .4, .9), note('metal', .72, 67, .5, .5)],
   // The lid creaks and the gold shines.
@@ -35,6 +37,7 @@ export const EFFECTS = {
  */
 export function arrival(before, state, kinds) {
   if (['Setup', 'Tale', 'Lost'].includes(state.phase)) return []
+  if (before.boss_part === 1 && state.boss_part === 2) return ['boss.opens']
   const started = before.phase === 'Setup' || before.phase === 'Tale'
   const down = !started && state.area > before.area
   const place = ({ boss, rooms }, slot) => (slot === 8 ? boss && 'Boss' : kinds[rooms[slot]])

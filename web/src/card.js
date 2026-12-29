@@ -121,7 +121,7 @@ const banner = (name, wax, gilded, needs = []) => el('span', { className: 'banne
   wax && el('span', { className: 'seal' }, seal(wax, gilded)), el('span', { className: 'title' }, name), el('span', { className: 'needs' }, ...needs))
 const parchment = (...content) => el('div', { className: 'sheet' }, ...content)
 
-/** The frame around the drawing. `now` has the floor, the side of the board, the die being resolved here and whether two heroes play. */
+/** The frame around the drawing. `now` has the floor, the side of the board, the die being resolved here and whether two heroes play, and the part of the final boss in a fight with him. */
 export function printed(id, floors, now) {
   if (!id) return []
   if (id === 'exit') return [banner(now.tower ? 'Ascenso' : nameOf(id))]
@@ -137,5 +137,5 @@ export function printed(id, floors, now) {
   }
   const final = id === 'og_remains'
   const lines = floors.flatMap(({ bosses }, i) => bosses.filter((foe) => foe.id === id).map((foe, part) => ({ label: final ? part + 1 : i + 1, foe })))
-  return [banner(nameOf(id), 'monster', true), parchment(...foes(lines, final ? null : now.floor, now.pair, final))]
+  return [banner(nameOf(id), 'monster', true), parchment(...foes(lines, final ? now.part : now.floor, now.pair, final))]
 }

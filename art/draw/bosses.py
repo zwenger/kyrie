@@ -55,20 +55,126 @@ def kings_guard():
     o+=at(330,440,20,''.join(R(-22,-10+k*15,44,13,'#5a78a4' if k<2 else '#33486a',6) for k in range(4)))
     o+=at(292,540,20,''.join(R(-22,-24+k*15,44,13,'#7d97bc' if k<2 else '#4f6a94',6) for k in range(4)))
     return card(o,'#54504a','#14120f',glow('g','#c8b890',.28)+glow('r','#ff3a28',.9))
+# Malaquías, the final boss, in his two parts
+HO='#170d12'; T1,T2='#d3c3a2','#85776a'; HI,HI2='#fff9ea','#c2b399'
+GO,GD,GH,GH2='#e3c06a','#96702f','#f6dd97','#b98d41'
+RIM,RIM2='#ff8a68','#c43a38'
+V1,V2,V3='#b57ae0','#7a3fae','#e6c8ff'   # curse
+N1,N2,N3='#7ed04b','#3f8a2c','#d2f59a'   # poison
+def king_skull(cx,cy,s=1,rot=0,jaw=0,under=False):
+    "a real skull: temples, brow, cheekbones and both rows of teeth. jaw opens it; under lights it from below"
+    j=jaw
+    it=[(f"M-37 40H0V{80+j}H-28Z",HO,HO)]
+    it+=[(f"M-52 30L-46 {62+j}C-42 {84+j} -24 {97+j} 0 {97+j}V{76+j}H-27L-37 {60+j}L-40 38Z",T1,T2),(f"M-46 {62+j}C-42 {84+j} -24 {97+j} 0 {97+j}V{85+j}C-20 {85+j} -34 {78+j} -46 {62+j}Z",B,BD)]
+    it+=[(f"M{x} {77+j}V{66+j-d}Q{x+4} {62+j-d} {x+8} {66+j-d}V{77+j}Z",B,BD) for x,d in((-27,0),(-18,2),(-9,2))]
+    it+=[("M0 -80C-42 -80 -67 -54 -67 -18C-67 -4 -62 4 -58 12L-62 26C-60 38 -50 43 -40 42L-35 54H0Z",B,BD),
+         ("M-67 -18C-67 -4 -62 4 -58 12L-50 4C-56 -12 -56 -34 -44 -52C-60 -46 -67 -34 -67 -18Z",T1,T2),
+         ("M-62 26C-60 38 -50 43 -40 42L-36 30C-46 32 -54 28 -58 18Z",T1,T2),
+         ("M-53 -9L-13 5C-9 20 -17 31 -31 29C-46 27 -56 9 -53 -9Z",HO,HO),
+         ("M-60 -21L-8 0L-11 9L-54 -9Z",HI,HI2),
+         ("M0 12L-10 32L-4 36L0 30Z",HO,HO)]
+    it+=[(f"M{x} 50V{60+d}Q{x+4.5} {64+d} {x+9} {60+d}V50Z",HI,HI2) for x,d in((-34,-2),(-24,1),(-14,3))]+[("M-4.5 50V63Q-2 67 0 66V50Z",HI,HI2)]
+    it+=[(f"M{x} 44V51",T1,T2,2) for x in(-25,-15,-5)]
+    if under: it+=[(f"M-46 {62+j}C-42 {84+j} -24 {97+j} 0 {97+j}",RIM,RIM2,4),("M-58 26C-54 38 -48 42 -40 42",RIM,RIM2,4),("M-54 -7L-15 6",RIM,RIM2,3)]
+    return sym(it,cx,cy,s,rot)+at(cx,cy,rot,L("M22 -74L30 -52L20 -40L32 -20",'#4a3f3c',3),s)
+def crown(cx,cy,s=1,rot=0):
+    "it has grown out of the bone: gold above, bone roots below"
+    it=[("M0 -58C-34 -58 -58 -46 -70 -24L-82 -62L-74 -96L-60 -66L-52 -120L-34 -72L-20 -104L-14 -78L0 -150Z",GO,GD),
+        ("M0 -150L-14 -78L0 -64Z",GH,GH2),("M-52 -120L-34 -72L-44 -52Z",GH,GH2),("M-74 -96L-60 -66L-68 -34L-72 -40Z",GH,GH2),
+        ("M-70 -24C-58 -46 -34 -58 0 -58V-44C-32 -44 -54 -34 -68 -12Z",'#c79c48','#775522'),
+        ("M-68 -14L-62 6L-58 -18L-44 -34L-42 -22L-34 -38L-16 -44L-14 -32L-8 -45H0V-50C-32 -50 -56 -38 -68 -14Z",GO,GD),
+        (el(-38,-44,6,6),'#c0392b','#7a1c1f'),(el(-58,-30,4,4),'#c0392b','#7a1c1f')]
+    return sym(it,cx,cy,s,rot)+at(cx,cy,rot,P("M0 -66L-9 -52L0 -38Z",'#ff5a48')+P("M0 -66L9 -52L0 -38Z",'#a51d26'),s)
+def rib(y,w,tip,d=0):
+    return f"M-16 {y}C{-w*.7:.0f} {y-18} {-w} {y+4} {-w} {y+26}C{-w} {y+46+d} {-w*.72:.0f} {y+56+d} {-tip} {y+50+d}C{-w*.68:.0f} {y+46+d} {-w+12} {y+38+d} {-w+12} {y+26}C{-w+12} {y+10} {-w*.62:.0f} {y-3} -16 {y+11}Z"
+def cage(cx,cy,s=1,n=5):
+    ws=[(66,30),(80,34),(86,38),(82,44),(70,46)][:n]
+    it=[("M0 -26C-60 -26 -78 20 -76 70C-74 120 -44 158 0 168Z",'#1d0a10','#12070b')]
+    # the far ribs, seen through the near ones
+    it+=[(f"M-6 {8+i*30}Q-44 {4+i*30} -62 {26+i*28}",'#6e2a2c','#471a20',6) for i in range(5)]
+    it+=[(f"M-9 {-20+i*21}H0V{-5+i*21}H-9L-13 {-12+i*21}Z",T1,T2) for i in range(9)]
+    o=sym(it,cx,cy,s)
+    it=[]
+    for i,(w,t) in enumerate(ws):
+        y=-20+i*31
+        it+=[(rib(y,w,t),B,BD),(f"M{-w+13} {y+26}C{-w+13} {y+38} {-w*.68:.0f} {y+46} {-t} {y+49}",RIM,RIM2,3)]
+    # collarbones
+    it+=[("M-4 -30C-40 -46 -70 -30 -100 -44L-104 -33C-74 -18 -42 -30 -4 -16Z",B,BD)]
+    return o+sym(it,cx,cy,s)+gem(cx,cy+64*s,s*1.02)
+def gem(cx,cy,s=1):
+    "cut like a heart, with veins that hold it"
+    v=[("M-30 -20Q-52 -34 -66 -28M-36 4Q-58 4 -70 18M-22 28Q-40 44 -58 44M-8 46Q-10 70 -22 84",'#c5282f','#7f1820',5)]
+    it=[("M0 -34L-18 -48L-40 -30L-38 0L0 50Z",'#e23a35','#9c1a25'),("M0 -34L-18 -48L-40 -30L-22 -16Z",'#ff7a62','#c22a30'),("M0 -34L-22 -16L0 14Z",'#ffb39c','#e0453c'),("M-22 -16L-40 -30L-38 0Z",'#f2503f','#86131f'),("M-22 -16L0 14V50Z",'#ee4a3e','#ad1f28')]
+    return sym(v,cx,cy,s)+sym(it,cx,cy,s)
+def bone(x1,y1,x2,y2,w=13,c=None,k=1.0):
+    c=c or (B if (x1+x2)/2<250 else BD)
+    a=math.atan2(y2-y1,x2-x1); o=L(f"M{x1} {y1}L{x2} {y2}",c,w)
+    for x,y in((x1,y1),(x2,y2)):
+        for q in(1,-1): o+=E(x+math.cos(a+q*math.pi/2)*w*.42,y+math.sin(a+q*math.pi/2)*w*.42,w*.62*k,w*.62*k,c)
+    return o
+def fist(x,y,s=1,flip=1,c=(B,T1)):
+    "bony fingers around a grip at x,y; three joints each"
+    o=''
+    for i in range(4):
+        yy=-21+i*14
+        o+=L(f"M-16 {yy+3}L-6 {yy-1}",c[1],10)+L(f"M-6 {yy-1}L9 {yy}",c[0],11)+L(f"M9 {yy}L15 {yy+5}",c[1],9)
+    o+=L("M-14 -18Q-2 -34 12 -28",c[0],10)
+    return f'<g transform="translate({x} {y}) scale({s*flip} {s})">{o}</g>'
+FUR="M0 -26L-30 -40L-44 -22L-74 -44L-82 -16L-116 -28L-112 0L-150 2L-132 26L-168 48L-130 54L-140 88L-104 72L-98 104L-72 76L-54 100L-40 66L0 60Z"
+def fur(cx,cy,s=1): return sym([(FUR,'#3d3743','#1b1820'),("M0 -26L-30 -40L-44 -22L-74 -44L-82 -16L-62 10L-40 24L0 30Z",'#2a2530','#131117'),("M-70 6L-104 30M-58 26L-86 58M-94 -6L-124 14M-40 40L-56 70",'#5e5668','#332d3b',4)],cx,cy,s)
+def wisp(x,y,s,f=1,op=.9):
+    "a curl of cursed fire"
+    a=P("M0 0C-26 -22 -20 -52 2 -70C22 -88 16 -112 -4 -128C34 -116 46 -84 26 -58C12 -40 18 -18 0 0Z",V2)+P("M2 -8C-14 -26 -8 -46 8 -60C22 -74 22 -92 14 -106C28 -88 28 -70 16 -54C6 -40 10 -22 2 -8Z",V1)
+    return f'<g transform="translate({x} {y}) scale({s*f} {s})" opacity="{op}">{a}</g>'
+def drip(x,y,h,w=7,c=N1):
+    return P(f"M{x-w} {y}C{x-w*.5} {y+h*.3} {x-w*.45} {y+h*.6} {x-w*.6} {y+h-w}A{w*.75} {w*.75} 0 1 0 {x+w*.6} {y+h-w}C{x+w*.45} {y+h*.6} {x+w*.5} {y+h*.3} {x+w} {y}Z",c)
 def og_remains():
-    o=E(250,250,240,260,'url(#g)')
-    # two notched blades held upright
-    o+=sym([("M-216 420L-232 120C-226 90 -206 70 -190 60L-184 160L-192 172L-182 186L-178 420Z",'#d5dad8','#717e86'),("M-216 420L-232 120C-226 90 -206 70 -190 60C-204 90 -212 110 -212 140L-200 420Z",'#aab4b8','#4d5963'),("M-228 416H-166V432H-228Z",'#d8b45c','#8f6c2c'),("M-197 432V520",'#3a2117','#2a1814',13)])
-    # robe
-    o+=sym([("M0 270C-110 280 -150 380 -152 460L-170 612H0Z",'#7a2f5c','#38152e'),("M0 300L-50 330L-70 612H0Z",'#4f1c3e','#260e20'),("M-70 612L-50 330",'#d8b45c','#8f6c2c',7)])
-    o+=sym([("M-140 420L-176 468L-196 470",B,BD,13)]+[(f"M-212 {452+k*13}H-184",B,BD,10) for k in range(4)])
-    # ribs open like doors, and the gem beating inside
-    o+=E(250,432,110,120,'url(#r)')+sym([("M0 356L-44 392L-30 470L0 506Z",'#14080c','#14080c')]+[(f"M-6 {356+i*28}C-60 {350+i*28} -78 {380+i*28} -58 {402+i*26}",B,BD,9) for i in range(5)]+[("M0 386L-28 418L0 474Z",'#ff5a48','#b01f28'),("M0 386L-12 418L0 440Z",'#ffb0a0','#e0453c')])
-    # fur collar
-    fur="M0 250L-40 240L-60 262L-96 252L-100 280L-140 284L-128 310L-168 330L-136 344L-154 376L-112 368L-106 396L-74 368L-54 388L-34 356L0 366Z"
-    o+=sym([(fur,'#3a3440','#1a171f'),("M-60 290L-84 330M-100 310L-126 340M-36 300L-46 340",'#5a5264','#322c3a',4)])
-    o+=skull(250,226,1.4)
-    # the crown has grown out of the bone
-    o+=sym([("M0 146C-40 146 -66 158 -74 184L-84 150L-120 120L-92 122L-104 66L-70 110L-66 40L-38 104L-22 14L0 96Z",'#e3c06a','#96702f'),("M-74 184Q-40 160 0 160V172Q-40 174 -72 196Z",B,BD),(el(-36,148,6,6),'#c0392b','#7a1c1f')])
-    o+=P(el(250,138,9,12),'#c0392b')
-    return card(o,'#2f4a34','#0c130e',glow('g','#90c878',.28)+glow('r','#ff3a30',.75))
+    "standing, with both blades"
+    o=E(250,250,240,270,'url(#g)')
+    # cursed fire behind him
+    o+=''.join(wisp(250+f*x,y,k,-f if turned else f,op) for f in(-1,1) for x,y,k,turned,op in((104,318,1.75,1,.75),(136,330,1.15,1,.6)))
+    blade=[("M-216 400L-226 116L-206 58L-188 112L-190 156L-200 166L-189 178L-184 400Z",'#8fa0a8','#4a565f'),("M-216 400L-226 116L-206 58L-201 400Z",'#dfe5e2','#75838b'),
+           ("M-238 386C-230 398 -220 402 -200 402C-180 402 -170 398 -162 386L-165 410C-174 420 -186 420 -200 426C-214 420 -226 420 -235 410Z",GO,GD),("M-200 424V508",'#3a2117','#2a1814',13),("M-200 498L-190 512L-200 528L-210 512Z",GO,GD),(el(-200,410,6,6),'#c0392b','#7a1c1f')]
+    # cloak: outside, lining and folds
+    o+=sym([("M0 250C-92 256 -146 300 -156 372L-182 612H0Z",'#7a2f5c','#38152e'),("M-156 372L-182 612H-128L-124 380Z",'#8f3c6d','#451b39'),("M0 290L-96 330C-106 420 -100 520 -112 612H0Z",'#3f1732','#200c1b'),("M-96 330C-106 420 -100 520 -112 612",GO,GD,6),("M-140 420L-150 600",'#5d2247','#2b1024',5)])
+    o+=E(250,418,150,150,'url(#r)')
+    o+=cage(250,356,.98)
+    o+=sym([('M-150 392C-116 398 -104 430 -112 470C-120 500 -146 506 -160 496C-150 470 -146 430 -150 392Z','#241019','#160a11'),('M-150 392C-116 398 -104 430 -112 470C-120 500 -146 506 -160 496',GO,GD,5)])
+    o+=fur(250,316,1)
+    o+=sym(blade)
+    for f in(1,-1):
+        X=lambda x:250+f*(x-250)
+        o+=bone(X(128),448,X(66),470,13)+fist(X(50),462,.92,f,(B,T1) if f==1 else (BD,T2))
+    o+=king_skull(250,224,1.12)+crown(250,224,1.12)
+    # it burns in his eyes, and so do the marks cut on both blades
+    marks=("M-204 176V206M-212 184L-196 196","M-210 230L-198 244L-210 258","M-204 284L-212 298L-204 312L-196 298Z","M-212 342Q-196 354 -204 368M-198 338V348")
+    o+=sym([(d,V3,V1,6) for d in marks])
+    for f in(1,-1): o+=f'<g transform="translate(250 0) scale({f} 1)">{wisp(-33,250,.62)}{P(el(-33,238,8,8),V3)}</g>'
+    return card(o,'#4a2f63','#110b18',glow('g',V1,.28)+glow('r','#ff3a30',.8))
+def og_remains_open():
+    "the second part: he opens his own chest, and poisons"
+    o=E(250,230,250,280,'url(#g)')
+    o+=sym([("M0 300C-120 300 -210 350 -250 440V640H0Z",'#5d2247','#2b1024'),("M0 330L-150 392L-176 640H0Z",'#2c1022','#180914'),("M-250 440C-210 350 -120 300 0 300L-150 392L-176 640H-250Z",'#7a2f5c','#38152e'),("M-150 392L-176 640",GO,GD,6)])
+    o+=fur(250,356,1.32)
+    o+=E(250,482,210,170,'url(#r)')
+    o+=cage(250,410,1.12,4)
+    o+=king_skull(250,248,1.5,jaw=12,under=True)+crown(250,248,1.5)
+    # his hands on the ribs
+    for f in(1,-1):
+        l,d=(B,T1) if f==1 else (BD,T2); g=''
+        g+=L("M-250 590L-176 520",l,26)+L("M-240 602L-176 536",d,10)
+        g+=P("M-196 512L-158 474L-128 500L-146 540L-182 548Z",l)
+        for (a,b),(c,e),(p,q) in (((-160,478),(-122,452),(-84,470)),((-146,492),(-104,474),(-66,494)),((-140,510),(-98,500),(-62,518)),((-146,530),(-108,526),(-76,542))):
+            g+=L(f"M{a} {b}L{c} {e}",d,13)+L(f"M{c} {e}L{p} {q}",l,11)+E(c,e,7.5,7.5,l)+L(f"M{p-6} {q+2}L{p+3} {q+4}",'#ff8a68' if f==1 else '#c43a38',5)
+        o+=f'<g transform="translate(250 0) scale({f} 1)">{g}</g>'
+    # venom fills the sockets and falls from the teeth and the ribs
+    for f in(1,-1):
+        a,b=(N1,N3) if f==1 else (N2,N1)
+        o+=f'<g transform="translate(250 0) scale({f} 1)">'
+        o+=P("M-76 262Q-60 256 -46 263Q-32 270 -20 262C-24 282 -34 293 -48 291C-64 289 -74 276 -76 262Z",a)+P("M-76 262Q-60 256 -46 263Q-32 270 -20 262L-21 267Q-33 275 -46 268Q-60 261 -75 267Z",b)
+        o+=drip(-56,286,46,6,a)+drip(-34,288,24,4.5,a)
+        for x,y,h,w in((-43,344,56,6),(-24,347,30,5),(-8,350,44,5.5)): o+=drip(x,y,h,w,a)
+        o+=drip(-103,480,34,5,a)+drip(-77,545,30,4.5,a)+drip(-107,528,40,5,a)
+        o+='</g>'
+    for x,y,r in((92,330,7),(118,290,4),(66,270,5),(404,318,6),(428,268,4),(384,280,3.5),(80,214,3.5),(418,216,5)): o+=E(x,y,r,r,N2 if x>250 else N1,'opacity=".75"')
+    return card(o,'#3f6a2c','#0c130e',glow('g','#b6f06a',.26)+glow('r','#ff3a30',.95))

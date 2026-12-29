@@ -1,18 +1,20 @@
 // What the music says. Every phrase is new, so it never loops: a mode, a few habits and some luck.
 // The luck is not the luck of the game, which must stay repeatable.
 
-export const MOODS = ['calm', 'fight', 'boss', 'won', 'lost']
+export const MOODS = ['calm', 'fight', 'boss', 'curse', 'venom', 'won', 'lost']
 /** The background themes to choose from, with the names the player reads. They play while the mood is calm. */
 export const THEMES = { calm: 'Vigilia', guitar: 'Guitarra', march: 'Procesión', organ: 'Órgano', lament: 'Lamento' }
 
 /** What to play: the chosen theme, or the music of a mood that has its own. */
 export const pieceOf = (mood, theme) => (mood === 'calm' ? theme : mood)
 
-export function moodOf({ phase, foe, boss }) {
+export function moodOf({ phase, foe, boss, boss_part }) {
   if (phase === 'Won') return 'won'
   if (phase === 'Lost') return 'lost'
   if (phase !== 'Fight') return 'calm'
-  return foe === boss ? 'boss' : 'fight'
+  if (foe !== boss) return 'fight'
+  if (boss === 'og_remains') return boss_part === 2 ? 'venom' : 'curse'
+  return 'boss'
 }
 
 // D Phrygian. Its second step, one semitone above the first, gives the dark colour.
@@ -38,6 +40,9 @@ function chant(random, count) {
 const CHORDS = { d: [38, 45, 50, 54, 57, 62], eFlat: [39, 46, 51, 55, 58, 63], f: [41, 48, 53, 57, 60, 65], g: [43, 50, 55, 58, 62, 67] }
 const CADENCES = [['g', 'f', 'eFlat', 'd'], ['d', 'eFlat', 'f', 'eFlat', 'd'], ['d', 'eFlat', 'd', 'g', 'eFlat', 'd']]
 const pick = (random, list) => list[Math.floor(random() * list.length)]
+
+/** The melody of Malaquías, in semitones over D: it falls back on its second step and climbs to the tritone. Both parts of his fight have it. */
+export const MOTIF = [0, 1, 0, 6, 5, 1, 3, 0]
 
 const WRITERS = {
   calm(random) {
@@ -143,22 +148,68 @@ const WRITERS = {
     return { length: 8 * beat, notes }
   },
 
+  // A gallop, and a horn that calls. An ordinary fight has neither.
   boss(random) {
-    const beat = .5
-    const notes = [{ voice: 'bell', at: 0, midi: D3 - 5, lasts: 6, force: .6 }]
+    const beat = .6
+    const third = beat / 3
+    const notes = [{ voice: 'bell', at: 0, midi: D3 - 5, lasts: 6, force: .55 }]
+    const roots = random() < .5 ? [0, 0, -2, -4] : [0, 3, 1, 0]
     for (let b = 0; b < 16; b++) {
-      notes.push({ voice: 'drum', at: b * beat, midi: 31, lasts: .5, force: b % 4 ? .45 : .95 })
-      if (b % 4 === 3) notes.push({ voice: 'drum', at: (b + .5) * beat, midi: 36, lasts: .3, force: .55 })
+      const root = D2 + roots[Math.floor(b / 4)]
+      for (const [t, force] of [[0, .75], [2, .5]]) notes.push({ voice: 'string', at: b * beat + t * third, midi: root + (b % 4 === 3 && t ? 1 : 0), lasts: .2, force })
+      notes.push({ voice: 'drum', at: b * beat, midi: b % 2 ? 36 : 29, lasts: .45, force: b % 4 ? .5 : .95 })
+      if (b % 2) notes.push({ voice: 'drum', at: b * beat + 2 * third, midi: 36, lasts: .25, force: .4 })
     }
-    // The tritone, D to A flat, that the other moods avoid.
-    const turn = random() < .5 ? [0, 0, 6, 0, 1, 0, 6, 5] : [0, 1, 0, 6, 0, 1, 3, 1]
-    for (let i = 0; i < 32; i++) notes.push({ voice: 'string', at: i * beat / 2, midi: D2 + turn[i % 8], lasts: .24, force: i % 4 ? .45 : .7 })
-    const top = random() < .5 ? [0, 1, 6, 5] : [7, 6, 1, 0]
-    top.forEach((semitone, i) => {
-      notes.push({ voice: 'choir', at: i * 4 * beat, midi: D3 + semitone, lasts: 1.9, force: .6 }, { voice: 'organ', at: i * 4 * beat, midi: D3 + semitone - 12, lasts: 1.8, force: .5 })
-      if (i % 2) notes.push({ voice: 'choir', at: i * 4 * beat, midi: D4 + semitone, lasts: 1.9, force: .35 })
-    })
+    // Up to the fifth and the octave, and down again.
+    const calls = [[[0, 0], [2 / 3, 0], [1, 7], [3, 5], [4, 7], [6, 12]], [[0, 12], [1, 10], [2, 8], [3, 7], [4, 3], [5, 1], [6, 0]]]
+    const [ask, reply] = random() < .5 ? calls : [calls[0], calls[0]]
+    for (const [start, call] of [[0, ask], [8, reply]]) {
+      call.forEach(([b, semitone], i) => notes.push({ voice: 'horn', at: (start + b) * beat, midi: D3 + semitone, lasts: ((call[i + 1]?.[0] ?? 7.6) - b) * beat * .9, force: .7 }))
+    }
+    if (random() < .6) [0, 8].forEach((b) => notes.push({ voice: 'choir', at: b * beat, midi: D4 + (b ? 1 : 0), lasts: 3.6, force: .4 }))
     return { length: 16 * beat, notes }
+  },
+
+  // Malaquías curses: a funeral that comes closer. The gem beats like a heart under a slow horn.
+  curse(random) {
+    const beat = .8
+    const notes = [0, 8].map((b) => ({ voice: 'bell', at: b * beat, midi: D3 - 12, lasts: 8, force: .6 }))
+    for (let b = 0; b < 16; b += 2) notes.push({ voice: 'drum', at: b * beat, midi: 29, lasts: .6, force: .95 }, { voice: 'drum', at: b * beat + .26, midi: 27, lasts: .5, force: .55 })
+    MOTIF.forEach((semitone, i) => {
+      const at = i * 2 * beat
+      notes.push({ voice: 'horn', at, midi: D3 + semitone, lasts: 2 * beat * .92, force: .65 }, { voice: 'organ', at, midi: D2 + semitone, lasts: 2 * beat, force: .6 })
+      // A choir of the dead repeats it, late and far below the light.
+      if (i % 2 === 0) notes.push({ voice: 'choir', at: at + beat, midi: D3 + semitone - (random() < .5 ? 5 : 0), lasts: 2.4 * beat, force: .5 })
+    })
+    // A viol that cannot stay still, on the note that hurts.
+    if (random() < .7) for (let i = 0; i < 6; i++) notes.push({ voice: 'viol', at: (8 + i) * beat, midi: D4 + (i % 2 ? 1 : 0), lasts: beat, force: .3 })
+    return { length: 16 * beat, notes }
+  },
+
+  // Then he poisons: the same melody at more than twice the speed, on a step of seven that limps. Bones rattle and venom drips.
+  venom(random) {
+    const half = .19
+    const bar = 7 * half
+    const notes = [{ voice: 'bell', at: 0, midi: D3 - 5, lasts: 5, force: .5 }]
+    const crawl = random() < .5 ? [0, 0, 1, 0, 6, 0, 1] : [0, 1, 0, 0, 5, 6, 1]
+    // Two notes in each limping step, and the whole melody twice. The second time it can climb.
+    const climb = random() < .5 ? 12 : 0
+    for (let i = 0; i < 2 * MOTIF.length; i++) {
+      const at = (Math.floor(i / 2) * 7 + (i % 2) * 4) * half
+      const midi = D3 + MOTIF[i % MOTIF.length] + (i < MOTIF.length ? 0 : climb)
+      const lasts = (i % 2 ? 3 : 4) * half * .85
+      notes.push({ voice: 'horn', at, midi, lasts, force: climb && i >= MOTIF.length ? .6 : .75 })
+      if (i >= MOTIF.length) notes.push({ voice: 'choir', at, midi: D4 + MOTIF[i % MOTIF.length], lasts, force: .45 })
+    }
+    for (let i = 0; i < MOTIF.length; i++) {
+      const at = i * bar
+      crawl.forEach((turn, j) => notes.push({ voice: 'string', at: at + j * half, midi: D2 + turn, lasts: .16, force: [0, 2, 4].includes(j) ? .75 : .45 }))
+      for (const [j, force] of [[0, .95], [2, .55], [4, .75]]) notes.push({ voice: 'drum', at: at + j * half, midi: j ? 34 : 29, lasts: .35, force })
+      for (const j of random() < .5 ? [3, 5, 6] : [1, 5]) notes.push({ voice: 'bone', at: at + j * half, midi: 76 + (j % 3) * 4, lasts: .07, force: .3 })
+      // Drops that slide down by semitones.
+      if (i % 4 === 3) [81, 80, 79, 78].forEach((midi, j) => notes.push({ voice: 'guitar', at: at + j * half * 1.5, midi, lasts: .5, force: .4 }))
+    }
+    return { length: MOTIF.length * bar, notes }
   },
 
   // The only major chords of the game.
