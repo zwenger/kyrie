@@ -121,6 +121,17 @@
     "skill_clairvoyance": "skill_clairvoyance.svg",
     "skill_stun": "skill_stun.svg",
     "skill_shield": "skill_shield.svg",
-    "og_remains_open": "og_remains_open.jpg"
+    "og_remains_open": "og_remains_open.jpg",
+    "scene_1": "scene_1.jpg",
+    "scene_2_1": "scene_2_1.jpg",
+    "scene_2_2": "scene_2_2.jpg",
+    "scene_3_1": "scene_3_1.jpg",
+    "scene_3_2": "scene_3_2.jpg",
+    "scene_3_3": "scene_3_3.jpg",
+    "scene_4_1": "scene_4_1.jpg",
+    "scene_4_2": "scene_4_2.jpg",
+    "scene_5": "scene_5.jpg",
+    "scene_6_1": "scene_6_1.jpg",
+    "scene_6_2": "scene_6_2.jpg"
   }
 }

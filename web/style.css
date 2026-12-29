@@ -30,10 +30,14 @@ nav #help, nav #music { width: 3rem; padding: 0; }
 .table[data-phase=Tale] main { grid-template-columns: minmax(0, 92rem); }
 .table[data-phase=Tale] #board { display: none; }
 .tale { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 1.5rem; }
-.tale.only-story { grid-template-columns: minmax(0, 44rem); justify-content: center; }
+.scene { grid-template-columns: minmax(0, 1fr); }
+.scene img { display: none; }
+.scene .words { display: grid; gap: .4em; width: 82vw; font-size: max(1rem, min(1.35vw, 2.4vh)); line-height: 1.36; text-shadow: 0 1px .25em #000; }
+.scene h2 { font-size: 1.5em; color: var(--gold); }
+.scene .actions { justify-content: flex-end; }
 .page { display: grid; gap: .9rem; padding: 1.5rem 1.75rem; border-radius: .5rem; background: radial-gradient(#f6eed9, #efe5cc 70%, #d9c79c); color: #2a2023; line-height: 1.5; }
 .page h2 { color: #7d161d; font-weight: 700; font-variant: small-caps; letter-spacing: .03em; }
-.page .rules { padding-top: .75rem; border-top: 1px solid #a48a5a; font-size: 1rem; }
+.page .rules { font-size: 1rem; }
 .relics { display: grid; gap: .5rem; }
 .relics li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: center; gap: .75rem; line-height: 1.25; }
 .relics img { display: block; width: 100%; aspect-ratio: 1; }
@@ -77,6 +81,13 @@ nav #help, nav #music { width: 3rem; padding: 0; }
 .table:is([data-phase=Setup], [data-phase=Tale])::before, .table:is([data-phase=Setup], [data-phase=Tale])::after { content: ''; position: fixed; z-index: -1; inset: 0 auto 0 0; width: calc(100dvh * 5 / 7); background: url(assets/dungeon.jpg) left / cover; opacity: .55; mask-image: linear-gradient(90deg, #000 30%, #0000 75%); }
 .table:is([data-phase=Setup], [data-phase=Tale])[data-side=tower]::before, .table:is([data-phase=Setup], [data-phase=Tale])[data-side=tower]::after { background-image: url(assets/tower.jpg); }
 .table:is([data-phase=Setup], [data-phase=Tale])::after { inset: 0 0 0 auto; transform: scaleX(-1); }
+/* The scene of a chapter fills the big screen, with its words over the dark part of the drawing. */
+.table[data-phase=Tale][data-scene]::before { inset: 0; width: auto; background: var(--scene) top / cover; opacity: 1; mask-image: none; }
+.table[data-phase=Tale][data-scene]::after { inset: auto 0 0; width: auto; height: 46%; background: linear-gradient(#0a060900, #0a0609d9 38%, #0a0609f7 62%); opacity: 1; mask-image: none; transform: none; }
+.table[data-phase=Tale][data-scene] header { background: linear-gradient(#0a0609cc, #0a060900); }
+.table[data-phase=Tale][data-scene] .side { align-content: end; justify-content: center; }
+.phone .scene img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: top; border-radius: .5rem; }
+.phone .scene .words { width: auto; font-size: 1.0625rem; }
 /* `fit.js` sets the zoom and gives up what does not fit. The scroll is only for a window too small for any of it. */
 .side { display: grid; align-content: start; gap: 1.25rem; min-height: 0; overflow: hidden auto; scrollbar-width: thin; margin: -.25rem; padding: .25rem; }
 .side > * { zoom: var(--zoom, 1); min-width: 0; }
@@ -413,4 +424,4 @@ dialog::backdrop { background: #000a; }
   .room:hover .card-text, .room:focus-visible .card-text { display: grid; gap: .4rem; }
 }
 @media (min-width: 110rem) and (min-height: 60rem) { body { font-size: 1.375rem; } .table main { grid-template-columns: auto minmax(19rem, 46rem); } }
-@media (max-width: 60rem) { .tale, .tale.only-story, .tree { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 60rem) { .tale, .tree { grid-template-columns: minmax(0, 1fr); } }

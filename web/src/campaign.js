@@ -178,13 +178,28 @@ function tree({ hero, campaign, actions }, play) {
     ...TREES.map((name, i) => el('div', { className: `branch-set tree-${i}` }, el('h3', {}, name), ...TALENTS.filter((one) => one.tree === i).map(talent))))
 }
 
-/** The page of a chapter. `after` are the buttons of the table once the story is over. */
+// The chapter whose story was already read on this screen, and what the last page showed.
+let read = ''
+let last = { chapter: '', points: 0 }
+
+/**
+ * The page of a chapter: first its scene with the story, and then its rules and the talents, if it is played.
+ * `after` are the buttons of the table once the story is over.
+ */
 export function talePage(state, play, after = []) {
-  const { campaign: { chapter }, hero, actions } = state
+  const { campaign: { chapter, points }, hero, actions } = state
   const { title, story, rules, side = 'dungeon' } = CHAPTERS[chapter]
-  document.body.dataset.side = side
+  const { dataset, style } = document.body
+  dataset.side = side
+  const here = `${hero.class} ${chapter}`
+  // Another chapter came in between, so the story is told again, also in a new campaign.
+  if (last.chapter !== here) read = ''
+  // Somebody bought a talent on another screen, so this one turns the page too.
+  if (last.chapter === here && points < last.points) read = here
+  last = { chapter: here, points }
+  const local = (text, onclick, className = '') => el('button', { type: 'button', className, onclick }, text)
   const button = (command, text, className = '') => {
-    const node = el('button', { type: 'button', className, onclick: () => play(command) }, text)
+    const node = local(text, () => play(command), className)
     node.dataset.command = command
     return node
   }
@@ -193,13 +208,39 @@ export function talePage(state, play, after = []) {
     wear: ['wear', 'Ponerte la Sangre de Malaquías'],
     return: ['return', 'Llevársela al rey', 'quiet'],
   }
-  const relics = RELICS.filter(({ engine }) => hero.relics.includes(engine))
-  return [el('div', { className: `tale${rules ? '' : ' only-story'}` },
-    el('article', { className: 'page' },
-      el('h2', { id: 'prompt' }, title),
-      ...story.map((text) => el('p', {}, text)),
-      rules && el('p', { className: 'rules' }, el('strong', {}, 'En este capítulo: '), rules),
-      relics.length > 0 && el('ul', { className: 'relics', ariaLabel: 'Reliquias' }, ...relics.map(({ id, name, text }) => el('li', {}, drawing(id), el('span', {}, el('strong', {}, name), el('small', {}, text))))),
-      el('div', { className: 'actions' }, ...actions.filter((command) => choices[command]).map((command) => button(...choices[command])), ...after)),
-    rules && tree(state, play))]
+  const commands = () => actions.filter((command) => choices[command]).map((command) => button(...choices[command]))
+  const heading = () => el('h2', { id: 'prompt' }, title)
+
+  function scene() {
+    const image = imageOf(`scene_${chapter.replace('.', '_')}`) ?? ''
+    // The big screen has it behind everything, and a phone over the words.
+    dataset.scene = chapter
+    style.setProperty('--scene', `url("${image}")`)
+    return el('article', { className: 'tale scene' },
+      el('img', { src: image, alt: '' }),
+      el('div', { className: 'words' }, heading(), ...story.map((text) => el('p', {}, text)),
+        el('div', { className: 'actions' }, ...(rules ? [local('Continuar', () => turn(here))] : commands()), ...after)))
+  }
+  function preparation() {
+    delete dataset.scene
+    const relics = RELICS.filter(({ engine }) => hero.relics.includes(engine))
+    return el('div', { className: 'tale' },
+      el('article', { className: 'page' },
+        heading(),
+        el('p', { className: 'rules' }, el('strong', {}, 'En este capítulo: '), rules),
+        relics.length > 0 && el('ul', { className: 'relics', ariaLabel: 'Reliquias' }, ...relics.map(({ id, name, text }) => el('li', {}, drawing(id), el('span', {}, el('strong', {}, name), el('small', {}, text))))),
+        el('div', { className: 'actions' }, ...commands(), local('Volver a la historia', () => turn(''), 'quiet'), ...after)),
+      tree(state, play))
+  }
+  const page = () => (rules && read === here ? preparation() : scene())
+  let shown = page()
+  function turn(to) {
+    read = to
+    const next = page()
+    shown.replaceWith(next)
+    shown = next
+    scrollTo(0, 0)
+    next.querySelector('button')?.focus({ preventScroll: true })
+  }
+  return [shown]
 }

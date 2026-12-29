@@ -36,6 +36,8 @@ const ready = (page) => page.waitForSelector('body[data-ready]')
 const state = (page) => page.evaluate(() => kyrie.state())
 const commands = (page) => page.evaluate(() => kyrie.gameLog().commands)
 const press = (page, command) => page.click(`[data-command="${command}"]`)
+/** From the scene of a chapter to its rules and talents. */
+const turn = (page) => page.getByRole('button', { name: 'Continuar', exact: true }).click()
 /** A talent is for ever, so it takes two clicks. */
 const learn = async (page, id) => {
   await press(page, `learn ${id}`)
@@ -69,6 +71,7 @@ test('a campaign starts with its story and one hero', { timeout: 60000 }, async 
   assert.equal(await page.locator('.tree').count(), 0, 'there is nothing to spend yet')
   await press(page, 'begin')
   assert.equal(await page.locator('#prompt').innerText(), CHAPTERS['2.1'].title)
+  await turn(page)
   await press(page, 'begin')
   assert.equal((await state(page)).campaign.chapter, '2.1')
   assert.ok(await page.locator('.hero').isVisible())
@@ -85,6 +88,7 @@ test('after a death the points buy talents, and the next try starts from there',
   const points = 3 + floors + levels
   assert.deepEqual(await commands(page), [`campaign rogue 2.1 ${points} 0 0`], 'each chapter is a new game')
   assert.notEqual(await page.evaluate(() => kyrie.gameLog().seed), game.seed)
+  await turn(page)
   assert.equal(await page.locator('.points b').innerText(), String(points))
 
   assert.equal(await page.locator('.talent').count(), 15)
@@ -101,10 +105,61 @@ test('after a death the points buy talents, and the next try starts from there',
   assert.deepEqual(page.problems, [])
 })
 
+test('a chapter opens with its scene, and the next page has its rules and talents', { timeout: 60000 }, async () => {
+  const { images } = JSON.parse(await readFile(new URL('../web/assets/manifest.json', import.meta.url)))
+  for (const chapter of Object.keys(CHAPTERS)) assert.ok(images[`scene_${chapter.replace('.', '_')}`], chapter)
+
+  const start = 'campaign rogue 3.1 9 0 0'
+  const page = await open({ game: { seed: 1, commands: [start] } })
+  const { title, story, rules } = CHAPTERS['3.1']
+  const text = () => page.locator('.tale').innerText()
+  const behind = () => page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage)
+  assert.match(await behind(), /scene_3_1\.jpg/)
+  for (const words of [title, ...story]) assert.ok((await text()).includes(words), words)
+  assert.ok(!(await text()).includes(rules))
+  assert.equal(await page.locator('.talent').count(), 0)
+  await turn(page)
+  assert.ok((await text()).includes(rules))
+  assert.ok(!(await text()).includes(story[0]))
+  assert.equal(await page.locator('.talent').count(), 15)
+  assert.doesNotMatch(await behind(), /scene/)
+  assert.deepEqual(await commands(page), [start], 'turning the page is not a move')
+  await learn(page, 'agile_1')
+  assert.equal(await page.locator('.talent.known').count(), 1, 'it does not go back to the story')
+  await page.getByRole('button', { name: 'Volver a la historia' }).click()
+  assert.ok((await text()).includes(story[0]))
+  await turn(page)
+  await press(page, 'begin')
+  assert.doesNotMatch(await behind(), /scene/)
+  assert.deepEqual(page.problems, [])
+})
+
+test('a new try skips the story, and another campaign tells it again', { timeout: 60000 }, async () => {
+  const page = await open({ path: '?seed=1' })
+  await page.check('#campaign')
+  const load = async (seed, progress) => {
+    await page.locator('#open-file').setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ seed, commands: [`campaign ${progress}`] })) })
+    await page.waitForFunction((seed) => document.querySelector('#received[open]') || kyrie.gameLog().seed === seed, seed)
+    if (await page.locator('#received[open]').count()) await page.click('#take')
+    await page.waitForFunction((seed) => kyrie.gameLog().seed === seed, seed)
+  }
+  const scenes = () => page.locator('.scene').count()
+  await load(11, 'rogue 3.1 2 0 0')
+  assert.equal(await scenes(), 1)
+  await turn(page)
+  await load(12, 'rogue 3.1 4 0 0')
+  assert.equal(await scenes(), 0, 'the same chapter again')
+  await load(13, 'rogue 1 0 0 0')
+  await load(14, 'rogue 3.1 2 0 0')
+  assert.equal(await scenes(), 1, 'a new campaign')
+  assert.deepEqual(page.problems, [])
+})
+
 test('a talent asks before it is bought', { timeout: 60000 }, async () => {
   const start = 'campaign rogue 2.1 3 0 0'
   await Promise.all([[1024, 768], [1280, 720], [1440, 900], [390, 844]].map(async ([width, height]) => {
     const page = await open({ viewport: { width, height }, game: { seed: 1, commands: [start] } })
+    await turn(page)
     const talent = (id) => page.locator(`[data-command="learn ${id}"]`)
     // In the page, because a phone scrolls to reach it.
     const placeOf = (id) => talent(id).evaluate((node) => {
@@ -137,6 +192,7 @@ test('a normal game never erases the campaign', { timeout: 60000 }, async () => 
   await page.check('#campaign')
   await press(page, 'campaign mage')
   await press(page, 'begin')
+  await turn(page)
   await press(page, 'begin')
   const mine = await page.evaluate(() => kyrie.gameLog())
   await page.click('#restart')
@@ -207,7 +263,7 @@ test('every page fits on the big screen, and reads well on a phone', { timeout: 
         await page.waitForFunction((wanted) => document.querySelector('#received[open]') || kyrie.gameLog().commands[0] === wanted, `campaign ${progress}`)
         if (await page.locator('#received[open]').count()) await page.click('#take')
       }
-      const wrong = await page.evaluate(async () => {
+      const look = () => page.evaluate(async () => {
         await Promise.all([...document.images].map((image) => image.decode().catch(() => {})))
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
         const root = document.documentElement
@@ -215,11 +271,20 @@ test('every page fits on the big screen, and reads well on a phone', { timeout: 
         const wrong = []
         if (root.scrollWidth > innerWidth) wrong.push(`page ${root.scrollWidth} wide`)
         if (innerWidth > 960 && (side.scrollHeight > side.clientHeight || side.scrollWidth > side.clientWidth)) wrong.push(`side ${side.scrollHeight} in ${side.clientHeight}`)
+        // The words leave the upper part of the scene to the drawing.
+        const words = document.querySelector('.scene .words')?.getBoundingClientRect()
+        if (words && innerWidth > 960 && (words.top < innerHeight * .6 || words.bottom > innerHeight)) wrong.push(`words from ${words.top} to ${words.bottom}`)
         const size = Math.min(...[...document.querySelectorAll('.tale p, .talent small')].map((node) => parseFloat(getComputedStyle(node).fontSize) * node.getBoundingClientRect().width / node.offsetWidth).filter(Boolean))
-        if (size < 9.5) wrong.push(`text of ${size.toFixed(1)}px`)
+        if (size < (words ? 14 : 9.5)) wrong.push(`text of ${size.toFixed(1)}px`)
         return wrong
       })
-      assert.deepEqual(wrong, [], `${progress} at ${width} x ${height}`)
+      if (progress) assert.equal(await page.locator('.scene').count(), 1, `${progress} has a scene`)
+      assert.deepEqual(await look(), [], `${progress} at ${width} x ${height}`)
+      if (await page.getByRole('button', { name: 'Continuar', exact: true }).count()) {
+        await turn(page)
+        assert.equal(await page.locator('.tree').count(), 1)
+        assert.deepEqual(await look(), [], `the talents of ${progress} at ${width} x ${height}`)
+      }
     }
     assert.deepEqual(page.problems, [])
   }))
@@ -262,9 +327,12 @@ test('one phone can lead the whole campaign', { timeout: 90000 }, async () => {
     await table.waitForFunction(wanted)
   }
   await lead('resume', () => kyrie.state().campaign?.points === 3)
+  await turn(phone)
   await press(phone, 'learn agile_1')
   assert.equal((await state(table)).campaign.points, 3, 'the phone asks before it buys')
   await lead('learn agile_1', () => kyrie.state().campaign.points === 2)
+  // The table turns the page by itself, to show what was bought.
+  await table.locator('.talent.known').waitFor()
   await lead('begin', () => kyrie.state().phase !== 'Tale')
   await phone.locator('#hero .gift').waitFor()
   assert.deepEqual((await state(table)).hero.talents, ['Agile1'])

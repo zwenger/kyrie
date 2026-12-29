@@ -1,7 +1,7 @@
 """python3 cards.py FOLDER writes one SVG per drawing and prints which ids use each one."""
 import json, sys
 from pathlib import Path
-import boards, bosses, emblems, heroes, monsters, outcomes, rooms
+import boards, bosses, emblems, heroes, monsters, outcomes, rooms, scenes
 
 CARDS = {
     heroes: ['crusader', 'priestess', 'rogue', 'mage'],
@@ -20,6 +20,8 @@ CARDS = {
                'misfortune', 'evil_eye', 'guardian_spirit', 'black_heart', 'little_faith',
                'holy_potion', 'tomb_food', 'gold_pieces', 'manuscript', 'tomb_rats', 'tomb_ghost'],
     boards: ['dungeon', 'tower', 'dungeon_board', 'tower_board', 'hero_board', 'campaign_sheet'],
+    scenes: ['scene_1', 'scene_2_1', 'scene_2_2', 'scene_3_1', 'scene_3_2', 'scene_3_3', 'scene_4_1', 'scene_4_2',
+             'scene_5', 'scene_6_1', 'scene_6_2'],
     emblems: ['agile_1', 'agile_2', 'intuition', 'perfect_sight', 'charisma',
               'endurance', 'hunting', 'good_health', 'insight', 'morale',
               'resolve_1', 'resolve_2', 'sword_mastery', 'sturdy_1', 'sturdy_2',

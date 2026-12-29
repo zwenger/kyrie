@@ -98,6 +98,28 @@ On the Tower the boss seal of floor 2 is on area 5, as printed, although area 6 
 
 The game does not show the boards as printed. A screen needs no grid of numbers to move a cube on, so `web/src/status.js` turns them into live gauges: the ten areas in the header, the hero board as parchment with bars and symbols, and the enemy's bar. `dungeon` is the background of the start screen. The Tower and the campaign are drawn but cannot be played yet.
 
+## The scenes of the campaign
+
+`art/draw/scenes.py` draws one large scene for each page of the story, both endings included: `scene_1` to `scene_6_2`, 1920x1080. The table shows it over the whole screen with the story on top, and a phone shows it above the words.
+
+- Draw the moment that the text tells, with one huge subject and the hero small in front of it.
+- Keep the subject in the upper two thirds and in the middle. The words cover the lower third, a phone cuts the bottom and the sides, and the buttons of the table cover the top corners.
+- The hero has a dark blue hood and no face, so the scene fits the four classes. Rules 2, 3, 6 and 8 apply here too. Fire is free, because the text sets it.
+
+| Scene | Moment |
+| --- | --- |
+| `scene_1` | The king gives his order among candles |
+| `scene_2_1` | The hero lies in the sewer, over the monster |
+| `scene_2_2` | The Tower with thorns, in the swamp |
+| `scene_3_1` | The old man points at the Tower |
+| `scene_3_2` | The stake, with wings of fire |
+| `scene_3_3` | The woman with the patch heals the hero |
+| `scene_4_1` | The Eye opens |
+| `scene_4_2` | The way out to the snow, with the voice behind |
+| `scene_5` | The Blood is raised and Malaquías breaks |
+| `scene_6_1` | Ending: the hero wears the Blood |
+| `scene_6_2` | Ending: the king with the Blood and the Eye |
+
 ## Die results
 
 Ten cards name what the dungeon die turns up, such as Brambles, Web or Bats. Each name has a drawing in `art/draw/outcomes.py`, in the colour of its card, shown while the result is on the table. `OUTCOMES` in `web/src/words.js` links the die to the drawing. There are 41 results; five use the drawing of their card: `bat_cave`, `spikes`, `pendulums`, `maze` and `corridor`. Treasures and rewards have no named results.
