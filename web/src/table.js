@@ -1,7 +1,9 @@
 import QRCode from 'qrcode'
+import { altar, bossesFought, isVictory } from './altar.js'
 import { imageOf, loadAssets } from './assets.js'
 import { talePage } from './campaign.js'
 import { createChronicle } from './chronicle.js'
+import { playDeath, prepareDeath } from './death.js'
 import { createRoller, mirrorHold, onDice, throwByShaking } from './dice.js'
 import { arrival } from './effects.js'
 import { loadEngine } from './engine.js'
@@ -52,12 +54,34 @@ function announce(words) {
   $('omen').hidden = !words
   if (words) leaving = setTimeout(announce, 4500, '')
 }
+// Who asks for less movement goes straight to the altarpiece.
+const calm = matchMedia('(prefers-reduced-motion: reduce)')
+let stopDeath = null
+function die(state) {
+  stopDeath = playDeath({ heroes: state.heroes.length, done: () => { stopDeath = null; showAltar(true); sound.follow(session.state) } })
+  sound.follow(state, true)
+}
+/** The wall lights up once for each victory, and again after the death of the boss. */
+let lit = null
+function showAltar(again = false) {
+  const { state, gameLog } = session
+  const now = isVictory(state) ? JSON.stringify(gameLog) : null
+  document.body.toggleAttribute('data-victory', now !== null)
+  if (now === lit && !again) return
+  lit = now
+  document.getElementById('altar')?.remove()
+  if (now) document.body.append(altar(state, bossesFought(gameLog, replay)))
+}
 function noticeMoves() {
   const { moment } = session
   if (moment.step !== shown?.step || moment.game !== shown.game) announce('')
   // His second drawing is ready before it is needed.
-  if (moment.state.boss === 'og_remains') new Image().src = imageOf('og_remains_open') ?? ''
+  if (moment.state.boss === 'og_remains' && moment.state.phase !== 'Won') {
+    new Image().src = imageOf('og_remains_open') ?? ''
+    if (!calm.matches) prepareDeath().catch(() => {})
+  }
   if (shown?.game === moment.game && moment.step > shown.step) {
+    if (isVictory(moment.state) && !isVictory(shown.state) && !calm.matches) die(moment.state)
     arrival(shown.state, moment.state, kinds).forEach((name, i) => sound.effect(name, { later: i * 1.1 }))
     if (isOpen(moment.state) && !isOpen(shown.state)) announce(`${OPENS}.`)
   }
@@ -82,7 +106,9 @@ function render() {
   $('board').inert = $('hero').inert = false
   const over = !state.actions.length && ['Won', 'Lost', 'Tale'].includes(state.phase)
   document.body.dataset.phase = state.phase
-  sound.follow(state)
+  if (!isVictory(state)) stopDeath?.()
+  showAltar()
+  sound.follow(state, stopDeath !== null)
   $('place').replaceChildren(...track(state))
   const cards = state.tower ? towerFloors : floors
   $('board').replaceChildren(...board(state, play, cards))
@@ -96,7 +122,7 @@ function render() {
     ? [button('Volver a mi partida', leaveLesson)]
     : [button('Seguir esta partida', session.keep), button('Nueva partida', restart, 'quiet')])]))
   $('actions').replaceChildren(...(state.phase === 'Tale' ? talePage(state, play, over ? [button('Volver al principio', restart)] : []) : [
-    ...(taught ? [] : actionPanel(state, play, render, { phones, remote, after: over ? [button('Descender de nuevo', restart)] : [] })),
+    ...(taught ? [] : actionPanel(state, play, render, { phones, remote, after: [...(over ? [button('Descender de nuevo', restart)] : []), ...(isVictory(state) ? [button('Crónica', () => $('story').showModal(), 'quiet')] : [])] })),
     state.phase === 'Setup' && state.heroes.length < 2 && el('p', { className: 'first-time' }, '¿Es tu primera vez? ', Object.assign(button('Jugar el tutorial', learn, 'quiet'), { id: 'learn' })),
   ]).filter(Boolean))
   confirming = false

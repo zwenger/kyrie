@@ -26,10 +26,24 @@ try {
     const svg = readFileSync(join(folder, `${name}.svg`), 'utf8')
     const [, width, height] = svg.match(/ width="(\d+)" height="(\d+)"/).map(Number)
     // Emblems have cut corners and must stay sharp at any size, so the game gets the SVG itself.
-    files[name] = width === 100 ? `${name}.svg` : `${name}.jpg`
+    const clear = svg.includes(' data-clear')
+    files[name] = width === 100 ? `${name}.svg` : clear ? `${name}.webp` : `${name}.jpg`
     if (width === 100) return writeFileSync(join(root, 'web/assets', files[name]), svg)
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: width > 1100 ? 1 : 1.6 })
-    await page.setContent(`<body style="margin:0">${printed}${svg}`)
+    await page.setContent(`<body style="margin:0;background:none">${printed}${svg}`)
+    if (clear) {
+      // Chrome takes no webp pictures of a page, but a canvas writes them, and they keep what is transparent.
+      const shot = await page.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width, height } })
+      const webp = await page.evaluate(async (png) => {
+        const image = Object.assign(new Image(), { src: `data:image/png;base64,${png}` })
+        await image.decode()
+        const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height })
+        canvas.getContext('2d').drawImage(image, 0, 0)
+        return canvas.toDataURL('image/webp', .88).split(',')[1]
+      }, shot.toString('base64'))
+      writeFileSync(join(root, 'web/assets', files[name]), Buffer.from(webp, 'base64'))
+      return page.close()
+    }
     await page.screenshot({ path: join(root, `web/assets/${name}.jpg`), type: 'jpeg', quality: 84 })
     await page.close()
   }))

@@ -3,6 +3,7 @@ import { imageOf } from './assets.js'
 import { chapterNumber, earned, talePage } from './campaign.js'
 import { printed } from './card.js'
 import { tray } from './dice.js'
+import { isVictory, victoryPanel } from './altar.js'
 import { el } from './dom.js'
 import { forget, gauge } from './status.js'
 import { throwCommand } from './throw.js'
@@ -147,6 +148,7 @@ function actionButtons(state, play, refresh) {
 /** The prompt, the dice, the enemy and every legal action. */
 export function actionPanel(state, play, refresh, { after = [], phones = 0, remote = false, onHold } = {}) {
   if (state.phase === 'Tale') return talePage(state, play)
+  if (isVictory(state)) return [victoryPanel(state, [...(remote ? [] : actionButtons(state, play, refresh)), ...after])]
   // `remote`: every player has the buttons on a phone, so the big screen only tells what happens.
   const buttons = remote ? [] : actionButtons(state, play, refresh)
   return [

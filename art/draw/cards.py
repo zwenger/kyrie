@@ -1,7 +1,7 @@
 """python3 cards.py FOLDER writes one SVG per drawing and prints which ids use each one."""
 import json, sys
 from pathlib import Path
-import boards, bosses, emblems, heroes, monsters, outcomes, rooms, scenes
+import boards, bosses, emblems, heroes, monsters, outcomes, rooms, scenes, victory
 
 CARDS = {
     heroes: ['crusader', 'priestess', 'rogue', 'mage'],
@@ -22,6 +22,10 @@ CARDS = {
     boards: ['dungeon', 'tower', 'dungeon_board', 'tower_board', 'hero_board', 'campaign_sheet'],
     scenes: ['scene_1', 'scene_2_1', 'scene_2_2', 'scene_3_1', 'scene_3_2', 'scene_3_3', 'scene_4_1', 'scene_4_2',
              'scene_5', 'scene_6_1', 'scene_6_2'],
+    victory: ['death_violet', 'death_green', 'death_red', 'death_alive', 'death_dead', 'death_crown', 'death_gem', 'death_blood', 'death_hero', 'death_raised',
+              'altar_wall', 'altar_ghoul', 'altar_spider_queen', 'altar_cursed_dragon', 'altar_kings_guard',
+              'altar_priestess', 'altar_rogue', 'altar_mage', 'altar_crusader',
+              'altar_mage_priestess', 'altar_mage_rogue', 'altar_priestess_rogue', 'altar_crusader_mage', 'altar_crusader_priestess', 'altar_crusader_rogue'],
     emblems: ['agile_1', 'agile_2', 'intuition', 'perfect_sight', 'charisma',
               'endurance', 'hunting', 'good_health', 'insight', 'morale',
               'resolve_1', 'resolve_2', 'sword_mastery', 'sturdy_1', 'sturdy_2',

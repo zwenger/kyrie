@@ -88,6 +88,36 @@ nav #help, nav #music { width: 3rem; padding: 0; }
 .table[data-phase=Tale][data-scene] .side { align-content: end; justify-content: center; }
 .phone .scene img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: top; border-radius: .5rem; }
 .phone .scene .words { width: auto; font-size: 1.0625rem; }
+/* The victory over the final boss: the wall of stained glass is behind everything, and lights up from the Blood outwards. */
+.table[data-victory] { background: #0a060c; }
+.table[data-victory] main { grid-template-columns: minmax(0, 1fr); }
+.table[data-victory] :is(#board, #hero, #news, #place, .victory > img) { display: none; }
+.table[data-victory] .side { align-content: end; }
+.victory { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem 3rem; text-align: center; text-shadow: 0 0 .5em #000, 0 0 .2em #000; }
+.victory h2 { font-size: max(1.5rem, 3.6vh); color: var(--gold); letter-spacing: .04em; }
+.table .victory { animation: words 1.6s 3.6s both; }
+#altar { position: fixed; z-index: -1; inset: 0; overflow: hidden; }
+#altar .wall { position: absolute; top: 2.5rem; left: 50%; height: 100dvh; aspect-ratio: 16 / 9; translate: -50%; }
+#altar img { position: absolute; }
+#altar .stone { width: 100%; height: 100%; mask-image: linear-gradient(90deg, #0000, #000 6%, #000 94%, #0000); animation: stone 5s both; }
+#altar .unlit { filter: brightness(.13) saturate(.5); }
+#altar .lit { filter: brightness(1.12) saturate(1.15); animation: glass 1.6s var(--delay) both; }
+#altar .glow { position: absolute; inset: 0; transform-origin: 50% 80%; transform: scaleY(-.62) translateY(-3%); filter: blur(1.6vh); opacity: .34; mask-image: linear-gradient(#0000 30%, #000 80%); }
+#altar .beat { position: absolute; left: 50%; top: 36%; width: 34%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(#ffb070aa, #ff4a3455 30%, #ff4a3400 68%); mix-blend-mode: screen; animation: beat 1.45s infinite; }
+#altar .beat.two { top: 22%; }
+@keyframes glass { 0% { opacity: 0; filter: brightness(2.6); } 45% { opacity: 1; filter: brightness(1.9); } }
+@keyframes stone { 0% { filter: brightness(.55); } }
+@keyframes words { 0% { opacity: 0; } }
+@keyframes beat { 0%, 100% { opacity: .25; scale: .8; } 12% { opacity: 1; scale: 1.08; } 24% { opacity: .45; scale: .9; } 34% { opacity: .8; scale: 1; } }
+.phone:has(.victory) #hero { display: none; }
+.phone .victory { display: grid; justify-items: center; }
+.phone .victory img { width: auto; max-width: 100%; height: min(58dvh, 34rem); animation: glass 1.6s both; }
+.phone .victory .actions { width: 100%; }
+/* His death covers the whole screen. */
+#death { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; padding: 0; border: 0; border-radius: 0; background: #08050a; cursor: pointer; }
+#death canvas { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+@media (min-aspect-ratio: 16 / 9) { #death canvas { object-fit: contain; } }
+#death button { position: absolute; right: 1.5rem; bottom: 1.5rem; opacity: .6; }
 /* `fit.js` sets the zoom and gives up what does not fit. The scroll is only for a window too small for any of it. */
 .side { display: grid; align-content: start; gap: 1.25rem; min-height: 0; overflow: hidden auto; scrollbar-width: thin; margin: -.25rem; padding: .25rem; }
 .side > * { zoom: var(--zoom, 1); min-width: 0; }
@@ -324,7 +354,7 @@ html:has(#coach) { scroll-padding-top: 9rem; }
 .die.stopped { animation: stop .25s ease-out; box-shadow: 0 0 0 2px var(--gold); }
 @keyframes roll { from { transform: translate(var(--x), var(--y)) rotate(-540deg); } 45% { transform: translate(calc(var(--x) * -.12), .5rem) rotate(-150deg); } 65% { transform: translate(calc(var(--x) * -.06), -.6rem) rotate(-60deg); } 85% { transform: translateY(.15rem) rotate(12deg); } }
 @keyframes stop { from { transform: scale(1.35); } }
-@media (prefers-reduced-motion: reduce) { .fill, .trail, #omen { animation: none; } .delta { animation-timing-function: steps(1); } }
+@media (prefers-reduced-motion: reduce) { .fill, .trail, #omen, .victory, .victory img, #altar * { animation: none !important; } .delta { animation-timing-function: steps(1); } }
 dialog { border: 1px solid var(--gold); border-radius: .5rem; background: var(--night); color: var(--ink); text-align: center; }
 dialog[open] { display: grid; justify-items: center; gap: 1rem; }
 dialog { max-width: min(34rem, calc(100vw - 2rem)); }

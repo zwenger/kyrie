@@ -120,6 +120,15 @@ The game does not show the boards as printed. A screen needs no grid of numbers 
 | `scene_6_1` | Ending: the hero wears the Blood |
 | `scene_6_2` | Ending: the king with the Blood and the Eye |
 
+## The end of the final boss
+
+`art/draw/victory.py` draws two things, in the frame of the scenes.
+
+- **His death** (`death_*`): loose layers with nothing behind them. `web/src/death.js` moves them, cuts the body in pieces and paints the fires, the cracks and the dust. The hall is drawn three times, lit in violet, green and red.
+- **The altarpiece** (`altar_*`): a wall with five windows of stained glass. `web/src/altar.js` puts each window in its place, so its positions are in both files. There is one middle window for each hero and for each couple, with the names in alphabetical order.
+
+Glass is the only place where drawings have outlines: a line of lead around each piece. A golden die, seen from a corner, stands behind each head, because of rule 8. Files with a transparent background are webp.
+
 ## Die results
 
 Ten cards name what the dungeon die turns up, such as Brambles, Web or Bats. Each name has a drawing in `art/draw/outcomes.py`, in the colour of its card, shown while the result is on the table. `OUTCOMES` in `web/src/words.js` links the die to the drawing. There are 41 results; five use the drawing of their card: `bat_cave`, `spikes`, `pendulums`, `maze` and `corridor`. Treasures and rewards have no named results.

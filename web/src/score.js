@@ -1,7 +1,7 @@
 // What the music says. Every phrase is new, so it never loops: a mode, a few habits and some luck.
 // The luck is not the luck of the game, which must stay repeatable.
 
-export const MOODS = ['calm', 'fight', 'boss', 'curse', 'venom', 'won', 'lost']
+export const MOODS = ['calm', 'fight', 'boss', 'curse', 'venom', 'death', 'won', 'lost']
 /** The background themes to choose from, with the names the player reads. They play while the mood is calm. */
 export const THEMES = { calm: 'Vigilia', guitar: 'Guitarra', march: 'Procesión', organ: 'Órgano', lament: 'Lamento' }
 
@@ -54,6 +54,8 @@ const breathe = (at, root, force, { when = (t) => t, turn = (semitone) => semito
   const line = BREATH.map(([t, semitone, loud]) => ({ after: when(t), midi: root + turn(semitone), loud, vowel: mouth(loud) }))
   return { voice: 'monks', at, midi: line[0].midi, lasts: when(EXHALED) * .97, force, line, ...more }
 }
+// The same steps in a major key.
+const FREE = { when: (t) => t * .8, turn: (semitone) => ({ 0: 0, 1: 2, 3: 4, 4: 5, 5: 7 })[semitone] }
 // Upside down it does not come home: it ends on the tritone.
 const MIRROR = { turn: (semitone) => 6 - semitone, mirror: true }
 
@@ -239,7 +241,35 @@ const WRITERS = {
     return { length: 3 * pass + 2 * bar, notes }
   },
 
-  // The only major chords of the game.
+  // His death, at the times of `death.js`. The curse leaves the melody: its half steps open into a major key, and it comes home.
+  death() {
+    const notes = []
+    const add = (voice, at, midi, lasts, force) => notes.push({ voice, at, midi, lasts, force })
+    add('blade', .02, 74, .5, .9)
+    add('metal', .08, 50, 1.4, .5)
+    for (const [i, at] of [1.7, 2.55, 3.2, 3.7, 4.05, 4.35, 4.55].entries()) {
+      add('drum', at, 29, .6, .45 + i * .07)
+      add('drum', at + .24, 26, .5, .25 + i * .04)
+      add('bone', at + .05, 70 + i * 3, .09, .25 + i * .05)
+      add('stone', at + .03, 40, .4, .2 + i * .05)
+    }
+    for (const [voice, at, midi, lasts, force] of [['drum', 0, 24, 1.6, 1], ['stone', 0, 30, 1.6, 1], ['metal', .02, 38, 3, .6], ['bell', .04, 38, 8, .6], ['stone', .25, 36, 1.2, .6]]) add(voice, 4.7 + at, midi, lasts, force)
+    for (let i = 0; i < 14; i++) add('bone', 4.95 + i * .17 + (i % 3) * .05, 66 + (i * 5) % 16, .08, .3 - i * .015)
+    notes.push(breathe(5.4, D3, .62, { ...FREE, alone: true }), breathe(5.4, D2, .4, FREE))
+    for (const at of [6.3, 7.75, 9.2, 10.65, 12.3, 13.6]) {
+      add('drum', at, 29, .6, .42)
+      add('drum', at + .26, 26, .5, .24)
+    }
+    // The crown falls, and jumps once.
+    add('metal', 8.4, 74, .9, .32)
+    add('metal', 8.95, 78, .6, .18)
+    for (const [semitone, force] of [[0, .3], [7, .26]]) add('choir', 9.2, D3 + semitone, 3.4, force)
+    for (const [semitone, force] of [[0, .42], [7, .36], [12, .34], [16, .34], [19, .26]]) add('choir', 12.3, D3 + semitone, 3.4, force)
+    add('bell', 12.3, D3, 7, .4)
+    return { length: 20, notes }
+  },
+
+  // The major chords of the end.
   won(random) {
     const chords = [[0, 7, 12, 16], [-2, 5, 10, 14], [-7, 5, 9, 12], [0, 7, 12, 16]]
     const notes = chords.flatMap((chord, i) => chord.map((semitone) => ({ voice: 'organ', at: i * 3, midi: D3 + semitone, lasts: i === 3 ? 6 : 3.1, force: .4 })))

@@ -99,7 +99,8 @@ export function createSound({ log }) {
   }
   return {
     get now() { return { mood, piece: piece(), theme, sounding: context?.state === 'running' && musical(), muted, volume, effects, heard: [...heard] } },
-    follow: (state) => change(() => { mood = moodOf(state) }),
+    /** `dying` while the final boss dies on the screen, which has music of its own. */
+    follow: (state, dying = false) => change(() => { mood = dying ? 'death' : moodOf(state) }),
     /** Choosing a theme is asking for music, and lets the player hear it until `chosen`. */
     setTheme: (name) => change(() => {
       trying = true
