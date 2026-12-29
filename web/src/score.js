@@ -41,8 +41,21 @@ const CHORDS = { d: [38, 45, 50, 54, 57, 62], eFlat: [39, 46, 51, 55, 58, 63], f
 const CADENCES = [['g', 'f', 'eFlat', 'd'], ['d', 'eFlat', 'f', 'eFlat', 'd'], ['d', 'eFlat', 'd', 'g', 'eFlat', 'd']]
 const pick = (random, list) => list[Math.floor(random() * list.length)]
 
-/** The melody of Malaquías, in semitones over D: it falls back on its second step and climbs to the tritone. Both parts of his fight have it. */
-export const MOTIF = [0, 1, 0, 6, 5, 1, 3, 0]
+/**
+ * The melody of Malaquías: a voice that holds, climbs, comes down by steps and falls to its grave, in one breath.
+ * Somebody sang it to a phone, and it keeps their time. When it moves, in seconds, how many semitones over D, and how loud.
+ */
+export const BREATH = [[0, 3, .7], [2.3, 1, .7], [2.85, 3, .75], [3.45, 5, 1], [5.8, 4, .9], [6.5, 3, .8], [7, 1, .7], [7.7, 3, .75], [9.15, 0, .7]]
+const EXHALED = 12
+// The mouth opens as the voice climbs.
+const mouth = (loud) => (loud > .85 ? 'a' : loud > .72 ? 'o' : 'u')
+/** One note that sings all of it from `root`. `when` turns its seconds into those of the piece, and `turn` changes its semitones. */
+const breathe = (at, root, force, { when = (t) => t, turn = (semitone) => semitone, ...more } = {}) => {
+  const line = BREATH.map(([t, semitone, loud]) => ({ after: when(t), midi: root + turn(semitone), loud, vowel: mouth(loud) }))
+  return { voice: 'monks', at, midi: line[0].midi, lasts: when(EXHALED) * .97, force, line, ...more }
+}
+// Upside down it does not come home: it ends on the tritone.
+const MIRROR = { turn: (semitone) => 6 - semitone, mirror: true }
 
 const WRITERS = {
   calm(random) {
@@ -170,57 +183,60 @@ const WRITERS = {
     return { length: 16 * beat, notes }
   },
 
-  // Malaquías curses: a mass for the dead. Monks sing low over a heart that beats, and others answer from the dark.
+  // Malaquías curses: a mass for the dead. One monk sings alone, then all of them, and something answers upside down.
   curse(random) {
-    const beat = .95
-    const notes = [0, 8].map((b) => ({ voice: 'bell', at: b * beat, midi: D3 - 12, lasts: 9, force: .55 }))
-    for (let b = 0; b < 16; b += 2) notes.push({ voice: 'drum', at: b * beat, midi: 29, lasts: .6, force: .65 }, { voice: 'drum', at: b * beat + .28, midi: 27, lasts: .5, force: .35 })
-    MOTIF.forEach((semitone, i) => {
-      const at = i * 2 * beat
-      const lasts = 2 * beat * .95
-      const vowel = 'oaou'[i % 4]
-      notes.push({ voice: 'monks', lead: true, at, midi: D3 + semitone, lasts, force: .95, vowel }, { voice: 'monks', at, midi: D2 + semitone, lasts, force: .95, vowel })
-    })
-    // High voices enter one by one on notes that rub, and slip down together.
+    const notes = [0, EXHALED, 2 * EXHALED].map((at) => ({ voice: 'bell', at, midi: D3 - 12, lasts: 9, force: .55 }))
+    // A heart, slower than anybody's.
+    for (let at = 0; at < 2 * EXHALED + 6; at += 2) notes.push({ voice: 'drum', at, midi: 29, lasts: .6, force: .6 }, { voice: 'drum', at: at + .3, midi: 27, lasts: .5, force: .32 })
+    notes.push(breathe(0, D3, .9, { lead: true, alone: true }))
+    // The others hold the ground under him, and let it sink.
+    notes.push({ voice: 'monks', at: 3.45, midi: D2, lasts: 8, force: .5, vowel: 'u' })
+    notes.push(breathe(EXHALED, D3, .8, { lead: true }), breathe(EXHALED, D2, .9))
+    // The answer comes late, so it never agrees with the choir.
+    notes.push(breathe(EXHALED + (random() < .5 ? .8 : 1.5), D3 + (random() < .5 ? 0 : 6), .95, MIRROR))
+    // Then nobody sings. The high voices enter one by one on notes that rub, and slip down together.
     const cluster = random() < .5 ? [0, 1, 6] : [1, 6, 7]
-    const from = random() < .5 ? 4 : 2
-    for (const b of [from, from + 8]) cluster.forEach((semitone, i) => notes.push({ voice: 'wail', at: (b + i * .5) * beat, midi: D4 + semitone, slide: -1, lasts: (4 - i * .5) * beat, force: .4 }))
-    // Somebody whispers behind you when the choir breathes.
-    for (const b of [1, 5.5, 9, 13.5]) {
+    cluster.forEach((semitone, i) => notes.push({ voice: 'wail', at: 9 + i * .6, midi: D4 + semitone, slide: -1, lasts: 4.5 - i * .6, force: .35 }))
+    cluster.forEach((semitone, i) => notes.push({ voice: 'wail', at: 2 * EXHALED - 1.5 + i * .5, midi: D4 + semitone, slide: -6, lasts: 6 - i * .5, force: .5 }))
+    for (const from of [2.4, 10, 17.5, 24.6, 26.3, 28]) {
       const syllables = 3 + Math.floor(random() * 4)
-      for (let i = 0; i < syllables; i++) notes.push({ voice: 'whisper', at: b * beat + i * (.15 + random() * .03), midi: 80 + Math.floor(random() * 9), lasts: .11, force: .35 + random() * .25 })
+      for (let i = 0; i < syllables; i++) notes.push({ voice: 'whisper', at: from + i * (.15 + random() * .03), midi: 80 + Math.floor(random() * 9), lasts: .11, force: .35 + random() * .25 })
     }
-    return { length: 16 * beat, notes }
+    return { length: 2 * EXHALED + 6, notes }
   },
 
-  // Then he poisons: the mass goes mad. The same melody at more than twice the speed, recited on a step of seven that limps.
+  // Then he poisons: the mass goes mad. The same breath at more than twice the speed, on a step of seven that limps.
   venom(random) {
     const half = .19
     const bar = 7 * half
-    const notes = [0, 4].map((i) => ({ voice: 'bell', at: i * bar, midi: D3 - 5, lasts: 5, force: .45 }))
-    const crawl = random() < .5 ? [0, 0, 1, 0, 6, 0, 1] : [0, 1, 0, 0, 5, 6, 1]
-    for (let i = 0; i < 2 * MOTIF.length; i++) {
-      const semitone = MOTIF[i % MOTIF.length]
-      const again = i >= MOTIF.length
-      const at = (Math.floor(i / 2) * 7 + (i % 2) * 4) * half
-      const lasts = (i % 2 ? 3 : 4) * half
-      const vowel = 'aoau'[i % 4]
-      notes.push({ voice: 'monks', lead: true, at, midi: D3 + semitone, lasts: lasts * .85, force: .7, vowel })
-      // Below, the others spit every syllable.
-      for (let j = 0; j < (i % 2 ? 3 : 4); j++) notes.push({ voice: 'monks', at: at + j * half, midi: D2 + semitone, lasts: half * .5, force: j ? .55 : .85, vowel: 'oa'[j % 2] })
-      if (again) notes.push({ voice: 'monks', at, midi: D3 + 6 + semitone, lasts: lasts * .85, force: .45, vowel })
-    }
-    for (let i = 0; i < MOTIF.length; i++) {
-      const at = i * bar
-      crawl.forEach((turn, j) => notes.push({ voice: 'string', at: at + j * half, midi: D2 + turn, lasts: .16, force: [0, 2, 4].includes(j) ? .4 : .22 }))
-      for (const [j, force] of [[0, .75], [2, .4], [4, .6]]) notes.push({ voice: 'drum', at: at + j * half, midi: j ? 34 : 29, lasts: .35, force })
-      for (const j of random() < .5 ? [3, 5, 6] : [1, 5]) notes.push({ voice: 'bone', at: at + j * half, midi: 76 + (j % 3) * 4, lasts: .07, force: .22 })
-      if (i % 2) for (let j = 0; j < 7; j++) notes.push({ voice: 'whisper', at: at + j * half, midi: 80 + Math.floor(random() * 9), lasts: .1, force: .3 + random() * .25 })
-    }
-    // The high voices climb until they scream.
+    const pass = 4 * bar
+    // The turns of the breath fall on the halves.
+    const when = (t) => Math.round(t / EXHALED * 28) * half
+    const notes = [0, pass, 2 * pass].map((at) => ({ voice: 'bell', at, midi: D3 - 5, lasts: 5, force: .45 }))
+    // How far each time round has gone up: the choir loses its ground.
+    const climb = random() < .5 ? [0, 0, 1] : [0, 1, 3]
+    climb.forEach((up, i) => {
+      const at = i * pass
+      notes.push(breathe(at, D3 + up, 1, { when, lead: true }))
+      if (i) notes.push(breathe(at + half * (random() < .5 ? 2 : 3), D3 + up + (i === 2 ? 6 : 0), 1, { when, ...MIRROR }))
+      // Below, the others spit every syllable of it.
+      for (let j = 0; j < 28; j++) {
+        const [, semitone] = BREATH.findLast(([t]) => when(t) <= j * half + .01)
+        const strong = [0, 2, 4].includes(j % 7)
+        notes.push({ voice: 'monks', at: at + j * half, midi: D2 + up + semitone, lasts: half * .5, force: strong ? .7 : .42, vowel: 'oa'[j % 2] })
+        notes.push({ voice: 'string', at: at + j * half, midi: D2 + up + (strong ? 0 : j % 7 === 6 ? 1 : 6), lasts: .16, force: strong ? .4 : .2 })
+        if ([0, 2, 4].includes(j % 7)) notes.push({ voice: 'drum', at: at + j * half, midi: j % 7 ? 34 : 29, lasts: .35, force: [.75, , .4, , .6][j % 7] })
+        if (random() < .3) notes.push({ voice: 'bone', at: at + j * half, midi: 76 + (j % 3) * 4, lasts: .07, force: .22 })
+        if (j >= 7 * (3 - i)) notes.push({ voice: 'whisper', at: at + j * half, midi: 80 + Math.floor(random() * 9), lasts: .1, force: .3 + random() * .25 })
+      }
+    })
+    // The high voices climb until they scream, and everything stops at once: only the heart and a whisper are left.
     const top = random() < .5 ? [0, 1, 6] : [0, 6, 7]
-    for (const i of [2, 6]) top.forEach((semitone, k) => notes.push({ voice: 'wail', at: (i + k * .2) * bar, midi: D4 + semitone, slide: i === 6 ? 6 : 1, lasts: (1.9 - k * .2) * bar, force: .45 }))
-    return { length: MOTIF.length * bar, notes }
+    top.forEach((semitone, k) => notes.push({ voice: 'wail', at: pass + (2 + k * .2) * bar, midi: D4 + semitone, slide: 1, lasts: (1.9 - k * .2) * bar, force: .4 }))
+    top.forEach((semitone, k) => notes.push({ voice: 'wail', at: 2 * pass + (1 + k * .3) * bar, midi: D4 + semitone, slide: 8, lasts: (2.4 - k * .3) * bar, force: .6 }))
+    for (const [j, force] of [[2, .6], [3, .35], [9, .6], [10, .35]]) notes.push({ voice: 'drum', at: 3 * pass + j * half, midi: 29, lasts: .5, force })
+    for (let j = 4; j < 9; j++) notes.push({ voice: 'whisper', at: 3 * pass + j * half * .9, midi: 80 + Math.floor(random() * 9), lasts: .12, force: .5 })
+    return { length: 3 * pass + 2 * bar, notes }
   },
 
   // The only major chords of the game.

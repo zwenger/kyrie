@@ -97,6 +97,24 @@ test('every mood, theme and effect is heard and none of them distorts', { timeou
   }
 })
 
+test('a long note goes quiet when the piece changes, and the next one is heard', { timeout: 60000 }, async () => {
+  const page = await synthPage()
+  const [before, hushed, next] = await page.evaluate(async () => {
+    const context = new OfflineAudioContext(1, 44100 * 12, 44100)
+    const music = synth.createSynth(context)
+    const note = { voice: 'monks', midi: 50, force: .9, lasts: 11 }
+    music.volume('music', 1)
+    music.play(note, 0)
+    context.suspend(3).then(() => { music.hush(); context.resume() })
+    context.suspend(10).then(() => { music.play({ ...note, lasts: 2 }, 10); context.resume() })
+    const sound = (await context.startRendering()).getChannelData(0)
+    const loud = (from, to) => Math.hypot(...Array.from({ length: 200 }, (_, i) => Math.hypot(...sound.subarray((from + (to - from) * i / 200) * 44100, (from + (to - from) * i / 200) * 44100 + 100))))
+    return [loud(1, 3), loud(8.5, 9.9), loud(10.5, 11.9)]
+  })
+  assert.ok(hushed < before / 30, `${before} before, ${hushed} after`)
+  assert.ok(next > before / 3, `${next} after the silence`)
+})
+
 test('a note that ends leaves nothing behind, so a long fight costs the same as a short one', { timeout: 60000 }, async () => {
   const page = await synthPage()
   // One note of every voice of the game.

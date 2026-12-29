@@ -7,7 +7,7 @@ import { serve } from '../scripts/serve.mjs'
 import { tell } from '../web/src/chronicle.js'
 import { arrival, EFFECTS } from '../web/src/effects.js'
 import { loadEngine } from '../web/src/engine.js'
-import { MOODS, MOTIF, moodOf, phrase } from '../web/src/score.js'
+import { BREATH, MOODS, moodOf, phrase } from '../web/src/score.js'
 
 const { replay } = await loadEngine(new Response(await readFile(new URL('../web/public/kyrie.wasm', import.meta.url))))
 const OMEN = 'Malaquías se abre el pecho. Ahora envenena.'
@@ -133,9 +133,11 @@ test('each part has its music, on the same melody', () => {
   const melody = (piece) => sung(piece, 'monks').filter(({ lead }) => lead)
   for (let i = 0; i < 50; i++) {
     const [slow, fast] = [melody('curse'), melody('venom')]
-    for (const notes of [slow, fast]) assert.deepEqual(notes.slice(0, MOTIF.length).map(({ midi }) => midi - notes[0].midi), MOTIF.map((semitone) => semitone - MOTIF[0]))
-    const lasts = (notes) => notes[MOTIF.length - 1].at - notes[0].at
-    assert.ok(lasts(fast) < lasts(slow) / 2, 'the second part runs')
+    // Each one is sung in a single breath, that moves without stopping.
+    for (const [{ line }] of [slow, fast]) assert.deepEqual(line.map(({ midi }) => midi), BREATH.map(([, semitone]) => 50 + semitone))
+    assert.ok(fast[0].lasts < slow[0].lasts / 2, 'the second part runs')
+    // Somebody sings it upside down.
+    for (const piece of ['curse', 'venom']) assert.ok(sung(piece, 'monks').some(({ mirror }) => mirror), piece)
   }
   // The other bosses have a call that an ordinary fight does not.
   assert.ok(sung('boss', 'horn').length >= 4)

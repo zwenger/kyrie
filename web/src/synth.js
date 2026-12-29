@@ -24,7 +24,7 @@ const VOWEL = [[430, 1, 5], [820, .55, 7], [2500, .12, 9]]
 const MONKS = {
   a: [[620, 1, 6], [1060, .6, 8], [2450, .22, 10], [2900, .14, 11]],
   o: [[400, 1, 6], [760, .5, 8], [2400, .12, 10], [2800, .08, 11]],
-  u: [[320, 1, 6], [620, .3, 8], [2300, .06, 10]],
+  u: [[320, 1, 6], [620, .3, 8], [2300, .06, 10], [2700, .03, 11]],
 }
 const AH = [[850, 1, 5], [1250, .6, 7], [2900, .25, 9]]
 
@@ -68,6 +68,14 @@ export function createSynth(context) {
     return { dry, wet }
   }
   const channels = { music: channel(), effects: channel() }
+  // The notes of the present piece go through their own gate, so another piece can silence them.
+  const gate = () => {
+    const [dry, wet] = [node('Gain'), node('Gain')]
+    dry.connect(channels.music.dry)
+    wet.connect(channels.music.wet)
+    return { dry, wet }
+  }
+  let playing = gate()
   let to = channels.music
   const place = (sound, near, far = 1) => {
     const [close, distant] = [node('Gain', { gain: near }), node('Gain', { gain: far })]
@@ -182,23 +190,40 @@ export function createSynth(context) {
       body.connect(gain)
       place(gain, .6, .8)
     },
-    /** A choir of deep voices. Each singer reaches the note from a little below, and none agrees with the others. */
-    monks(time, { midi, lasts, force, vowel = 'o' }) {
+    /** A choir of deep voices. Each singer reaches the note from a little below, and none agrees with the others.
+     * With a `line`, they sing all its notes in one breath: { after, midi, loud, vowel } for each. */
+    monks(time, { midi, lasts, force, vowel = 'o', line = [], alone = false }) {
       const short = lasts < .3
       const [gain, end] = swell(time, { attack: short ? .025 : Math.min(.22, lasts / 3), lasts, release: short ? .12 : .55, level: force * .5 })
       // A syllable is over before anybody can count the singers, and many of them come together.
-      const singers = short ? [-12, 11] : [-17, -8, 1, 9, 16]
-      const throats = node('Gain', { gain: short ? .4 : .2 })
+      const singers = alone ? [-4, 5] : short ? [-12, 11] : [-17, -8, 1, 9, 16]
+      const throats = node('Gain', { gain: singers.length < 3 ? .4 : .2 })
+      // From each note to the next the voice slides, faster when there is less time.
+      const slides = line.slice(1).map((to, i) => [time + to.after, Math.min(.28, (to.after - line[i].after) * .45), to, line[i]])
+      const slide = (param, of) => {
+        param.setValueAtTime(of(line[0]), time)
+        for (const [at, takes, to, from] of slides) {
+          param.setValueAtTime(of(from), at)
+          param.linearRampToValueAtTime(of(to), at + takes)
+        }
+      }
       for (const detune of singers) {
         const singer = node('Oscillator', { type: 'sawtooth', frequency: hertz(midi) })
         singer.detune.setValueAtTime(detune - (short ? 30 : 70), time)
         singer.detune.linearRampToValueAtTime(detune, time + (short ? .04 : .18))
+        if (line.length) slide(singer.frequency, (note) => hertz(note.midi))
         singer.connect(throats)
         run(singer, time, end)
       }
-      for (const [frequency, level, Q] of MONKS[vowel].slice(0, short ? 2 : 4)) {
+      if (line.length) slide(throats.gain, (note) => note.loud * (alone ? .4 : .2))
+      for (const [i, [frequency, level, Q]] of MONKS[vowel].slice(0, short ? 2 : 4).entries()) {
         const mouth = node('BiquadFilter', { type: 'bandpass', frequency, Q })
-        throats.connect(mouth).connect(node('Gain', { gain: level })).connect(gain)
+        const open = node('Gain', { gain: level })
+        if (line.length) {
+          slide(mouth.frequency, (note) => MONKS[note.vowel][i][0])
+          slide(open.gain, (note) => MONKS[note.vowel][i][1])
+        }
+        throats.connect(mouth).connect(open).connect(gain)
       }
       // The chest, under the vowel.
       const chest = node('BiquadFilter', { type: 'lowpass', frequency: 210, Q: .7 })
@@ -402,13 +427,18 @@ export function createSynth(context) {
 
   return {
     play(note, time, name = 'music') {
-      to = channels[name]
+      to = name === 'music' ? playing : channels[name]
       parts = []
       VOICES[note.voice](time, note)
       // When its last source ends, the note is taken apart. If not, the silent remains pile up and a long fight stutters.
       const [mine, sources] = [parts, parts.filter((part) => part.stop)]
       let sounding = sources.length
       for (const source of sources) source.onended = () => { if (!--sounding) for (const part of mine) part.disconnect() }
+    },
+    /** The notes that still sound fade in about a second. */
+    hush() {
+      for (const side of Object.values(playing)) side.gain.setTargetAtTime(0, context.currentTime, .3)
+      playing = gate()
     },
     drone: (name) => DRONE[name].forEach((level, i) => drone[i].gain.setTargetAtTime(level, context.currentTime, .8)),
     /** From 0 to 1, as the ear hears it. */

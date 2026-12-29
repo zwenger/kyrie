@@ -41,12 +41,13 @@ export function createSound({ log }) {
     }
   }
 
-  /** What already sounds fades by itself, and the new piece does not wait for the end of the phrase. */
+  /** What already sounds fades, and the new piece does not wait for the end of the phrase. */
   function change(what) {
     const before = piece()
     what()
     if (piece() === before || !context) return
     synth.drone(piece())
+    synth.hush()
     notes = []
     next = context.currentTime + .15
   }
