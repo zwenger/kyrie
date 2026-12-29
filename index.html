@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Kyrie</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="table.js"></script>
+</head>
+<body class="table">
+<header>
+<h1>KYRIE</h1>
+<div id="place"></div>
+<nav>
+<button id="help" class="quiet" type="button" aria-label="Ayuda" title="Ayuda">?</button>
+<button id="music" class="quiet" type="button" aria-label="Sonido" title="Sonido"><span aria-hidden="true">♪</span></button>
+<button id="connect" class="quiet" type="button">Usar teléfonos</button>
+<button id="save" class="quiet" type="button">Guardar o compartir</button>
+<button id="restart" class="quiet" type="button">Nueva partida</button>
+</nav>
+</header>
+<div id="lesson" aria-live="polite"></div>
+<main>
+<section id="board" aria-label="Zona"></section>
+<div class="side">
+<section id="hero" aria-label="Personaje"></section>
+<section id="actions" aria-label="Acciones" aria-live="polite"></section>
+<section id="cards" aria-label="Salas a mano"></section>
+<section id="news" aria-label="Último movimiento" hidden>
+<ul id="latest"></ul>
+<button id="tell" class="quiet" type="button">Crónica</button>
+</section>
+</div>
+</main>
+<p id="omen" aria-hidden="true" hidden></p>
+<dialog id="story" aria-labelledby="story-title">
+<h2 id="story-title">Crónica</h2>
+<section id="chronicle" class="chronicle" role="log" aria-label="Crónica de la partida" aria-live="off" tabindex="0"></section>
+<form method="dialog"><button class="quiet">Cerrar</button></form>
+</dialog>
+<dialog id="pairing" aria-label="Teléfonos">
+<canvas id="qr" role="img" aria-label="Código para unirse desde un teléfono"></canvas>
+<a id="invite" target="_blank" rel="noopener">Abrir un mando aquí</a>
+<p id="seats" role="status">Esperando teléfonos…</p>
+<form method="dialog"><button>Cerrar</button></form>
+</dialog>
+<dialog id="sound" aria-labelledby="sound-title">
+<h2 id="sound-title">Sonido</h2>
+<label class="volume">Música <input id="volume" type="range" min="0" max="100" step="5"></label>
+<label class="volume">Efectos <input id="effects" type="range" min="0" max="100" step="5"></label>
+<fieldset id="themes"><legend>Tema de fondo</legend></fieldset>
+<p class="quiet-text">Solo suena en esta pantalla. Los teléfonos quedan en silencio.</p>
+<div class="actions"><button id="mute" type="button">Silenciar</button></div>
+<form method="dialog"><button class="quiet">Cerrar</button></form>
+</dialog>
+<dialog id="sharing" aria-labelledby="sharing-title">
+<h2 id="sharing-title">Guardar o compartir</h2>
+<div id="moment">
+<p id="moment-text"></p>
+<canvas id="moment-qr" role="img" aria-label="Código para seguir esta partida en otro dispositivo"></canvas>
+<p class="quiet-text">El enlace lleva la partida tal como está ahora. Quien lo abra sigue desde aquí, sin cambiar la tuya.</p>
+<div class="actions">
+<button id="copy" type="button">Copiar enlace</button>
+<button id="send" class="quiet" type="button" hidden>Enviar…</button>
+<a id="download" class="as-button">Descargar archivo</a>
+</div>
+</div>
+<label class="as-button">Abrir un archivo<input id="open-file" type="file" accept=".json,application/json"></label>
+<p id="sharing-status" role="status"></p>
+<p class="quiet-text">Además, tu partida se guarda sola en este navegador.</p>
+<form method="dialog"><button class="quiet">Cerrar</button></form>
+</dialog>
+<dialog id="received" aria-labelledby="received-title">
+<h2 id="received-title">Te compartieron una partida</h2>
+<p id="received-text"></p>
+<p id="received-mine" class="quiet-text"></p>
+<div class="actions">
+<button id="take" type="button">Abrirla y perder la mía</button>
+<button id="keep" class="quiet" type="button">Seguir con la mía</button>
+</div>
+</dialog>
+<noscript>Kyrie necesita JavaScript.</noscript>
+</body>
+</html>

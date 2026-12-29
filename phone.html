@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Kyrie</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="phone.js"></script>
+</head>
+<body class="phone">
+<header>
+<h1>KYRIE</h1>
+<p id="seat"></p>
+<button id="help" class="quiet" type="button">Ayuda</button>
+</header>
+<p id="status" role="status">Conectando…</p>
+<div class="tabs" role="tablist" aria-label="Pantalla">
+<button id="play-tab" type="button" role="tab" aria-controls="play" aria-selected="true">Partida</button>
+<button id="chronicle-tab" type="button" role="tab" aria-controls="chronicle" aria-selected="false" tabindex="-1">Crónica</button>
+</div>
+<div id="play" role="tabpanel" aria-labelledby="play-tab">
+<section id="hero" aria-label="Personaje"></section>
+<section id="actions" aria-label="Acciones"></section>
+</div>
+<div id="chronicle" class="chronicle" role="tabpanel" aria-labelledby="chronicle-tab" tabindex="0" hidden></div>
+</body>
+</html>
