@@ -129,7 +129,8 @@ test('each part has its music, on the same melody', () => {
   assert.equal(moodOf({ phase: 'Fight', foe: 'ghoul', boss: 'ghoul', boss_part: 1 }), 'boss')
   assert.ok(MOODS.includes('curse') && MOODS.includes('venom'))
 
-  const melody = (piece) => phrase(piece).notes.filter(({ voice }) => voice === 'horn')
+  const sung = (piece, voice) => phrase(piece).notes.filter((note) => note.voice === voice)
+  const melody = (piece) => sung(piece, 'monks').filter(({ lead }) => lead)
   for (let i = 0; i < 50; i++) {
     const [slow, fast] = [melody('curse'), melody('venom')]
     for (const notes of [slow, fast]) assert.deepEqual(notes.slice(0, MOTIF.length).map(({ midi }) => midi - notes[0].midi), MOTIF.map((semitone) => semitone - MOTIF[0]))
@@ -137,8 +138,14 @@ test('each part has its music, on the same melody', () => {
     assert.ok(lasts(fast) < lasts(slow) / 2, 'the second part runs')
   }
   // The other bosses have a call that an ordinary fight does not.
-  assert.ok(melody('boss').length >= 4)
-  assert.equal(melody('fight').length, 0)
+  assert.ok(sung('boss', 'horn').length >= 4)
+  assert.equal(sung('fight', 'horn').length, 0)
+  // Malaquías has voices where the others have a horn.
+  for (const piece of ['curse', 'venom']) {
+    assert.equal(sung(piece, 'horn').length, 0)
+    for (const voice of ['monks', 'wail', 'whisper']) assert.ok(sung(piece, voice).length, `${piece}: ${voice}`)
+  }
+  for (const piece of ['calm', 'fight', 'boss']) assert.equal(sung(piece, 'monks').length, 0)
 })
 
 test('the bones crack when the second part starts', () => {

@@ -20,16 +20,26 @@ const PIPES = [0, 1, .7, .35, .4, .1, .18, .05, .16]
 const BELL = [[.5, .5, 1], [1, .8, .8], [1.19, .45, .6], [1.5, .3, .45], [2, .5, .4], [2.52, .2, .25], [2.67, .15, .2], [4.1, .1, .12]]
 // The resonances of a mouth that sings "o".
 const VOWEL = [[430, 1, 5], [820, .55, 7], [2500, .12, 9]]
+// The same for deep men's voices, and for a high open "ah".
+const MONKS = {
+  a: [[620, 1, 6], [1060, .6, 8], [2450, .22, 10], [2900, .14, 11]],
+  o: [[400, 1, 6], [760, .5, 8], [2400, .12, 10], [2800, .08, 11]],
+  u: [[320, 1, 6], [620, .3, 8], [2300, .06, 10]],
+}
+const AH = [[850, 1, 5], [1250, .6, 7], [2900, .25, 9]]
 
 /** Works on any audio context, so a test can listen to it without speakers. */
 export function createSynth(context) {
   const { sampleRate } = context
+  // Everything the present note is made of.
+  let parts = []
   const node = (kind, settings = {}) => {
     const made = context[`create${kind}`]()
     for (const [name, value] of Object.entries(settings)) {
       if (made[name] instanceof AudioParam) made[name].value = value
       else made[name] = value
     }
+    parts.push(made)
     return made
   }
   const noise = (seconds, shape, channels = 1) => {
@@ -171,6 +181,57 @@ export function createSynth(context) {
       }
       body.connect(gain)
       place(gain, .6, .8)
+    },
+    /** A choir of deep voices. Each singer reaches the note from a little below, and none agrees with the others. */
+    monks(time, { midi, lasts, force, vowel = 'o' }) {
+      const short = lasts < .3
+      const [gain, end] = swell(time, { attack: short ? .025 : Math.min(.22, lasts / 3), lasts, release: short ? .12 : .55, level: force * .5 })
+      // A syllable is over before anybody can count the singers, and many of them come together.
+      const singers = short ? [-12, 11] : [-17, -8, 1, 9, 16]
+      const throats = node('Gain', { gain: short ? .4 : .2 })
+      for (const detune of singers) {
+        const singer = node('Oscillator', { type: 'sawtooth', frequency: hertz(midi) })
+        singer.detune.setValueAtTime(detune - (short ? 30 : 70), time)
+        singer.detune.linearRampToValueAtTime(detune, time + (short ? .04 : .18))
+        singer.connect(throats)
+        run(singer, time, end)
+      }
+      for (const [frequency, level, Q] of MONKS[vowel].slice(0, short ? 2 : 4)) {
+        const mouth = node('BiquadFilter', { type: 'bandpass', frequency, Q })
+        throats.connect(mouth).connect(node('Gain', { gain: level })).connect(gain)
+      }
+      // The chest, under the vowel.
+      const chest = node('BiquadFilter', { type: 'lowpass', frequency: 210, Q: .7 })
+      throats.connect(chest).connect(node('Gain', { gain: .7 })).connect(gain)
+      place(gain, .5, .9)
+    },
+    /** High voices that come from nothing and slip `slide` semitones away from their note. */
+    wail(time, { midi, lasts, force, slide = 0 }) {
+      const [gain, end] = swell(time, { attack: lasts * .55, lasts: lasts * .8, release: lasts * .4, level: force * .75 })
+      const tremble = node('Oscillator', { frequency: 5.6 + Math.random() })
+      const wide = node('Gain', { gain: 18 })
+      tremble.connect(wide)
+      run(tremble, time, end)
+      const throats = node('Gain', { gain: .33 })
+      for (const detune of [-11, 0, 12]) {
+        const singer = node('Oscillator', { type: 'sawtooth', frequency: hertz(midi), detune })
+        singer.frequency.setValueAtTime(hertz(midi), time + lasts * .5)
+        singer.frequency.exponentialRampToValueAtTime(hertz(midi + slide), end)
+        wide.connect(singer.detune)
+        singer.connect(throats)
+        run(singer, time, end)
+      }
+      for (const [frequency, level, Q] of AH) throats.connect(node('BiquadFilter', { type: 'bandpass', frequency, Q })).connect(node('Gain', { gain: level })).connect(gain)
+      place(gain, .15, 1)
+    },
+    /** One syllable without voice. `midi` is how sharp its hiss is. */
+    whisper(time, { midi, lasts, force }) {
+      const [gain, end] = swell(time, { attack: lasts * .3, lasts: lasts * .5, release: lasts * .6, level: force * 3 })
+      const air = node('BufferSource', { buffer: hiss, loop: true })
+      for (const [frequency, Q] of [[hertz(midi) * 1.7, 2.5], [900, 3]]) air.connect(node('BiquadFilter', { type: 'bandpass', frequency, Q })).connect(gain)
+      air.start(time, Math.random() * 2)
+      air.stop(end + .05)
+      place(gain, .55, .5)
     },
     /** A war horn: it opens as the breath pushes, and growls a little at the start. */
     horn(time, { midi, lasts, force }) {
@@ -342,7 +403,12 @@ export function createSynth(context) {
   return {
     play(note, time, name = 'music') {
       to = channels[name]
+      parts = []
       VOICES[note.voice](time, note)
+      // When its last source ends, the note is taken apart. If not, the silent remains pile up and a long fight stutters.
+      const [mine, sources] = [parts, parts.filter((part) => part.stop)]
+      let sounding = sources.length
+      for (const source of sources) source.onended = () => { if (!--sounding) for (const part of mine) part.disconnect() }
     },
     drone: (name) => DRONE[name].forEach((level, i) => drone[i].gain.setTargetAtTime(level, context.currentTime, .8)),
     /** From 0 to 1, as the ear hears it. */

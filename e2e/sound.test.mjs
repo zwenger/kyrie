@@ -29,6 +29,13 @@ async function open(path = '', viewport = { width: 1440, height: 900 }, reducedM
   await page.goto(site.url + path)
   return page
 }
+/** A page with the instruments alone, to render them without speakers. */
+async function synthPage() {
+  const { outputFiles } = await build({ entryPoints: [new URL('../web/src/synth.js', import.meta.url).pathname], bundle: true, write: false, format: 'iife', globalName: 'synth' })
+  const page = await open()
+  await page.addScriptTag({ content: outputFiles[0].text })
+  return page
+}
 const ready = (page) => page.waitForSelector('body[data-ready]')
 const sound = (page) => page.evaluate(() => kyrie.sound())
 const heard = async (page) => (await sound(page)).heard
@@ -67,9 +74,7 @@ test('every phrase can be played', () => {
 })
 
 test('every mood, theme and effect is heard and none of them distorts', { timeout: 120000 }, async () => {
-  const { outputFiles } = await build({ entryPoints: [new URL('../web/src/synth.js', import.meta.url).pathname], bundle: true, write: false, format: 'iife', globalName: 'synth' })
-  const page = await open()
-  await page.addScriptTag({ content: outputFiles[0].text })
+  const page = await synthPage()
   // The same phrase each time, so the levels do not depend on luck. The effects are heard alone, over a short time.
   const all = [...PIECES.map((mood) => [mood, phrase(mood, () => .5).notes, 16]), ...Object.entries(EFFECTS).map(([name, notes]) => [name, notes, 2])]
   for (const [mood, notes, seconds] of all) {
@@ -90,6 +95,28 @@ test('every mood, theme and effect is heard and none of them distorts', { timeou
     if (PIECES.includes(mood)) assert.ok(loudness > -32 && loudness < -12, `${mood} is at ${loudness} dB`)
     else assert.ok(peak > .08, `${mood} peaks at ${peak}`)
   }
+})
+
+test('a note that ends leaves nothing behind, so a long fight costs the same as a short one', { timeout: 60000 }, async () => {
+  const page = await synthPage()
+  // One note of every voice of the game.
+  const all = [...PIECES.map((piece) => phrase(piece).notes), ...Object.values(EFFECTS)].flat()
+  const notes = [...new Map(all.map((note) => [note.voice, { ...note, at: 0 }])).values()]
+  const left = await page.evaluate(async (notes) => {
+    const context = new OfflineAudioContext(2, 44100 * 16, 44100)
+    const music = synth.createSynth(context)
+    const connected = new Set()
+    const { connect, disconnect } = AudioNode.prototype
+    AudioNode.prototype.connect = function (...to) { connected.add(this); return connect.apply(this, to) }
+    AudioNode.prototype.disconnect = function (...from) { connected.delete(this); return disconnect.apply(this, from) }
+    for (const note of notes) music.play(note, 0)
+    const before = connected.size
+    await context.startRendering()
+    await new Promise((done) => setTimeout(done, 200))
+    return { before, after: connected.size }
+  }, notes)
+  assert.ok(left.before > notes.length * 3)
+  assert.equal(left.after, 0)
 })
 
 test('the table plays after the first click and changes with a fight', { timeout: 60000 }, async () => {
